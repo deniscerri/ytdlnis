@@ -99,26 +99,15 @@ class QueuedDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
 
         //DOWNLOAD TYPE -----------------------------
         val type = card.findViewById<TextView>(R.id.download_type)
-        when(item.type){
-            DownloadType.audio -> {
-                type.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    R.drawable.ic_music_formatcard, 0,0,0
-                )
-                type.text = activity.getString(R.string.audio)
-            }
-            DownloadType.video -> {
-                type.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    R.drawable.ic_video_formatcard, 0,0,0
-                )
-                type.text = activity.getString(R.string.video)
-            }
-            else -> {
-                type.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    R.drawable.ic_terminal_formatcard, 0,0,0
-                )
-                type.text = activity.getString(R.string.command)
-            }
+        val (typeIcon, typeText) = when(item.type){
+            DownloadType.audio -> R.drawable.ic_music_formatcard to R.string.audio
+            DownloadType.video -> R.drawable.ic_video_formatcard to R.string.video
+            else -> R.drawable.ic_terminal_formatcard to R.string.command
         }
+        // Wi-Fi-only badge
+        val wifiIcon = if (item.wifiOnly && !item.allowMetered) R.drawable.ic_wifi_queue_formatcard else 0
+        type.setCompoundDrawablesRelativeWithIntrinsicBounds(typeIcon, 0, wifiIcon, 0)
+        type.text = activity.getString(typeText)
 
         val formatNote = card.findViewById<TextView>(R.id.format_note)
         if (item.format.format_note == "?" || item.format.format_note == "") formatNote!!.visibility =

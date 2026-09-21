@@ -7,10 +7,8 @@ import android.text.format.DateFormat
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.preference.PreferenceManager
-import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.deniscerri.ytdl.App
@@ -22,6 +20,7 @@ import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.models.DownloadSizeMetadata
 import com.deniscerri.ytdl.util.Extensions.toListString
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.work.DownloadWorker
 import kotlinx.coroutines.flow.Flow
@@ -282,14 +281,11 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
             return Result.success("")
         }
 
-        val workConstraints = Constraints.Builder()
-        if (!allowMeteredNetworks) workConstraints.setRequiredNetworkType(NetworkType.UNMETERED)
-
         inputData.putBoolean("continue_after_priority_ids", continueAfterPriorityItems)
 
         val workRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
             .addTag("download")
-            .setConstraints(workConstraints.build())
+            .setConstraints(NetworkUtil.queueWorkerConstraints(sharedPreferences))
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setInputData(inputData.build())
 
@@ -303,7 +299,10 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
         val message = StringBuilder()
 
         val isCurrentNetworkMetered = (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
-        if (!allowMeteredNetworks && isCurrentNetworkMetered){
+        val waitsForWifi = if (NetworkUtil.isFeatureEnabled(sharedPreferences)) {
+            queuedItems.any { !NetworkUtil.canDownloadNow(it, sharedPreferences, !isCurrentNetworkMetered) }
+        } else !allowMeteredNetworks
+        if (waitsForWifi && isCurrentNetworkMetered){
             message.appendLine(context.getString(R.string.metered_network_download_start_info))
         }
 

@@ -51,5 +51,11 @@ data class DownloadItem(
     @ColumnInfo(defaultValue = "0")
     var queueOrder: Int = 0,
     @ColumnInfo(defaultValue = "0")
-    var mergeCuts: Boolean = false
+    var mergeCuts: Boolean = false,
+    // only download on an unmetered network (Wi-Fi)
+    @ColumnInfo(defaultValue = "0")
+    var wifiOnly: Boolean = false,
+    // user allowed this item to download over mobile data anyway
+    @ColumnInfo(defaultValue = "0")
+    var allowMetered: Boolean = false
 ) : Parcelable

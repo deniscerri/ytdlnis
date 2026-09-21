@@ -43,6 +43,7 @@ import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
 import com.deniscerri.ytdl.util.Extensions.toListString
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
@@ -841,6 +842,28 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         dao.putAtTopOfQueue(ids)
     }
 
+    // queued items that currently wait for Wi-Fi, updates on network and preference changes
+    fun waitingForWifi() : Flow<List<DownloadItemSimple>> = combine(
+        dao.getQueuedDownloadsSimpleFlow(),
+        NetworkUtil.unmeteredFlow(application),
+        NetworkUtil.prefsFlow(sharedPreferences)
+    ) { queued, unmetered, _ ->
+        queued.filter { !NetworkUtil.canDownloadNow(it.wifiOnly, it.allowMetered, sharedPreferences, unmetered) }
+    }
+
+    // temporary override: download a single video over mobile data
+    suspend fun allowMeteredForItem(id: Long) {
+        dao.setAllowMetered(id)
+        putAtTopOfQueue(listOf(id))
+        repository.startDownloadWorker(listOf(repository.getItemByID(id)), application)
+    }
+
+    // temporary override: download the whole current queue over mobile data, reset once the queue is empty
+    fun allowMeteredForQueue() {
+        sharedPreferences.edit().putBoolean(NetworkUtil.PREF_QUEUE_OVERRIDE, true).apply()
+        repository.startDownloadWorker(emptyList(), application)
+    }
+
     suspend fun putAtBottomOfQueue(ids: List<Long>) {
         dao.putAtBottomOfQueue(ids)
     }
@@ -870,8 +893,9 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         repository.startDownloadWorker(emptyList(), application)
     }
 
-    suspend fun queueProcessingDownloads(ignoreDuplicates: Boolean = false) : QueueDownloadsResult {
+    suspend fun queueProcessingDownloads(ignoreDuplicates: Boolean = false, wifiOnly: Boolean = false) : QueueDownloadsResult {
         val processingItems = repository.getAllProcessingDownloads()
+        if (wifiOnly) processingItems.forEach { it.wifiOnly = true }
         return queueDownloads(processingItems, ignoreDuplicates)
     }
 

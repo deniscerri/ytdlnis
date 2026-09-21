@@ -69,6 +69,14 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
             app:defaultValue="true"
+            android:icon="@drawable/ic_wifi_queue"
+            android:key="wifi_queue_feature"
+            app:summary="@string/wifi_queue_feature_summary"
+            app:title="@string/wifi_queue_feature" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="true"
             android:icon="@drawable/metered_networks"
             android:key="metered_networks"
             app:summary="@string/download_over_metered_networks_summary"

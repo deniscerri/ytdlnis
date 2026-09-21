@@ -22,7 +22,9 @@ import androidx.appcompat.view.ActionMode
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -31,6 +33,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
@@ -120,6 +123,22 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
             totalSize = it
             noResults.isVisible = it == 0
         }
+
+        val waitingForWifiCard = view.findViewById<MaterialCardView>(R.id.waiting_for_wifi_card)
+        val waitingForWifiTitle = view.findViewById<TextView>(R.id.waiting_for_wifi_title)
+        var waitingForWifi = listOf<DownloadItemSimple>()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                downloadViewModel.waitingForWifi().collectLatest {
+                    waitingForWifi = it
+                    waitingForWifiCard.isVisible = it.isNotEmpty()
+                    waitingForWifiTitle.text = getString(R.string.waiting_for_wifi, it.size)
+                }
+            }
+        }
+        view.findViewById<View>(R.id.download_via_mobile_data).setOnClickListener {
+            showDownloadViaMobileDataDialog(waitingForWifi)
+        }
     }
 
     /** Shows or hides the reorder handles on the cards. The toggle button lives in the queue sheet header */
@@ -132,6 +151,32 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
         if (!::downloadViewModel.isInitialized) return
         if (query.isNotBlank() && ::adapter.isInitialized && adapter.showDragHandle) adapter.toggleShowDragHandle()
         downloadViewModel.queuedSearchQuery.value = query.trim()
+    }
+
+    // temporary override for the Wi-Fi-only queue: a single video or the whole queue until it is empty
+    private fun showDownloadViaMobileDataDialog(waiting: List<DownloadItemSimple>) {
+        if (waiting.isEmpty()) return
+        val options = arrayOf(getString(R.string.mobile_data_only_this_video), getString(R.string.mobile_data_whole_queue))
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.download_via_mobile_data))
+            .setItems(options) { _, which ->
+                if (which == 1) {
+                    lifecycleScope.launch(Dispatchers.IO) { downloadViewModel.allowMeteredForQueue() }
+                } else if (waiting.size == 1) {
+                    lifecycleScope.launch(Dispatchers.IO) { downloadViewModel.allowMeteredForItem(waiting.first().id) }
+                } else {
+                    val titles = waiting.map { it.title.ifEmpty { it.playlistTitle.ifEmpty { it.url } } }.toTypedArray()
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(getString(R.string.mobile_data_choose_video))
+                        .setItems(titles) { _, index ->
+                            lifecycleScope.launch(Dispatchers.IO) { downloadViewModel.allowMeteredForItem(waiting[index].id) }
+                        }
+                        .setNegativeButton(getString(R.string.cancel), null)
+                        .show()
+                }
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
     }
 
     private fun removeItem(id: Long){
