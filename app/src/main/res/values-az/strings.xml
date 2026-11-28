@@ -759,4 +759,6 @@
     <string name="installer_no_confirmation">Quraşdırıcı tətbiq quraşdırmanı təsdiqləmədi</string>
     <string name="open_in_external_player">Xarici oynadıcıda aç</string>
     <string name="no_external_player">Bu videonu oynadan tətbiq tapılmadı</string>
+    <string name="use_dearrow">DeArrow başlıqları</string>
+    <string name="use_dearrow_summary">Klikbeyt YouTube başlıqlarını DeArrow-da icmadan təsdiqlənmiş başlıqlarla əvəzlə</string>
 </resources>
