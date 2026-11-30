@@ -193,7 +193,7 @@
     <string name="sort_by">Řazení</string>
     <string name="enable_mtime_summary">Nastavení hlavičky HTTP Last-Modified jako čas poslední změny</string>
     <string name="errored_downloads">Chybné stahování</string>
-    <string name="save_dir">Uložit adresář</string>
+    <string name="save_dir">Adresář pro uložení</string>
     <string name="defaultValue">Výchozí</string>
     <string name="preferred_download_type_summary">Výchozí karta, která se otevře při stahování</string>
     <string name="redownload">Znovu stáhnout</string>
@@ -307,7 +307,7 @@
     <string name="ignore_battery_optimization">Ignorování optimalizace baterie</string>
     <string name="format">Formát</string>
     <string name="format_filtering_hint">Pro použití této možnosti musí být všechny položky stejného typu</string>
-    <string name="kill_app">Uzavření aplikace</string>
+    <string name="kill_app">Zavření aplikace</string>
     <string name="length">Délka</string>
     <string name="incognito_summary">Stahování bez přidání do historie</string>
     <string name="error_updating_formats">Chyba aktualizace formátů!</string>
@@ -513,7 +513,7 @@
     <string name="trim_filenames">Zkrátit názvy souborů</string>
     <string name="install_downloaded_file">Nainstalovat stažený soubor</string>
     <string name="save_subdirectory">Uložit do podadresáře</string>
-    <string name="save_subdirectory_summary">Uložte soubory do složek podle štítků metadat</string>
+    <string name="save_subdirectory_summary">Uložte soubory do složek podle tagů metadat</string>
     <string name="website">Webstránka</string>
     <string name="playlist">Playlist</string>
     <string name="media_type">Typ média</string>
@@ -528,7 +528,7 @@
     <string name="y_offset">Posun Y</string>
     <string name="width">Šířka</string>
     <string name="height">Výška</string>
-    <string name="player_client_not_empty">Štítek klienta přehrávače nesmí být prázdný</string>
+    <string name="player_client_not_empty">Tag Player Client nesmí být prázdný</string>
     <string name="player_client_already_created">Klient přehrávače je už vytvořen</string>
     <string name="write_atleast_one_potoken">Musíte zadat alespoň jeden PO token</string>
     <string name="version_ready_to_download">Verze %s je připravena ke stažení</string>
