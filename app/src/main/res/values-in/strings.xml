@@ -728,4 +728,27 @@
     <string name="metadata_synopsis">Sinopsis</string>
     <string name="no_cookies_found">Kuki tidak ditemukan untuk situs ini. Selesaikan proses masuk (sign in), lalu coba lagi</string>
     <string name="recent_folders">Folder baru-baru ini</string>
+    <string name="selected_cuts">Potongan yang dipilih</string>
+    <string name="open_in_external_player">Buka di pemutar eksternal</string>
+    <string name="no_external_player">Tidak ditemukan aplikasi yang bisa memutar video ini</string>
+    <string name="use_dearrow">Judul DeArrow</string>
+    <string name="use_dearrow_summary">Ganti judul YouTube yang bersifat clickbait dengan judul yang telah dikonfirmasi oleh komunitas dari DeArrow</string>
+    <string name="installer_system_description">Pemasang paket bawaan Android</string>
+    <string name="installer_system_unavailable">Tidak tersedia pada build ini. Pilih Shizuku atau aplikasi pemasang di bawah ini</string>
+    <string name="installer_shizuku_description">Menjalankan pemasangan di latar belakang melalui Shizuku</string>
+    <string name="installer_shizuku_not_running">Shizuku tidak berjalan. Mulai terlebih dulu</string>
+    <string name="allow_install_unknown_apps">Perbolehkan YTDLnis untuk memasang aplikasi, lalu coba lagi</string>
+    <string name="install_cancelled">Pemasangan dibatalkan</string>
+    <string name="install_failed_code">Pemasangan gagal (kode %1$s)</string>
+    <string name="install_failed_incompatible">Pemasangan gagal: versi yang terpasang ditandatangani dengan kunci yang berbeda. Hapus pemasangan terlebih dulu</string>
+    <string name="install_failed_downgrade">Pemasangan gagal: versi yang lebih baru sudah terpasang</string>
+    <string name="install_failed_abi">Pemasangan gagal: APK yang ini tidak mendukung CPU perangkat milikmu</string>
+    <string name="install_failed_storage">Pemasangan gagal: ruang penyimpanan tidak mencukupi</string>
+    <string name="installer_no_confirmation">Aplikasi pemasang tidak mengkonfirmasi proses pemasangan</string>
+    <string name="background">Latar belakang</string>
+    <string name="background_update_check">Periksa pembaruan di latar belakang</string>
+    <string name="background_update_check_summary">Berjalan sekitar sekali dalam sehari saat daring, bahkan saat aplikasi sedang tutup</string>
+    <string name="background_update_check_types">Sesuaikan jenis pemeriksaan di latar belakang</string>
+    <string name="background_update_app">Notifikasi pembaruan aplikasi</string>
+    <string name="background_update_packages">Notifikasi pembaruan paket</string>
 </resources>
