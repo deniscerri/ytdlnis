@@ -95,21 +95,12 @@ object MkSession {
                 """.trimMargin()
             )
 
-            val executables = mapOf(
-                "python" to runtimeManager.pythonLocation.executable,
-                "ffmpeg" to runtimeManager.ffmpegLocation.executable,
-                "deno" to runtimeManager.denoLocation.executable,
-                "node" to runtimeManager.nodeLocation.executable,
-                "qjs" to runtimeManager.quickJsLocation.executable,
-                "aria2" to runtimeManager.aria2Location.executable,
-            )
+            val executables = runtimeManager.commandFiles()
 
             executables.forEach { (name, file) ->
-                if (file.exists()) {
-                    val execCommand = "\"${file.absolutePath}\""
-                    val extraEnv = if (name == "node") runtimeManager.getNodeEnvironment() else emptyMap()
-                    rcBuilder.append(shellFunction(name, execCommand, extraEnv))
-                }
+                val execCommand = "\"${file.absolutePath}\""
+                val extraEnv = if (name == "node") runtimeManager.getNodeEnvironment() else emptyMap()
+                rcBuilder.append(shellFunction(name, execCommand, extraEnv))
             }
 
             val pythonBin = runtimeManager.pythonLocation.executable
@@ -176,7 +167,7 @@ object MkSession {
             val useBash = bashDir != null && pendingCommand?.shell == null
 
             val availableTools = buildList {
-                executables.forEach { (name, file) -> if (file.exists()) add(name) }
+                addAll(executables.keys)
                 add("pip")
                 if (nodeBin.exists()) add("npm")
                 if (pythonBin.exists() && ytdlpBin != null && ytdlpBin.exists()) add("yt-dlp")

@@ -75,6 +75,13 @@ abstract class PackageBase {
 
     lateinit var location: PackageLocation
 
+    /** Command names this package provides, mapped to the binary file name in its bin dir. */
+    protected open val commands: Map<String, String> get() = mapOf(executableName to "lib$executableName.so")
+
+    /** The package's commands that exist on this device, resolved to their binaries. */
+    fun commandFiles(): Map<String, File> =
+        commands.mapValues { File(location.binDir, it.value) }.filterValues { it.exists() }
+
     companion object {
         val sharedClient: OkHttpClient by lazy {
             OkHttpClient.Builder()

@@ -3,6 +3,7 @@ package com.deniscerri.ytdl.core
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.system.Os
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.models.ExecuteException
@@ -96,6 +97,11 @@ object RuntimeManager {
         PackageItem("Deno", Deno),
         PackageItem("Aria2c", Aria2c)
     )
+    // QuickJS is bundled-only, so it is not in the user-facing packages list
+    private val runtimes: List<PackageBase> get() = packages.map { it.plugin } + QuickJS
+
+    /** Every available package command (ffmpeg, ffprobe, python, ...) resolved to its binary. */
+    fun commandFiles(): Map<String, File> = runtimes.map { it.commandFiles() }.reduce(Map<String, File>::plus)
 
     fun init(appContext: Context) {
         if (initialized) return
@@ -116,8 +122,7 @@ object RuntimeManager {
                     val deno = Deno.getInstance()
 
                     coroutineScope {
-                        val packages = listOf(python, ffmpeg, aria2c, nodeJS, quickJS, deno)
-                        packages.map { pkg ->
+                        runtimes.map { pkg ->
                             async {
                                 pkg.init(appContext)
                             }
@@ -159,6 +164,14 @@ object RuntimeManager {
 
                     val binPaths = locations.filter { it.binDir.exists() }.map { it.binDir.absolutePath }.toMutableList()
                     binPaths.add(System.getenv("PATH") ?: "/system/bin")
+
+                    // --exec commands look tools up by name, but ours are lib<name>.so in nativeLibraryDir.
+                    // A symlink in app storage can be execve'd: SELinux checks the apk lib it points to.
+                    val linkDir = File(baseDir, "bin").apply { deleteRecursively(); mkdirs() }
+                    commandFiles().forEach { (name, target) ->
+                        runCatching { Os.symlink(target.absolutePath, File(linkDir, name).absolutePath) }
+                    }
+                    binPaths.add(0, linkDir.absolutePath)
                     PATH = binPaths.distinct().joinToString(":")
 
                     ENV_SSL_CERT_FILE = listOf(pythonLocation, ffmpegLocation)

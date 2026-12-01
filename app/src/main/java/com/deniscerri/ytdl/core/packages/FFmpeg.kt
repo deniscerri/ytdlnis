@@ -9,4 +9,5 @@ object FFmpeg : PackageBase() {
     override val githubRepo: String  get() = "deniscerri/ytdlnis-packages"
     override val githubPackageName: String get() = "ffmpeg"
     override val apkPackage: String get() = "com.deniscerri.ytdl.ffmpeg"
+    override val commands: Map<String, String> get() = super.commands + ("ffprobe" to "libffprobe.so")
 }

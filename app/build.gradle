@@ -176,13 +176,13 @@ dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:2.1.5"
 
     githubImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.0"
-    githubImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.8"
+    githubImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10"
     githubImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2"
     githubImplementation "io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0"
     //githubImplementation "io.github.deniscerri:ytdlnis_packages.deno:2.7.7"
 
     fossImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.0"
-    fossImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.8"
+    fossImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10"
     fossImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2"
     fossImplementation "io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0"
     //fossImplementation "io.github.deniscerri:ytdlnis_packages.deno:2.7.7"
