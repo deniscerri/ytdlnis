@@ -712,4 +712,14 @@
     <string name="lyrics_not_found">Şarkı sözü bulunmadı</string>
     <string name="lyrics_unsynced">Şarkı sözleri eşzamanlı değil, ayarlanacak zamanlama yok</string>
     <string name="lyrics_source">Şarkı sözleri lrclib.net adresinden alınmıştır</string>
+    <string name="open_in_external_player">Harici bir oynatıcıda aç</string>
+    <string name="no_external_player">Bu videoyu oynatabilecek bir uygulama bulunamadı</string>
+    <string name="use_dearrow_summary">Clickbait Youtube başlıklarını DeArrow\'dan toplulukça onaylanmış başlıklarla değiştir</string>
+    <string name="installer_system_description">Android\'in gömülü paket indiricisi</string>
+    <string name="installer_system_unavailable">Bu sürümde mevcut değil. Aşağıdan Shizuku\'yu ya da başka bir indirme uygulaması seçin</string>
+    <string name="installer_shizuku_description">Shizuku aracılığıyla arkaplanda indirir</string>
+    <string name="installer_shizuku_not_running">Shizuku çalışmıyor. Önce Shizuku\'yu başlatın</string>
+    <string name="allow_install_unknown_apps">YTDLnis\'e uygulama indirme izni verin, sonra tekrar deneyin</string>
+    <string name="install_cancelled">İndirme iptal edildi</string>
+    <string name="install_failed_code">İndirme başarısız (code %1$s)</string>
 </resources>

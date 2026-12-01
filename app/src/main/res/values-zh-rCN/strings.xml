@@ -749,4 +749,6 @@
     <string name="installer_no_confirmation">安装程序未确认安装</string>
     <string name="open_in_external_player">在外部播放器中打开</string>
     <string name="no_external_player">没有找到可播放此视频的应用</string>
+    <string name="use_dearrow">DeArrow 标题</string>
+    <string name="use_dearrow_summary">将标题党 YouTube 视频标题替换为来自 DeArrow 的社区确认的标题</string>
 </resources>

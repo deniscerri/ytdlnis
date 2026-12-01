@@ -749,4 +749,6 @@
     <string name="install_failed_abi">설치 실패: 이 APK가 기기의 CPU를 지원하지 않습니다</string>
     <string name="install_failed_storage">설치 실패: 저장공간이 부족합니다</string>
     <string name="installer_no_confirmation">설치 프로그램이 설치를 확인하지 않았습니다</string>
+    <string name="use_dearrow">DeArrow 제목</string>
+    <string name="use_dearrow_summary">클릭을 유도하는 YouTube 제목을 DeArrow 커뮤니티에서 검증한 제목으로 교체합니다</string>
 </resources>
