@@ -9,7 +9,7 @@
     <string name="music_directory">موسیقی کا فولڈر</string>
     <string name="video_directory">ویڈیو فولڈر</string>
     <string name="updating">تحديث</string>
-    <string name="update_ytdl">yt-dl کو نئے ورژن پر اپ ڈیٹ کریں</string>
+    <string name="update_ytdl">yt-dlp کو نئے ورژن پر اپ ڈیٹ کریں</string>
     <string name="about">متعلق</string>
     <string name="source_code">سورس کوڈ</string>
     <string name="search_hint">URL تلاش یا داخل کریں</string>
@@ -81,4 +81,5 @@
     <string name="author">مصنف</string>
     <string name="download">تحمیل</string>
     <string name="video_quality">ویڈیو کا معیار</string>
+    <string name="open_file">‍</string>
 </resources>
