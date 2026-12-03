@@ -82,4 +82,15 @@
     <string name="download">تحمیل</string>
     <string name="video_quality">ویڈیو کا معیار</string>
     <string name="open_file">‍</string>
+    <string name="show_download_card">ڈاؤن لوڈ کارڈ دکھائیں</string>
+    <string name="delete_file_too">ڈیوائس سے فائل کو حذف کریں</string>
+    <string name="delete_files_too">ڈیوائس سے فائلوں کو حذف کریں</string>
+    <string name="sponsorblock_intro">تعارف</string>
+    <string name="sponsorblock_outro">اختتامیہ</string>
+    <string name="sponsorblock_previews">پیش نظارے</string>
+    <string name="sponsorblock_reminders">سبسکرپشن یاد دہانیاں</string>
+    <string name="select_sponsorblock_filtering">سپانسر بلاک فلٹرنگ منتخب کریں</string>
+    <string name="save_dir">سیو ڈائریکٹری</string>
+    <string name="recent_folders">حالیہ فولڈرز</string>
+    <string name="new_template">نیا ٹیمپلیٹ</string>
 </resources>
