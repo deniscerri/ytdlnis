@@ -4,9 +4,29 @@
 </h1>
 
 <div align="center">
-	<a href="https://github.com/deniscerri/ytdlnis/blob/main/README.md">English</a>
+	<a href="/docs/README.md">English</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-sq.md">Shqip</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-az.md">Azərbaycanca</a>
 	&nbsp;&nbsp;| &nbsp;&nbsp;
 	Türkçe
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-id.md">Indonesia</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-pt.md">Português</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-es.md">Español</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-ja.md">Japanese</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-zh_CN.md">简体中文</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-ro.md">Română</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-ar.md">العربية</a>
+	&nbsp;&nbsp;| &nbsp;&nbsp;
+	<a href="/docs/README-ru.md">Русский</a>
 </div>
 
 <h3 align="center">
