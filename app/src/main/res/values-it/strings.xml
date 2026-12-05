@@ -763,4 +763,6 @@
     <string name="install_failed_abi">Installazione non riuscita: questo APK non supporta la CPU del tuo dispositivo</string>
     <string name="install_failed_storage">Installazione non riuscita: spazio di archiviazione insufficiente</string>
     <string name="installer_no_confirmation">L\'app di installazione non ha confermato l\'installazione</string>
+    <string name="use_dearrow">Titoli DeArrow</string>
+    <string name="use_dearrow_summary">Sostituisci i titoli YouTube clickbait con titoli confermati dalla community da DeArrow</string>
 </resources>
