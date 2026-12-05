@@ -38,6 +38,7 @@ import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
 import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.UiUtil
+import com.deniscerri.ytdl.util.extractors.newpipe.potoken.WebPoTokenServer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -56,6 +57,11 @@ class GenerateYoutubePoTokensFragment : Fragment() {
     private lateinit var workManager: WorkManager
 
     private lateinit var webPoTokenResultLauncher: ActivityResultLauncher<Intent>
+
+    // only one po token method can be active, turning one on turns the others off
+    private var turnOffBgUtils: () -> Unit = {}
+    private var turnOffWebViewProvider: () -> Unit = {}
+    private var turnOffManual: () -> Unit = {}
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -81,7 +87,34 @@ class GenerateYoutubePoTokensFragment : Fragment() {
 
         RuntimeManager.getInstance().assertInit()
         initBGUtils()
+        initWebViewProvider()
         initWeb()
+    }
+
+    private fun initWebViewProvider() {
+        val info = requireView().findViewById<TextView>(R.id.webview_potoken_provider_info)
+        requireView().findViewById<MaterialSwitch>(R.id.webview_potoken_provider_switch).apply {
+            isChecked = preferences.getBoolean("use_webview_potoken_provider", false)
+            info.isVisible = isChecked
+            jumpDrawablesToCurrentState()
+
+            setOnCheckedChangeListener { _, checked ->
+                preferences.edit(commit = true) {
+                    putBoolean("use_webview_potoken_provider", checked)
+                }
+                info.isVisible = checked
+                // started lazily by the next yt-dlp request, only stopping is immediate
+                if (checked) {
+                    turnOffBgUtils()
+                    turnOffManual()
+                } else {
+                    WebPoTokenServer.stop()
+                }
+            }
+
+            // the checked change listener above handles the rest
+            turnOffWebViewProvider = { if (isChecked) isChecked = false }
+        }
     }
 
     private fun initBGUtils() {
@@ -103,6 +136,14 @@ class GenerateYoutubePoTokensFragment : Fragment() {
                 requireView().findViewById<LinearLayout>(R.id.bgutils_potoken_provider_collapsible).isVisible = this.isChecked
             }
 
+            turnOffBgUtils = {
+                if (this.isChecked) {
+                    this.isChecked = false
+                    updateState()
+                    BgUtilsPoTokenGeneratorUtil.stopServer(context)
+                }
+            }
+
             this.setOnClickListener {
                 if (!denoIsInstalled && !nodeIsInstalled) {
                     this.isChecked = false
@@ -121,6 +162,8 @@ class GenerateYoutubePoTokensFragment : Fragment() {
                     builder.setMessage(getString(R.string.bgutils_pot_generation_script_info))
                     builder.setPositiveButton(R.string.ok) { di: DialogInterface?, _: Int ->
                         di?.dismiss()
+                        turnOffWebViewProvider()
+                        turnOffManual()
 
                         val builder = MaterialAlertDialogBuilder(context)
                         builder.setTitle("BgUtils POT Provider")
@@ -345,7 +388,7 @@ class GenerateYoutubePoTokensFragment : Fragment() {
             showBottomSheet()
         }
 
-        switch.setOnClickListener {
+        fun saveEnabled() {
             requireView().findViewById<LinearLayout>(R.id.manual_potoken_generator_collapsible).isVisible = switch.isChecked
 
             configuration.remove(conf)
@@ -358,7 +401,20 @@ class GenerateYoutubePoTokensFragment : Fragment() {
                     Gson().toJson(configuration).toString()
                 )
             }
+        }
+
+        turnOffManual = {
             if (switch.isChecked) {
+                switch.isChecked = false
+                saveEnabled()
+            }
+        }
+
+        switch.setOnClickListener {
+            saveEnabled()
+            if (switch.isChecked) {
+                turnOffBgUtils()
+                turnOffWebViewProvider()
                 if (conf.poTokens.isEmpty()) {
                     regenerate.performClick()
                 }

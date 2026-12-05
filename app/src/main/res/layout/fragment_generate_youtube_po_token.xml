@@ -117,6 +117,44 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/webview_potoken_provider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@android:color/transparent"
+                app:cardPreventCornerOverlap="true"
+                app:checkedIcon="@null"
+                app:shapeAppearance="@style/ShapeAppearanceOverlay.Avatar"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/webview_potoken_provider_switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="70dp"
+                        android:paddingHorizontal="20dp"
+                        android:background="?attr/colorSurfaceContainer"
+                        android:text="@string/webview_pot_provider"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/webview_potoken_provider_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="15dp"
+                        android:text="@string/webview_pot_provider_info"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/manual_potoken_generator"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

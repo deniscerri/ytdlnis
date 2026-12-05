@@ -44,6 +44,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.collections.set
 import kotlin.concurrent.Volatile
+import com.deniscerri.ytdl.util.extractors.newpipe.potoken.WebPoTokenServer
 
 object RuntimeManager {
     val idProcessMap = Collections.synchronizedMap(HashMap<String, Process>())
@@ -699,6 +700,7 @@ object RuntimeManager {
         //TODO
         //env["NODE_OPTIONS"] = NODE_OPTIONS
         env["TERM"] = "xterm-256color"
+        env.putAll(WebPoTokenServer.environment())
 
         return env
     }

@@ -25,6 +25,7 @@ import com.deniscerri.ytdl.database.models.YoutubeGeneratePoTokenItem
 import com.deniscerri.ytdl.database.models.YoutubePlayerClientItem
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
+import com.deniscerri.ytdl.util.extractors.newpipe.potoken.WebPoTokenServer
 import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.getIntByAny
 import com.deniscerri.ytdl.util.Extensions.getStringByAny
@@ -987,6 +988,15 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             val serverPath = File(BgUtilsPoTokenGeneratorUtil.getServerFolder(context), "server").absolutePath
             this.addOption("--extractor-args", "youtubepot-bgutilscript:server_home=${serverPath}")
         }
+
+        if (sharedPreferences.getBoolean("use_webview_potoken_provider", false)) {
+            WebPoTokenServer.start()
+            if (!this.hasOption("--plugin-dirs")) {
+                this.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
+            }
+        } else {
+            WebPoTokenServer.stop()
+        }
     }
 
     private fun YTDLRequest.addConfig(commandString: String) {
@@ -1049,7 +1059,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         }
 
         request.addOption("--newline")
-        request.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
+        ytDlRequest.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
 
         val metadataCommands = StringJoiner(" ")
 

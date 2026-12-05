@@ -596,6 +596,8 @@
         <item quantity="other">Every %d minutes</item>
     </plurals>
     <string name="bgutils_info">A proof-of-origin token (POT) provider for yt-dlp.\nWith it enabled, YTDLnis hosts the HTTP server that generates the POT and installs the related plugin that yt-dlp uses.</string>
+    <string name="webview_pot_provider">NewPipe WebView POT Provider</string>
+    <string name="webview_pot_provider_info">Generates proof-of-origin tokens (POT) automatically whenever yt-dlp needs one, using the same WebView based generator as NewPipe.</string>
     <string name="bgutils_pot_generation_script">Generation script</string>
     <string name="bgutils_pot_generation_server">HTTP server</string>
     <string name="bgutils_pot_generation_script_summary">Every yt-dlp call incurs the overhead of spawning a new js runtime process to run the script. This method is not recommended for high concurrency usage.</string>
