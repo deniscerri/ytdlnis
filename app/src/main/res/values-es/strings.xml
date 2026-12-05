@@ -198,7 +198,7 @@
     <string name="subtitle_languages">Idiomas de los subtítulos</string>
     <string name="format_source">Formatos de la fuente</string>
     <string name="video_recommendations">Videos recomendados</string>
-    <string name="video_recommendations_summary">Vídeos recomendados de YouTube en la pantalla de inicio</string>
+    <string name="video_recommendations_summary">Vídeos recomendados en la pantalla de inicio</string>
     <string name="preferred_search_engine">Buscador favorito</string>
     <string name="preferred_search_engine_summary">El buscador para las búsquedas dentro de la aplicación</string>
     <string name="format_filtering_hint">Todos los artículos deben ser del mismo tipo para utilizar esta opción</string>
@@ -440,7 +440,7 @@
     <string name="list">Lista</string>
     <string name="cache_directory_warning">Cambiar la carpeta caché podría causar incidencias inesperadas. Si la aplicación no puede escribir en la ruta configurada, recurrirá al directorio de caché interno predeterminado</string>
     <string name="prefer_container_over_codec_audio_summary">Con esto habilitado, se ignorará la preferencia de códec de audio preferido y solo cambiará el contenedor</string>
-    <string name="sync_with_source_desc">Eliminar los elementos descargados si faltan en la fuente</string>
+    <string name="sync_with_source_desc">Eliminar los elementos descargados si faltan en el origen</string>
     <string name="live_stream">Transmisión en vivo</string>
     <string name="minutes">Minutos</string>
     <string name="prefer_container_over_codec_audio">Preferir el contenedor sobre códice para descargas de sonido</string>
