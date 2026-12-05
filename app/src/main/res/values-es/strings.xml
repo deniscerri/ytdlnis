@@ -97,7 +97,7 @@
     <string name="sponsorblock_reminders">Recordatorios de suscripción</string>
     <string name="select_sponsorblock_filtering">Seleccionar filtrado de SponsorBlock</string>
     <string name="sponsorblock_previews">Avances</string>
-    <string name="sponsorblock_promos">Autopromociones</string>
+    <string name="sponsorblock_promos">Auto‐promociones</string>
     <string name="sponsorblock_fillers">Relleno</string>
     <string name="save_dir">Guardar directorio</string>
     <string name="edit_selected">Editar selección</string>
@@ -105,7 +105,7 @@
     <string name="concurrent_downloads_summary">Número de descargas ejecutadas al mismo tiempo</string>
     <string name="adjust_video">Ajustar video</string>
     <string name="defaultValue">Predeterminado</string>
-    <string name="logs">Registros</string>
+    <string name="logs">Bitácoras</string>
     <string name="date_added">Fecha de adición</string>
     <string name="file_name_template">Plantilla de nombre de archivo</string>
     <string name="language">Idioma</string>
@@ -113,7 +113,7 @@
     <string name="terminal">Terminal</string>
     <string name="format">Formato</string>
     <string name="select_format">Selecionar formato</string>
-    <string name="remove_search_history">Borrar historial de búsqueda</string>
+    <string name="remove_search_history">Vacía historial de búsqueda</string>
     <string name="enable_mtime">Habilitar mtime</string>
     <string name="enable_mtime_summary">Coloca el encabezado \"HTTP Last-Modified\" como la hora de última modificación</string>
     <string name="log_downloads">Registros de descargas</string>
@@ -139,13 +139,13 @@
     <string name="selected">Seleccionado</string>
     <string name="all_items_selected">Todos los elementos seleccionados</string>
     <string name="access_all_directories">Permitir el acceso a todos los directorios</string>
-    <string name="split_by_chapters">Dividido por capítulos</string>
+    <string name="split_by_chapters">Separado por capítulos</string>
     <string name="items_imported">Elementos importados</string>
     <string name="help_translate">Ayuda a traducir</string>
     <string name="redownload">Volver a descargar</string>
     <string name="in_queue">En espera</string>
-    <string name="clear_cancelled">Borrar cancelados</string>
-    <string name="clear_errored">Borrar con errores</string>
+    <string name="clear_cancelled">Borrado cancelado</string>
+    <string name="clear_errored">Borrado con errores</string>
     <string name="file_size">Tamaño del archivo</string>
     <string name="clear_temporary_files">Purgar carpeta caché</string>
     <string name="clear_temporary_files_summary">Eliminar archivos en caché, infojson y otras configuraciones temporales</string>
@@ -162,7 +162,7 @@
     <string name="access_all_directories_summary">Permitir que la aplicación se descargue en directorios restringidos por defecto</string>
     <string name="help_translate_summary">Traduce esta aplicación a tu idioma con Weblate</string>
     <string name="cache_cleared">Archivos temporales borrados</string>
-    <string name="copy_log">Copiar el registro</string>
+    <string name="copy_log">Copiar bitácora</string>
     <string name="create_shortcut">Crear un acceso directo</string>
     <string name="update">Actualizar</string>
     <string name="downloads_running_try_later">El trabajador de descarga se está ejecutando. Vuelva a intentarlo más tarde</string>
@@ -187,10 +187,10 @@
     <string name="add_template_first">¡Necesitas tener al menos una plantilla de comando creada!</string>
     <string name="new_cut">Nuevo corte</string>
     <string name="cookies">Cookies</string>
-    <string name="get_cookies">Obtener las Cookies</string>
+    <string name="get_cookies">Obtener galletas</string>
     <string name="delete_all_cookies">Borrar todas las cookies</string>
     <string name="download_over_metered_networks">Descargar sobre redes de uso medido</string>
-    <string name="metered_network_download_start_info">La descarga comenzará cuando te conectes a una red sin límite de datos</string>
+    <string name="metered_network_download_start_info">La descarga comenzará cuando te conectes a una red sin métrica</string>
     <string name="download_over_metered_networks_summary">Descarga utilizando cualquier tipo de red. De lo contrario, espera una red sin límite de datos</string>
     <string name="invert_selected">Invertir lo seleccionado</string>
     <string name="save_subs">Guardar los subtítulos</string>
@@ -205,7 +205,7 @@
     <string name="preferred_home_screen">Pantalla de inicio preferida</string>
     <string name="undo">Deshacer</string>
     <string name="format_id">ID del formato</string>
-    <string name="codec">códec</string>
+    <string name="codec">Códec</string>
     <string name="audio_samplerate">Velocidad de muestreo del audio</string>
     <string name="copied_to_clipboard">Copiado al portapapeles</string>
     <string name="dark">Oscuro</string>
@@ -238,7 +238,7 @@
     <string name="updating_download_data">Actualizando los datos del elemento de descarga</string>
     <string name="keep_cache">Conservar los fragmentos</string>
     <string name="keep_cache_summary">No eliminar los archivos temporales una vez finalizada la descarga</string>
-    <string name="backup">Copia de seguridad</string>
+    <string name="backup">Respaldo</string>
     <string name="restore">Restaurar</string>
     <string name="incognito">Incógnito</string>
     <string name="sponsorblock">SponsorBlock</string>
@@ -251,7 +251,7 @@
     <string name="appearance">Apariencia</string>
     <string name="backup_restore">Respaldar y restaurar</string>
     <string name="socks5_proxy_summary">Utilice el proxy HTTP/HTTPS/SOCKS especificado</string>
-    <string name="socks5_proxy">URL proxy SOCKS5</string>
+    <string name="socks5_proxy">URL del proxy de SOCKS5</string>
     <string name="search_suggestions">Sugerencias de búsqueda</string>
     <string name="search_suggestions_summary">Obtener sugerencias de búsqueda de Google</string>
     <string name="preferred_format_id_summary">Seleccione el formato con este ID en la tarjeta de descarga</string>
@@ -284,8 +284,8 @@
     <string name="use_cookies">Uso de cookies</string>
     <string name="embed_metadata">Embeber metadatos</string>
     <string name="embed_metadata_summary">Interpreta y embebe metadatos al archivo</string>
-    <string name="write_description_summary">Escribe una descripción para el archivo</string>
-    <string name="write_description">Guardar Descripción</string>
+    <string name="write_description_summary">Escribir archivo de descripción</string>
+    <string name="write_description">Guardar descripción</string>
     <string name="use_sponsorblock">Utilizar SponsorBlock</string>
     <string name="update_formats_background">Actualiza formatos en segundo plano</string>
     <string name="auto_update_ytdlp">Auto‐actualizar yt-dlp</string>
@@ -471,7 +471,7 @@
     <string name="cut_unsupported">El recorte no está disponible para este elemento</string>
     <string name="select_between_desc">Especifica el rango de elementos a seleccionar</string>
     <string name="potoken">Token PO</string>
-    <string name="manual_po_token_generator">Token PO del cliente web</string>
+    <string name="manual_po_token_generator">Generador manual de vale web Po</string>
     <string name="reverse">Revertir</string>
     <string name="no_keep_subs">Borrar archivos de subtítulos tras insertarlos</string>
     <string name="no_keep_subs_summary">Al usar tanto \"Integrar subtítulos\" como \"Escribir subtítulos\", no guardar los archivos de subtítulos tras insertarlos</string>
@@ -487,15 +487,15 @@
     <string name="disable_flat_playlist">Desactivar lista de reproducción plana</string>
     <string name="disable_flat_playlist_summary">No utilice --flat-playlist. Obtención de datos más lenta, pero más rica en datos</string>
     <string name="chapters">Capítulos</string>
-    <string name="use_original_url_playlist">Utilice la URL original para la URL de la playlist</string>
-    <string name="use_original_url_playlist_summary">Utilice la URL de la lista de reproducción proporcionada por el usuario en lugar de la etiqueta playlist_webpage_url del volcado json</string>
+    <string name="use_original_url_playlist">Utilice url original para url de la playlist</string>
+    <string name="use_original_url_playlist_summary">Utilice la url de la lista de reproducción proporcionada por el usuario en lugar de la etiqueta playlist_webpage_url del volcado json</string>
     <string name="potoken_gvs">Token PO (GVS)</string>
     <string name="potoken_player">Token PO (Reproductor)</string>
     <string name="potoken_subs">Token PO (Subtítulos)</string>
     <string name="url_regex">URL Regex</string>
     <string name="update_ytdlp_while_downloading">Actualizar yt-dlp mientras se descarga</string>
     <string name="update_ytdlp_while_downloading_summary">Añadir -U a yt-dlp para actualizar a la última versión antes de descargar</string>
-    <string name="crop">Recortar</string>
+    <string name="crop">Podar</string>
     <string name="required">Requerido</string>
     <string name="crop_validation_exceeds_w">X+W supera %d</string>
     <string name="crop_validation_exceeds_h">Y+H supera %d</string>
@@ -567,15 +567,18 @@
     </plurals>
     <plurals name="every_days">
         <item quantity="one">Todos los días</item>
-        <item quantity="many">Cada %d días</item>
+        <item quantity="many">Cada un montón de días</item>
+        <item quantity="other">Cada %d días</item>
     </plurals>
     <plurals name="every_weeks">
         <item quantity="one">Cada semana</item>
-        <item quantity="many">Cada %d semanas</item>
+        <item quantity="many">Cada muchas semanas</item>
+        <item quantity="other">Cada %d semanas</item>
     </plurals>
     <plurals name="every_months">
         <item quantity="one">Cada mes</item>
-        <item quantity="many">Cada %d meses</item>
+        <item quantity="many">Cada muchos meses</item>
+        <item quantity="other">Cada %d meses</item>
     </plurals>
     <plurals name="every_minutes">
         <item quantity="one">Cada minuto</item>
@@ -623,7 +626,7 @@
     <string name="custom_channels">Fork personalizado</string>
     <string name="custom_channels_summary">Actualiza desde tus propios repositorios de salida de yt-dlp</string>
     <string name="channel_stable">Estable</string>
-    <string name="channel_nightly">Nightly</string>
+    <string name="channel_nightly">Nocturnamente</string>
     <string name="channel_master">Maestro</string>
     <string name="channel_beta">Beta</string>
     <string name="temporary_files">Archivos temporales</string>
@@ -766,4 +769,6 @@
     <string name="metadata_language">Idioma</string>
     <string name="metadata_purl">URL (purl)</string>
     <string name="metadata_synopsis">Sinopsis</string>
+    <string name="webview_pot_provider">Proveedor POT de NewPipe WebView</string>
+    <string name="webview_pot_provider_info">Genera automáticamente símbolo de prueba de origen (POT) siempre que yt-dlp los necesite, utilizando el mismo generador basado en WebView que NewPipe.</string>
 </resources>
