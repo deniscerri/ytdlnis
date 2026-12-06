@@ -23,6 +23,22 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
             app:defaultValue="false"
+            android:icon="@drawable/baseline_share2_24"
+            android:key="show_quick_download_share_menu"
+            app:dependency="download_card"
+            app:summary="@string/show_quick_download_share_menu_summary"
+            app:title="@string/show_quick_download_share_menu" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="false"
+            android:icon="@drawable/baseline_share2_24"
+            android:key="show_terminal"
+            app:title="@string/show_terminal" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="false"
             android:icon="@drawable/ic_speed"
             android:key="quick_download"
             app:summary="@string/quick_download_summary"

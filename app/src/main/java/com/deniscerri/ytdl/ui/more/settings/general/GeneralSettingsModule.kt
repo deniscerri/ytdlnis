@@ -1,10 +1,8 @@
 package com.deniscerri.ytdl.ui.more.settings.general
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
@@ -244,27 +242,6 @@ object GeneralSettingsModule : SettingModule {
                 (pref as SwitchPreferenceCompat).apply {
                     setOnPreferenceChangeListener { _, _ ->
                         ThemeUtil.updateThemes()
-                        host.refreshUI()
-                        true
-                    }
-                }
-            }
-            "show_terminal", "show_quick_download_share_menu" -> {
-                val alias = if (pref.key == "show_terminal") "terminalShareAlias" else "quickDownloadShareAlias"
-                (pref as SwitchPreferenceCompat).apply {
-                    setOnPreferenceChangeListener { pref, _ ->
-                        val packageManager = context.packageManager
-                        val aliasComponentName =
-                            ComponentName(context, "com.deniscerri.ytdl.$alias")
-                        if ((pref as SwitchPreferenceCompat).isChecked){
-                            packageManager.setComponentEnabledSetting(aliasComponentName,
-                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                                PackageManager.DONT_KILL_APP)
-                        }else{
-                            packageManager.setComponentEnabledSetting(aliasComponentName,
-                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                                PackageManager.DONT_KILL_APP)
-                        }
                         host.refreshUI()
                         true
                     }

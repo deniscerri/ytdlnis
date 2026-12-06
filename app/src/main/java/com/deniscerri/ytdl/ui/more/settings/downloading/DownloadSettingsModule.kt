@@ -1,6 +1,9 @@
 package com.deniscerri.ytdl.ui.more.settings.downloading
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -31,6 +34,25 @@ object DownloadSettingsModule : SettingModule {
         val context = pref.context
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         when(pref.key) {
+            "download_card" -> {
+                pref.setOnPreferenceChangeListener { _, newValue ->
+                    if (!(newValue as Boolean)) {
+                        // setting isChecked from code doesn't fire the share toggle's listener
+                        (host.findPref("show_quick_download_share_menu") as? SwitchPreferenceCompat)?.isChecked = false
+                        setShareAlias(context, "quickDownloadShareAlias", false)
+                    }
+                    host.refreshUI()
+                    true
+                }
+            }
+            "show_terminal", "show_quick_download_share_menu" -> {
+                val alias = if (pref.key == "show_terminal") "terminalShareAlias" else "quickDownloadShareAlias"
+                pref.setOnPreferenceChangeListener { _, newValue ->
+                    setShareAlias(context, alias, newValue as Boolean)
+                    host.refreshUI()
+                    true
+                }
+            }
             "remember_download_type" -> {
                 val rememberDownloadType = pref as SwitchPreferenceCompat
                 rememberDownloadType.setOnPreferenceChangeListener { _, newValue ->
@@ -315,5 +337,12 @@ object DownloadSettingsModule : SettingModule {
             }
         }
 
+    }
+
+    private fun setShareAlias(context: Context, alias: String, enabled: Boolean) {
+        context.packageManager.setComponentEnabledSetting(
+            ComponentName(context, "com.deniscerri.ytdl.$alias"),
+            if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP)
     }
 }
