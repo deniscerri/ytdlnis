@@ -1092,8 +1092,19 @@ object UiUtil {
             bitrateParent?.setOnLongClickListener(longClicker)
         }
 
-        widthParent?.findViewById<TextView>(R.id.width_value)?.text = format.width?.toString() ?: "?"
-        heightParent?.findViewById<TextView>(R.id.height_value)?.text = format.height?.toString() ?: "?"
+        if (format.width == null || format.width == 0) widthParent?.visibility = View.GONE
+        else {
+            widthParent?.findViewById<TextView>(R.id.width_value)?.text = format.width.toString()
+            widthParent?.setOnClickListener(clicker)
+            widthParent?.setOnLongClickListener(longClicker)
+        }
+
+        if (format.height == null || format.height == 0) heightParent?.visibility = View.GONE
+        else {
+            heightParent?.findViewById<TextView>(R.id.height_value)?.text = format.height.toString()
+            heightParent?.setOnClickListener(clicker)
+            heightParent?.setOnLongClickListener(longClicker)
+        }
 
         bottomSheet.show()
         val displayMetrics = DisplayMetrics()
