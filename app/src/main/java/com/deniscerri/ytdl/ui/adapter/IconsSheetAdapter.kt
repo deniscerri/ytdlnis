@@ -1,5 +1,7 @@
 package com.deniscerri.ytdl.ui.adapter
 
+import android.content.ComponentName
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -29,9 +31,12 @@ class IconsSheetAdapter(val host: SettingHost) : RecyclerView.Adapter<IconsSheet
                 val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
                 preferences.edit().putString("ytdlnis_icon", appIcon.activityAlias).apply()
                 val theme = preferences.getString("ytdlnis_theme", "System")!!
-                ThemeUtil.updateAppIcon(host.getHostContext(), theme,appIcon.activityAlias)
-                host.refreshUI()
-                host.getHostContext().recreate()
+                val activity = host.getHostContext()
+                ThemeUtil.updateAppIcon(activity, theme, appIcon.activityAlias)
+                activity.startActivity(
+                    Intent().setComponent(ComponentName(activity.packageName, "com.deniscerri.ytdl.${appIcon.activityAlias}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
             }
         }
     }
