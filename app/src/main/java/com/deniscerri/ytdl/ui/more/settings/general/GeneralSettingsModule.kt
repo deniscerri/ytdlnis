@@ -249,12 +249,13 @@ object GeneralSettingsModule : SettingModule {
                     }
                 }
             }
-            "show_terminal" -> {
+            "show_terminal", "show_quick_download_share_menu" -> {
+                val alias = if (pref.key == "show_terminal") "terminalShareAlias" else "quickDownloadShareAlias"
                 (pref as SwitchPreferenceCompat).apply {
                     setOnPreferenceChangeListener { pref, _ ->
                         val packageManager = context.packageManager
                         val aliasComponentName =
-                            ComponentName(context, "com.deniscerri.ytdl.terminalShareAlias")
+                            ComponentName(context, "com.deniscerri.ytdl.$alias")
                         if ((pref as SwitchPreferenceCompat).isChecked){
                             packageManager.setComponentEnabledSetting(aliasComponentName,
                                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,

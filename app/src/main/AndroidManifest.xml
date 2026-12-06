@@ -392,7 +392,7 @@
         <activity-alias
             android:name=".quickDownloadShareAlias"
             android:targetActivity=".receiver.ShareActivity"
-            android:enabled="true"
+            android:enabled="false"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/quick_download"
             android:roundIcon="@mipmap/ic_launcher_round"
