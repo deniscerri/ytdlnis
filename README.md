@@ -62,42 +62,49 @@
 ### ⬇️ Downloading
 - Download audio, video or run custom yt-dlp commands on [1000+ websites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
 - Share a link to the app and download straight from the bottom card, no need to open the app
-- Quick download mode to start instantly without waiting for data to load
+- Quick download mode to start instantly without waiting for data to load, plus an optional share menu entry that downloads right away
 - Playlists and bulk downloads: edit every item separately or bulk edit type, format, path and filename template for all of them, sort by author, duration, title or date
 - Feed a `.txt` file of links, playlists or search queries and the app processes them all
-- Queue, schedule by date and time, and run multiple downloads at the same time
+- Queue, schedule by date and time, and run multiple downloads at the same time, then search through what's queued
 - Pause / resume, re-download failed or cancelled items with swipe gestures
 - Observe sources: watch playlists and channels and automatically download new uploads, with optional sync
 - Duplicate checking, failed data fetches are saved so you can retry them later
 - Uploads to cloud providers (e.g. Nextcloud) when your download path is an external storage provider
 - Android 16 live notifications for every running download
+- Recently used download folders are remembered for quick access
 
 ### ✂️ Editing your files
 - Cut videos by timestamps or chapters with unlimited cuts, and optionally merge the cuts into one file
 - Crop videos right from the download card
 - Split items into separate files by chapters
 - Remove or mark SponsorBlock segments as chapters
-- Embed subtitles, metadata, chapters and thumbnails, or edit the title and author
+- Embed subtitles, metadata, chapters and thumbnails
+- Full metadata editor for audio and video: title, artist, album, album artist, track, disc, genre, composer and more, with autofill or the option to leave any tag out
+- Replace clickbait YouTube titles with community titles from [DeArrow](https://dearrow.ajay.app)
 - Burn subtitles into the video
-- Search synced or plain lyrics from [lrclib.net](https://lrclib.net), preview and adjust their timing, then embed them or save them as `.lrc`
+- Search lyrics from lrc.red, YouTube Music, KuGou, LRCLIB, Musixmatch and NetEase as plain, line-by-line or word-by-word synced, preview and adjust their timing, then embed them or save them as `.lrc`
 - Compatible mode to re-encode into widely supported formats
 - Filename templates with live preview, or simple subfolders by playlist, website or download type
 
 ### 🧑‍💻 For power users
 - Full terminal with bash, where yt-dlp, Python, pip, FFmpeg and the other bundled tools are ready to use
-- Command templates with syntax highlighting that you can back up and share
+- Command templates with syntax highlighting that you can back up and share. `--exec` commands can call the bundled tools (ffmpeg, python...) by name
 - Cookies support: log in through the built-in browser and download private or premium content
-- Generate YouTube PO tokens with the built-in BGUtils provider or inside the app's webview
+- Generate YouTube PO tokens automatically with the built-in BGUtils or NewPipe WebView providers
 - Choose NewPipe or yt-dlp as the data fetching extractor
 - Python with curl-cffi bundled, plus JS runtimes (QuickJS, Deno, NodeJS) for website challenges
 - Custom yt-dlp sources and automatic yt-dlp updates
+- Stable, beta and nightly app update channels, with optional background checks for app, package and yt-dlp updates
+- Install app and package updates with the system installer, Shizuku or an installer app of your choice
 - Intents for automation with apps like Tasker
 
 ### 🎨 App
-- Material You design with theming options and a customizable bottom navigation
+- Material 3 Expressive design with Material You theming and a customizable bottom navigation
 - Incognito mode so no history or logs are saved
 - Download logs, search history and a detailed download history with different card layouts
-- Backup and restore almost everything, right from the welcome screen too
+- Drag to select multiple items in lists
+- Open results in an external video player
+- Backup and restore almost everything, right from the welcome screen too, where you can also pick the app language
 - Files manager to clear caches and leftovers
 
 ## 🧩 Plugin Support
@@ -108,6 +115,7 @@ YTDLnis orchestrates plugins so users can freely upgrade and downgrade component
 - FFmpeg
 - Aria2c
 
+By default the app uses the newer of the bundled and downloaded version of each package.
 You can install ytdlnis packages from this repository [ytdlnis-packages](https://github.com/deniscerri/ytdlnis-packages/) or through the updating section in the application.
 <br>For more information refer to the repo's README.
 
