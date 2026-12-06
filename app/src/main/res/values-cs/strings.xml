@@ -779,4 +779,6 @@
     <string name="metadata_language">Jazyk</string>
     <string name="metadata_purl">URL (purl)</string>
     <string name="metadata_synopsis">Synopse</string>
+    <string name="webview_pot_provider">Poskytovatel POT pro NewPipe WebView</string>
+    <string name="webview_pot_provider_info">Automaticky generuje proof-of-origin tokeny (POT) vždy, když je yt-dlp potřebuje, a používá při tom stejný generátor založený na WebView jako NewPipe.</string>
 </resources>
