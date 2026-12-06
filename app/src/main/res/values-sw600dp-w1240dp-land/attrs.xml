@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- must match the qualifier of layout-sw600dp-w1240dp-land, where the sidebar lives -->
+    <bool name="uses_side_nav">true</bool>
+</resources>
