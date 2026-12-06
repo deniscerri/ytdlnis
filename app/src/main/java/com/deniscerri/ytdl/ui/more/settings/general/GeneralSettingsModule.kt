@@ -280,11 +280,11 @@ object GeneralSettingsModule : SettingModule {
             "hide_thumbnails" -> {
                 (pref as MultiSelectListPreference).apply {
                     values.filter { it.isNotBlank() }.apply {
-                        summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                        summary = joinToString(", ") { (entries.getOrNull(entryValues.indexOf(it)) ?: it) }
                     }
                     setOnPreferenceChangeListener { _, newValues ->
                         (newValues as Set<*>).map { it as String }.filter { it.isNotBlank() }.apply {
-                            summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                            summary = joinToString(", ") { (entries.getOrNull(entryValues.indexOf(it)) ?: it) }
                         }
                         host.refreshUI()
                         true
@@ -294,11 +294,11 @@ object GeneralSettingsModule : SettingModule {
             "modify_download_card" -> {
                 (pref as MultiSelectListPreference).apply {
                     values.filter { it.isNotBlank() }.apply {
-                        summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                        summary = joinToString(", ") { (entries.getOrNull(entryValues.indexOf(it)) ?: it) }
                     }
                     setOnPreferenceChangeListener { _, newValues ->
                         (newValues as Set<*>).map { it as String }.filter { it.isNotBlank() }.apply {
-                            summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                            summary = joinToString(", ") { (entries.getOrNull(entryValues.indexOf(it)) ?: it) }
                         }
                         host.refreshUI()
                         true
@@ -311,7 +311,7 @@ object GeneralSettingsModule : SettingModule {
                     summary = if (value.isNullOrBlank()) {
                         s
                     }else {
-                        "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                        "${s}\n[${(entries.getOrNull(entryValues.indexOf(value)) ?: value)}]"
                     }
                     setOnPreferenceChangeListener { _, newValue ->
                         host.hostLifecycleOwner.lifecycleScope.launch {
@@ -322,7 +322,7 @@ object GeneralSettingsModule : SettingModule {
                             summary = if ((newValue as String).isBlank()) {
                                 s
                             }else {
-                                "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                                "${s}\n[${(entries.getOrNull(entryValues.indexOf(newValue)) ?: newValue)}]"
                             }
                             host.findPref("api_key")?.isVisible = newValue == "yt_api"
                             host.refreshUI()
@@ -379,13 +379,13 @@ object GeneralSettingsModule : SettingModule {
                     summary = if (value.isNullOrBlank()) {
                         s
                     }else {
-                        "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                        "${s}\n[${(entries.getOrNull(entryValues.indexOf(value)) ?: value)}]"
                     }
                     setOnPreferenceChangeListener { _, newValue ->
                         summary = if ((newValue as String).isBlank()) {
                             s
                         }else {
-                            "${s}\n[${entries[entryValues.indexOf(newValue)]}]"
+                            "${s}\n[${(entries.getOrNull(entryValues.indexOf(newValue)) ?: newValue)}]"
                         }
                         host.refreshUI()
                         true
