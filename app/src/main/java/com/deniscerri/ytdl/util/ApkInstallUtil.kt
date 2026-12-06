@@ -133,7 +133,7 @@ object ApkInstallUtil {
         }
     }
 
-    // FOSS builds don't declare REQUEST_INSTALL_PACKAGES, so the system installer rejects them
+    // F-Droid builds don't declare REQUEST_INSTALL_PACKAGES, so the system installer rejects them
     private fun canUseSystemInstaller(context: Context): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
                 android.Manifest.permission.REQUEST_INSTALL_PACKAGES.hasPermission(context)
@@ -320,7 +320,7 @@ object ApkInstallUtil {
             else -> false
         }
 
-        // saved method can't work here (e.g. "system" on FOSS, or the installer app got uninstalled): let the user pick
+        // saved method can't work here (e.g. "system" on F-Droid, or the installer app got uninstalled): let the user pick
         if (!usable) {
             val activity = context as? Activity
             if (activity == null) {

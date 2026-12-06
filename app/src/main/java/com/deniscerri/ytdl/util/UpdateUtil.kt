@@ -180,7 +180,7 @@ class UpdateUtil(var context: Context) {
             try {
                 val releaseVersion = release.assets.firstOrNull {
                     it.name.contains(Build.SUPPORTED_ABIS[0])
-                    && !it.name.contains("foss")
+                    && !it.name.contains("fdroid")
                     && !it.name.contains("izzy")
                 }!!
                 File(FileUtil.getDefaultApksPath()).mkdirs()

@@ -24,9 +24,9 @@ jobs:
           - flavor: github
             task: assembleGithubRelease
             display_name: github
-          - flavor: foss
-            task: assembleFossRelease
-            display_name: FOSS
+          - flavor: fdroid
+            task: assembleFdroidRelease
+            display_name: F-Droid
           - flavor: izzy
             task: assembleIzzyRelease
             display_name: Izzy
