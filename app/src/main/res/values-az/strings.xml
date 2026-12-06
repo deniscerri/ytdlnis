@@ -761,4 +761,6 @@
     <string name="no_external_player">Bu videonu oynadan tətbiq tapılmadı</string>
     <string name="use_dearrow">DeArrow başlıqları</string>
     <string name="use_dearrow_summary">Klikbeyt YouTube başlıqlarını DeArrow-da icmadan təsdiqlənmiş başlıqlarla əvəzlə</string>
+    <string name="webview_pot_provider">NewPipe WebView POT Təminatçısı</string>
+    <string name="webview_pot_provider_info">yt-dlp-nin ehtiyacı olduğu hər an proof-of-origin token-ləri (POT) NewPipe ilə eyni WebView əsaslı generator vasitəsilə avtomatik yaradır.</string>
 </resources>
