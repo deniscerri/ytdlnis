@@ -154,11 +154,11 @@ Variables aceptadas:
 
 ## 😇 Contribuyendo
 
-Si quieres contribuir.  Lea la sección [Contribuyendo](../CONTRIBUTING.MD).
+Si quieres contribuir.  Lea la sección [Contribuyendo](/CONTRIBUTING.MD).
 
 ## 📄 Licencia
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 ⚠️  Advertencia <br>
 

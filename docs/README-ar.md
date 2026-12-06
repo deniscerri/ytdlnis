@@ -122,7 +122,7 @@
 
 ## 😇 المساهمة
 
-يرجى قراءة قسم [المساهمة](../CONTRIBUTING.MD) إذا كنت ترغب في المساهمة.
+يرجى قراءة قسم [المساهمة](/CONTRIBUTING.MD) إذا كنت ترغب في المساهمة.
 
 ## 📝 ساعد في الترجمة على Weblate
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -171,7 +171,7 @@ Signer #1 certificate MD5 digest: 429d0c6315d2f99650f66cc44cf5a794
 
 ## 📄 الترخيص
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 باستثناء كود المصدر المرخص بموجب ترخيص GPLv3، يُمنع جميع الأطراف الأخرى من استخدام اسم "YTDLnis" كتطبيق تنزيل، وكذلك الأمر بالنسبة لمشتقاته. تشمل المشتقات على سبيل المثال لا الحصر الانشقاقات (forks) والنسخ غير الرسمية.
 

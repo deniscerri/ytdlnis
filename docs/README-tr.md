@@ -121,7 +121,7 @@
 
 ## 😇 Katkıda bulunma
 
-Eğer katkıda bulunmak istiyorsanız lütfen [katkıda bulunma](../CONTRIBUTING.MD) bölümünü okuyunuz.
+Eğer katkıda bulunmak istiyorsanız lütfen [katkıda bulunma](/CONTRIBUTING.MD) bölümünü okuyunuz.
 
 ## 📝 Weblate üzerinden çeviriye yardım edin
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -157,7 +157,7 @@ Kabul edilen değişkenler:
 
 ## 📄 Lisans
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 GPLv3 lisansı altında lisanslanan kaynak kodu dışında, diğer tüm tarafların “YTDLnis” adını bir indirme uygulaması olarak kullanması yasaktır ve aynı şey türevleri için de geçerlidir. Türevler, çatalları ve resmi olmayan yapıları içerir ancak bunlarla sınırlı değildir.
 

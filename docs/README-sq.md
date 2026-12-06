@@ -135,7 +135,7 @@ Bashkohu në [Discord](https://discord.gg/WW3KYWxAPm) ose në [kanalin tonë Tel
 
 ## 😇 Kontributo
 
-Nëse dëshiron të kontribuosh, të lutem lexo seksionin [Kontribimi](../CONTRIBUTING.MD).
+Nëse dëshiron të kontribuosh, të lutem lexo seksionin [Kontribimi](/CONTRIBUTING.MD).
 
 ## 📝 Ndihmo me përkthimin në Weblate
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -182,7 +182,7 @@ Variablat e pranuara:
 
 ## 📄 Liçensa
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 Përveç kodit burimor të licencuar sipas licencës GPLv3, të gjitha palët e tjera e kanë të ndaluar përdorimin e emrit "YTDLnis" si aplikacion shkarkimi, dhe e njëjta gjë vlen edhe për derivatet e tij. Derivatet përfshijnë, por nuk kufizohen në, forks dhe build-e jozyrtare.
 

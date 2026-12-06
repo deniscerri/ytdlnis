@@ -133,11 +133,11 @@ Nama paket Aplikasinya adalah "com.deniscerri.ytdl"
 
 ## 😇 Berkontribusi
 
-Jika kamu ingin berkontribusi. Silakan baca bagian [Berkontribusi](../CONTRIBUTING.MD).
+Jika kamu ingin berkontribusi. Silakan baca bagian [Berkontribusi](/CONTRIBUTING.MD).
 
 ## 📄 Lisensi
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 ⚠️  Peringatan <br>
 

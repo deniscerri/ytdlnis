@@ -133,11 +133,11 @@ O nome do pacote do aplicativo é "com.deniscerri.ytdl"
 
 ## 😇 Contribuição
 
-Se você gostaria de contribuir. Por favor, leia a seção [Contribuição](../CONTRIBUTING.MD).
+Se você gostaria de contribuir. Por favor, leia a seção [Contribuição](/CONTRIBUTING.MD).
 
 ## 📄 Licença
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 ⚠️  Aviso <br>
 

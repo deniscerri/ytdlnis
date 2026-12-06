@@ -133,7 +133,7 @@ Müzakirə, elanlar və buraxılışlar üçün [Telegram Kanalımıza](https://
 
 ## 😇 Töhfə
 
-Əgər töhfə vermək istəyirsinizsə xahiş olunur, [Töhfə vermə](../CONTRIBUTING.MD) bölməsin oxuyun.
+Əgər töhfə vermək istəyirsinizsə xahiş olunur, [Töhfə vermə](/CONTRIBUTING.MD) bölməsin oxuyun.
 
 ## 📝 Weblate-də Tərcümə Etməyə Kömək Et
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -179,7 +179,7 @@ Siz istifadəçi toxunuşu olmadan yükləmələri həyata keçirmək üçün t�
 
 ## 📄 Lisenziya
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 GPLv3 lisenziyası ilə lisenziyalaşdırılan mənbə kodu istisna olmaqla, bütün digər tərəflərə "YTDLnis" adın yükləyici tətbiq kimi istifadə etmək qadağandır və eynisi onun törəmələri üçün də keçərlidir. Törəmələrə fork-lar və qeyri-rəsmi quruluşlar daxildir, lakin bunlarla məhdudlaşmır.
 

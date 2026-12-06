@@ -135,7 +135,7 @@ Join our [Discord](https://discord.gg/WW3KYWxAPm) or [Telegram channel](https://
 
 ## 😇 Contributing
 
-Please read the [contributing](CONTRIBUTING.MD) section if you would like to contribute.
+Please read the [contributing](/CONTRIBUTING.MD) section if you would like to contribute.
 
 ## 📝 Help translate on Weblate
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -182,7 +182,7 @@ Accepted variables:
 
 ## 📄 License
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 Except for the source code licensed under the GPLv3 license, all other parties are prohibited from using the "YTDLnis" name as a downloader app, and the same is true for its derivatives. Derivatives include but are not limited to forks and unofficial builds.
 

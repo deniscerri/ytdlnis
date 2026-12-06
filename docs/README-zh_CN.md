@@ -133,7 +133,7 @@ YTDLnis 通过插件编排各类组件，用户可以自由升级或降级以下
 
 ## 😇 参与贡献
 
-如果您想参与贡献，请阅读 [贡献](../CONTRIBUTING.MD)。
+如果您想参与贡献，请阅读 [贡献](/CONTRIBUTING.MD)。
 
 ## 📝 在 Weblate 上帮助翻译
 <a href="https://hosted.weblate.org/engage/ytdlnis/">
@@ -179,7 +179,7 @@ Signer #1 certificate MD5 digest: 429d0c6315d2f99650f66cc44cf5a794
 
 ## 📄 许可
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 除了在 GPLv3 许可证下的源代码外，禁止其他任何方以下载器应用的名义使用 "YTDLnis"，其衍生产品也不例外。衍生产品包括但不限于 fork 版本和非官方构建。
 

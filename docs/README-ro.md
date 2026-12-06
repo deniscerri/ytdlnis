@@ -122,7 +122,7 @@ Alăturați-vă la [Canalul de Telegram](https://t.me/ytdlnis) sau la [Discord](
 
 ## 😇 Contribuire
 
-Vă rugăm să citiți secțiunea de [contribuții](https://github.com/deniscerri/ytdlnis/blob/main/CONTRIBUTING.MD) dacă doriți să contribuiți. (Link-ul este în engleză)
+Vă rugăm să citiți secțiunea de [contribuții](/CONTRIBUTING.MD) dacă doriți să contribuiți. (Link-ul este în engleză)
 
 ## 📝 Ajută cu traducerile pe Weblate
 
@@ -159,7 +159,7 @@ Puteți folosi Intents pentru a trimite comenzi către aplicație pentru a rula 
 
 ## 📄 Licență
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 ## 🙏 Mulțumim
 

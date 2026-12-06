@@ -154,11 +154,11 @@ TaskerやMacrodroidなどのアプリでインテントを使用して、ユー�
 
 ## 😇 貢献
 
-貢献したい場合は、[貢献](../CONTRIBUTING.MD)セクションをお読みください。
+貢献したい場合は、[貢献](/CONTRIBUTING.MD)セクションをお読みください。
 
 ## 📄 ライセンス
 
-[GNU GPL v3.0](https://github.com/deniscerri/ytdlnis/blob/main/LICENSE)
+[GNU GPL v3.0](/LICENSE)
 
 ⚠️  警告 <br>
 
