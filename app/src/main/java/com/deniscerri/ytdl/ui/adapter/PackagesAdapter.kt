@@ -52,17 +52,16 @@ class PackagesAdapter(onItemClickListener: OnItemClickListener, activity: Activi
         val instance = it.getInstance()
         val location = instance.getOrResolveLocation(activity)
 
-        val isDownloaded = location.isDownloaded
         val isBundled = location.isBundled
 
         var currentVersion : String? = activity.getString(R.string.not_installed)
         if (location.isAvailable) {
-            currentVersion = if (isDownloaded) instance.downloadedVersion else instance.bundledVersion
+            currentVersion = if (location.isDownloaded) instance.downloadedVersion else instance.bundledVersion
         }
 
         card.findViewById<TextView>(R.id.version).text = currentVersion
 
-        card.findViewById<TextView>(R.id.downloadedChip).isVisible = isDownloaded
+        card.findViewById<TextView>(R.id.downloadedChip).isVisible = location.hasDownloaded
         card.findViewById<TextView>(R.id.bundledChip).isVisible = isBundled
 
         card.setOnClickListener { cl ->
@@ -70,10 +69,8 @@ class PackagesAdapter(onItemClickListener: OnItemClickListener, activity: Activi
         }
 
         card.setOnLongClickListener { c ->
-            val canUninstall = location.isAvailable && isDownloaded
-
-            if (canUninstall) {
-                onItemClickListener.onDeleteDownloadedVersion(it, currentVersion)
+            if (location.hasDownloaded) {
+                onItemClickListener.onDeleteDownloadedVersion(it, instance.downloadedVersion)
             }
             true
         }

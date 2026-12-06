@@ -770,4 +770,6 @@
     <string name="metadata_tag_disabled">Won\'t be written</string>
     <string name="metadata_disable_tag">Don\'t write this tag</string>
     <string name="metadata_enable_tag">Write this tag</string>
+    <string name="use_downloaded_package">Use downloaded version</string>
+    <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
 </resources>

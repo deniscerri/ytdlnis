@@ -13,6 +13,7 @@ import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.RuntimeManager
+import com.deniscerri.ytdl.core.packages.PackageBase
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.UpdateUtil
@@ -45,8 +46,8 @@ class UpdateCheckWorker(
             RuntimeManager.packages.forEach { pkg ->
                 val instance = pkg.plugin.getInstance()
                 if (instance.bundledVersion.isNullOrBlank() && instance.downloadedVersion.isNullOrBlank()) return@forEach
-                val biggestVersionPresent : Int? = listOf(instance.downloadedVersion, instance.bundledVersion)
-                    .map { it?.replace("v", "")?.toInt() }.sortedByDescending { it }.first()
+                val biggestVersionPresent = listOf(instance.downloadedVersion, instance.bundledVersion)
+                    .maxWithOrNull(PackageBase::compareVersions)
 
                 instance.getReleases().apply {
                     val releases = this.getOrElse { listOf() }
@@ -56,7 +57,7 @@ class UpdateCheckWorker(
                     if (latestRelease.isBundled || latestRelease.isInstalled) return@apply
                     if (skipRemindingPackageUpdate.contains(latestRelease.tag_name)) return@apply
 
-                    if (biggestVersionPresent != null && latestRelease.tag_name.split("-")[1].toInt() <= biggestVersionPresent) {
+                    if (PackageBase.compareVersions(latestRelease.version, biggestVersionPresent) <= 0) {
                         return@apply
                     }
                     notificationUtil.showNewPackageUpdate(pkg.title, latestRelease.tag_name)

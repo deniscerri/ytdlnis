@@ -41,6 +41,8 @@ import com.deniscerri.ytdl.util.Extensions.enableFastScroll
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.snackbar.Snackbar
@@ -112,6 +114,59 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
 
     override fun onCardClick(item: PackageItem, location: PackageBase.PackageLocation) {
         tmpItem = item
+        val instance = item.getInstance()
+
+        val sheet = BottomSheetDialog(requireContext())
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        sheet.setContentView(R.layout.package_details_bottom_sheet)
+        sheet.findViewById<TextView>(R.id.bottom_sheet_title)?.text = item.title
+
+        val subtitle = sheet.findViewById<TextView>(R.id.bottom_sheet_subtitle)!!
+        val bundledChip = sheet.findViewById<Chip>(R.id.bundled_chip)!!
+        val downloadedChip = sheet.findViewById<Chip>(R.id.downloaded_chip)!!
+
+        fun bind(loc: PackageBase.PackageLocation) {
+            subtitle.text = when {
+                !loc.isAvailable -> getString(R.string.not_installed)
+                loc.isDownloaded -> instance.downloadedVersion
+                else -> instance.bundledVersion
+            }
+            bundledChip.isVisible = loc.isBundled
+            bundledChip.text = "${getString(R.string.bundled)} ${instance.bundledVersion.orEmpty()}".trim()
+            bundledChip.setChipIconResource(R.drawable.ic_check)
+            bundledChip.isChipIconVisible = loc.isBundled && !loc.isDownloaded
+            downloadedChip.isVisible = loc.hasDownloaded
+            downloadedChip.text = "${getString(R.string.installed)} ${instance.downloadedVersion.orEmpty()}".trim()
+            downloadedChip.setChipIconResource(R.drawable.ic_check)
+            downloadedChip.isChipIconVisible = loc.isDownloaded
+        }
+        bind(location)
+
+        // the choice only matters when both copies exist
+        val canChoose = location.hasDownloaded && location.isBundled
+        sheet.findViewById<View>(R.id.use_downloaded_summary)?.isVisible = canChoose
+        sheet.findViewById<MaterialSwitch>(R.id.use_downloaded_switch)?.apply {
+            isVisible = canChoose
+            isChecked = location.isDownloaded
+            setOnCheckedChangeListener { _, checked ->
+                instance.setActiveSource(requireContext(), checked)
+                RuntimeManager.reInit(requireContext())
+                listAdapter.notifyDataSetChanged()
+                bind(instance.getOrResolveLocation(requireContext()))
+            }
+        }
+
+        sheet.findViewById<View>(R.id.bottomsheet_close_button)?.setOnClickListener { sheet.dismiss() }
+        sheet.findViewById<View>(R.id.bottomsheet_check_updates_button)?.setOnClickListener {
+            sheet.dismiss()
+            showReleasesSheet(item, instance.getOrResolveLocation(requireContext()))
+        }
+
+        sheet.show()
+    }
+
+    private fun showReleasesSheet(item: PackageItem, location: PackageBase.PackageLocation) {
+        tmpItem = item
 
         val sheet = BottomSheetDialog(requireContext())
         sheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -170,6 +225,7 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
                 Snackbar.make(requireView(), it.message ?: getString(R.string.errored), Snackbar.LENGTH_LONG).show()
             }
             resp?.onSuccess {
+                tmpInstance?.clearActiveSource(requireContext())
                 bottomSheet?.dismiss()
                 listAdapter.notifyDataSetChanged()
                 RuntimeManager.reInit(requireContext())

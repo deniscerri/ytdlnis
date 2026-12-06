@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/Widget.Material3.BottomSheet"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="20dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/bottom_sheet_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="25sp" />
+
+            <TextView
+                android:id="@+id/bottom_sheet_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="5dp"
+                android:fontFamily="monospace"
+                android:textSize="15sp" />
+
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="wrap_content"
+            android:scrollbars="none"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.chip.ChipGroup
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/bundled_chip"
+                    style="@style/Widget.Material3.FloatingActionButton.Large.Tertiary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:minWidth="30dp"
+                    android:stateListAnimator="@null"
+                    android:elevation="0dp"
+                    app:cornerRadius="10dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/downloaded_chip"
+                    style="@style/Widget.Material3.FloatingActionButton.Large.Primary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:minWidth="30dp"
+                    android:stateListAnimator="@null"
+                    android:elevation="0dp"
+                    app:cornerRadius="10dp" />
+
+            </com.google.android.material.chip.ChipGroup>
+
+        </HorizontalScrollView>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/use_downloaded_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            android:text="@string/use_downloaded_package" />
+
+        <TextView
+            android:id="@+id/use_downloaded_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:visibility="gone"
+            android:textSize="13sp"
+            android:text="@string/use_downloaded_package_summary" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:layout_margin="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                style="@style/Widget.Material3Expressive.Button.OutlinedButton"
+                android:id="@+id/bottomsheet_close_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:outlineProvider="none"
+                android:stateListAnimator="@null"
+                android:text="@string/dismiss" />
+
+            <Button
+                android:id="@+id/bottomsheet_check_updates_button"
+                style="@style/Widget.App.Button.ElevatedButton.Flat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:outlineProvider="none"
+                android:stateListAnimator="@null"
+                android:text="@string/update_app"
+                app:icon="@drawable/ic_refresh" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

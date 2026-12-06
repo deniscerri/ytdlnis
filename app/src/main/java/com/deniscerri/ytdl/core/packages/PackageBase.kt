@@ -59,15 +59,18 @@ abstract class PackageBase {
         val binDir: File,
         val ldDir: File,
         val executable: File,
-        val isDownloaded: Boolean,
+        val isDownloaded: Boolean, // the active copy is the downloaded package
         val isBundled: Boolean,
         val isAvailable: Boolean,
-        val canUninstall: Boolean
+        val canUninstall: Boolean,
+        val hasDownloaded: Boolean = false, // the downloaded package exists, active or not
+        val autoUsesDownloaded: Boolean = false // what auto mode (newer version wins) picks
     )
 
     // Preferences Keys
     private val downloadedVersionKey = "${executableName}_downloaded_ver"
     private val bundledVerKey = "${executableName}_bundled_ver"
+    private val activeSourceKey = "${executableName}_active_source" // "downloaded" / "bundled", unset = auto
 
     private val packagesRoot = "packages"
     private val downloadedPackagesRoot = "downloaded_packages"
@@ -86,6 +89,18 @@ abstract class PackageBase {
         val sharedClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .build()
+        }
+
+        /** Part by part on the digit groups, so v1.10.0 > v1.9.9 and 2025-04-26 works. Blank/null is lowest. */
+        fun compareVersions(a: String?, b: String?): Int {
+            fun parts(v: String?) = v.orEmpty().split(Regex("\\D+")).mapNotNull { it.toLongOrNull() }
+            val pa = parts(a)
+            val pb = parts(b)
+            for (i in 0 until maxOf(pa.size, pb.size)) {
+                val diff = pa.getOrElse(i) { 0 }.compareTo(pb.getOrElse(i) { 0 })
+                if (diff != 0) return diff
+            }
+            return 0
         }
     }
 
@@ -109,11 +124,26 @@ abstract class PackageBase {
         }
 
         location = getLocation(context, baseDir)
-        downloadedVersion = if (location.isDownloaded) {
+        downloadedVersion = if (location.hasDownloaded) {
             prefs.getString(downloadedVersionKey, null)
         } else {
+            // package gone (maybe uninstalled outside the app), drop the user's choice with it
+            prefs.edit { remove(activeSourceKey) }
             ""
         }
+    }
+
+    /** Pick which copy is active. Storing nothing when it matches auto lets a newer bundled version win again later. */
+    fun setActiveSource(context: Context, useDownloaded: Boolean) {
+        val loc = getOrResolveLocation(context)
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (useDownloaded == loc.autoUsesDownloaded) remove(activeSourceKey)
+            else putString(activeSourceKey, if (useDownloaded) "downloaded" else "bundled")
+        }
+    }
+
+    fun clearActiveSource(context: Context) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { remove(activeSourceKey) }
     }
 
     private fun initBundled(context: Context, bundledZip: File, targetDir: File, packageApkVersion: String? = null) {
@@ -177,8 +207,16 @@ abstract class PackageBase {
         val bundledLDDir = File(File(baseDir, packagesRoot), packageFolderName)
         val bundledExe = File(bundledBinDir, "lib$executableName.so")
 
-        val isPackageActive = downloadedExe.exists()
+        val hasDownloaded = downloadedExe.exists()
         val isBundleActive = bundledExe.exists()
+        // tie goes to the downloaded package, as before
+        val autoUsesDownloaded = hasDownloaded && (!isBundleActive ||
+            compareVersions(getDownloadedPackageAppVersion(context), bundledVersion) >= 0)
+        val isPackageActive = hasDownloaded && when (PreferenceManager.getDefaultSharedPreferences(context).getString(activeSourceKey, null)) {
+            "downloaded" -> true
+            "bundled" -> !isBundleActive
+            else -> autoUsesDownloaded
+        }
 
         val finalExe: File
         val binDir: File
@@ -201,7 +239,9 @@ abstract class PackageBase {
             isDownloaded = isPackageActive,
             isBundled = isBundleActive,
             isPackageActive || isBundleActive,
-            canUninstall
+            canUninstall,
+            hasDownloaded,
+            autoUsesDownloaded
         )
     }
 
@@ -310,11 +350,8 @@ abstract class PackageBase {
                             it.isInstalled = downloadedVersion == "v${it.version}"
                             it.isBundled = location.isBundled && bundledVersion == "v${it.version}"
 
-                            val bundledRaw = (bundledVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toInt()
-                            val downloadedRaw = (downloadedVersion ?: "0").ifEmpty{ "0" }.replace("[v.]".toRegex(), "").toInt()
-
-                            val latestVersion = bundledRaw.coerceAtLeast(downloadedRaw)
-                            it.oldVersion = latestVersion > it.version.replace(".", "").toInt()
+                            val latestVersion = listOf(bundledVersion, downloadedVersion).maxWithOrNull(::compareVersions)
+                            it.oldVersion = compareVersions(latestVersion, it.version) > 0
                         }
 
                     Result.success(releases)
