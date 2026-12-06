@@ -78,7 +78,7 @@ class MetadataTagTest {
         val second = mutableMapOf("album" to "A", "track" to "2")
         val initial = MetadataTag.commonValues(listOf(first, second))
         // album cleared, disc added, track and genre left empty because the items differ
-        val changed = MetadataTag.applyEdits(listOf(first, second), initial, mapOf("album" to "", "track" to "", "genre" to "", "disc" to "9"))
+        val changed = MetadataTag.applyEdits(listOf(first, second), initial, mapOf("album" to null, "track" to null, "genre" to null, "disc" to "9"))
         assertTrue(changed)
         assertEquals(mapOf("track" to "1", "genre" to "Rock", "disc" to "9"), first)
         assertEquals(mapOf("track" to "2", "disc" to "9"), second)
@@ -87,8 +87,28 @@ class MetadataTagTest {
     @Test
     fun noEditsMeansNothingToSave() {
         val tags = mutableMapOf("album" to "A")
-        assertFalse(MetadataTag.applyEdits(listOf(tags), tags.toMap(), mapOf("album" to "A", "disc" to "")))
+        assertFalse(MetadataTag.applyEdits(listOf(tags), tags.toMap(), mapOf("album" to "A", "disc" to null)))
         assertEquals(mapOf("album" to "A"), tags)
+    }
+
+    @Test
+    fun emptyValueDisablesTheTagAndWhatItAlsoWrites() {
+        assertEquals(
+            listOf(":(?P<meta_description>)", ":(?P<meta_synopsis>)"),
+            MetadataTag.parseMetadataArgs(mapOf("description" to ""), DownloadType.video)
+        )
+    }
+
+    @Test
+    fun disablingAndReEnablingAreEdits() {
+        val tags = mutableMapOf<String, String>()
+        assertTrue(MetadataTag.applyEdits(listOf(tags), emptyMap(), mapOf("genre" to "")))
+        assertEquals(mapOf("genre" to ""), tags)
+        assertTrue(MetadataTag.applyEdits(listOf(tags), tags.toMap(), mapOf("genre" to "Rock")))
+        assertEquals(mapOf("genre" to "Rock"), tags)
+        tags["genre"] = ""
+        assertTrue(MetadataTag.applyEdits(listOf(tags), tags.toMap(), mapOf("genre" to null)))
+        assertTrue(tags.isEmpty())
     }
 
     @Test

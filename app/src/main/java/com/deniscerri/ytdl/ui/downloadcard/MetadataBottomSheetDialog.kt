@@ -42,6 +42,7 @@ class MetadataBottomSheetDialog(
     private lateinit var autofill: Button
     private val inputs = mutableMapOf<MetadataTag, TextInputLayout>()
     private val allInputs = mutableListOf<TextInputLayout>()
+    private val disabled = mutableSetOf<MetadataTag>()
     private var initialValues: Map<String, String> = emptyMap()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,7 +86,10 @@ class MetadataBottomSheetDialog(
         autofill.isVisible = !nonSpecific && items.first().url.isNotBlank() && items.size == 1
         autofill.setOnClickListener { autofill() }
         view.findViewById<Button>(R.id.metadata_done).setOnClickListener {
-            val current = inputs.entries.associate { (tag, layout) -> tag.key to layout.editText?.text?.toString().orEmpty() }
+            val current = inputs.entries.associate { (tag, layout) ->
+                val text = layout.editText?.text?.toString().orEmpty()
+                tag.key to if (tag in disabled) "" else text.ifBlank { null }
+            }
             val allTags = items.mapNotNull { MetadataTag.tagsOf(it) }
             // no callback without edits, since the multiple sheet writes every item to the database in it
             if (MetadataTag.applyEdits(allTags, initialValues, current)) onChanged?.invoke()
@@ -123,12 +127,26 @@ class MetadataBottomSheetDialog(
             }
             layout.editText!!.inputType = tag.inputType
             inputs[tag] = layout
+            layout.endIconMode = TextInputLayout.END_ICON_CUSTOM
+            layout.setEndIconOnClickListener { setDisabled(tag, tag !in disabled) }
+            setDisabled(tag, initialValues[tag.key] == "")
         }
+    }
+
+    private fun setDisabled(tag: MetadataTag, off: Boolean) {
+        val layout = inputs[tag]!!
+        if (off) disabled.add(tag) else disabled.remove(tag)
+        if (off) layout.editText!!.text = null
+        layout.editText!!.isEnabled = !off
+        layout.helperText = if (off) getString(R.string.metadata_tag_disabled) else null
+        layout.setEndIconDrawable(if (off) R.drawable.ic_restore else R.drawable.baseline_delete)
+        layout.endIconContentDescription = getString(if (off) R.string.metadata_enable_tag else R.string.metadata_disable_tag)
     }
 
     private fun setLoading(loading: Boolean) {
         autofill.isEnabled = !loading
         allInputs.forEach { it.isEnabled = !loading }
+        disabled.forEach { inputs[it]!!.editText!!.isEnabled = false }
         if (loading) shimmer.showShimmer(true) else shimmer.hideShimmer()
     }
 
@@ -151,7 +169,7 @@ class MetadataBottomSheetDialog(
             // only empty fields, never over what the user typed
             inputs.forEach { (tag, layout) ->
                 val value = values[tag.key]
-                if (value != null && layout.editText?.text.isNullOrBlank()) layout.editText?.setText(value)
+                if (value != null && tag !in disabled && layout.editText?.text.isNullOrBlank()) layout.editText?.setText(value)
             }
         }
     }

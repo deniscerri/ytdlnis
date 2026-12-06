@@ -767,4 +767,7 @@
     <string name="metadata_language">Language</string>
     <string name="metadata_purl">URL (purl)</string>
     <string name="metadata_synopsis">Synopsis</string>
+    <string name="metadata_tag_disabled">Won\'t be written</string>
+    <string name="metadata_disable_tag">Don\'t write this tag</string>
+    <string name="metadata_enable_tag">Write this tag</string>
 </resources>

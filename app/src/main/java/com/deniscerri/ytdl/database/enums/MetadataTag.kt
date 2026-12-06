@@ -14,6 +14,7 @@ private val BOTH = setOf(DownloadType.audio, DownloadType.video)
 /**
  * The tags editable in the metadata sheet. [key] is the ffmpeg tag name, written by yt-dlp through
  * a meta_<key> field. Title and artist are not here, they live in DownloadItem and lyrics have their own sheet.
+ * An empty value disables the tag: it is written empty, which drops it from the file.
  */
 enum class MetadataTag(
     val key: String,
@@ -76,12 +77,13 @@ enum class MetadataTag(
 
         /**
          * Writes only the fields that differ from what the sheet opened with, so untouched fields keep each
-         * item's own value. Returns false when nothing changed, so callers can skip saving to the database.
+         * item's own value. In [current] null means unset, empty means disabled.
+         * Returns false when nothing changed, so callers can skip saving to the database.
          */
-        fun applyEdits(all: List<MutableMap<String, String>>, initial: Map<String, String>, current: Map<String, String>): Boolean {
-            val edits = current.filter { (key, text) -> text != initial[key].orEmpty() }
+        fun applyEdits(all: List<MutableMap<String, String>>, initial: Map<String, String>, current: Map<String, String?>): Boolean {
+            val edits = current.filter { (key, text) -> text != initial[key] }
             all.forEach { tags ->
-                edits.forEach { (key, text) -> if (text.isBlank()) tags.remove(key) else tags[key] = text }
+                edits.forEach { (key, text) -> if (text == null) tags.remove(key) else tags[key] = text }
             }
             return edits.isNotEmpty()
         }
@@ -99,9 +101,14 @@ enum class MetadataTag(
         /** --parse-metadata arguments in a stable order, since the command text is compared for duplicates */
         fun parseMetadataArgs(tags: Map<String, String>, type: DownloadType): List<String> =
             forType(type).flatMap { tag ->
-                val value = tags[tag.key]?.trim()
-                if (value.isNullOrEmpty()) emptyList()
-                else (listOf(tag.key) + tag.alsoWrites).map { toParseMetadataArg(it, value) }
+                val value = tags[tag.key]
+                val keys = listOf(tag.key) + tag.alsoWrites
+                when {
+                    value == null -> emptyList()
+                    value.isEmpty() -> keys.map { disableArg(it) }
+                    value.isBlank() -> emptyList()
+                    else -> keys.map { toParseMetadataArg(it, value.trim()) }
+                }
             }
 
         /** The postprocessor is only needed for these, see the ContainerTags plugin */
@@ -109,6 +116,9 @@ enum class MetadataTag(
             listOf(PUBLISHER, COPYRIGHT, COMMENT, PURL).any { !tags[it.key].isNullOrBlank() }
 
         fun toParseMetadataArg(key: String, value: String) = setFieldArg("meta_$key", value)
+
+        /** Sets meta_<key> to empty, yt-dlp then writes the tag empty and ffmpeg drops it */
+        fun disableArg(key: String) = ":(?P<meta_$key>)"
 
         /**
          * --parse-metadata argument that sets a yt-dlp field to a literal value. The leading space stops
