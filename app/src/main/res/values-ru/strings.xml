@@ -694,7 +694,6 @@
     <string name="lyrics_offset">Смещение</string>
     <string name="lyrics_not_found">Текст песни не найден</string>
     <string name="lyrics_unsynced">Тексты не синхронизированы, тайминги отсутствуют</string>
-    <string name="lyrics_source">Текст песни с lrclib.net</string>
     <string name="lyrics_no_preview">Предварительный просмотр недоступен, но текст песни будет добавлен при скачивании</string>
     <string name="lyrics_synced">Синхронизированы</string>
     <string name="lyrics_plain">Обычный текст</string>

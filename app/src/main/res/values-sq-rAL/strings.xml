@@ -680,7 +680,6 @@
     <string name="lyrics_offset">Ofseti</string>
     <string name="lyrics_not_found">Nuk u gjet asnjë tekst kënge</string>
     <string name="lyrics_unsynced">Teksni nuk është i sinkronizuar, nuk ka nevojë për caktimin e kohës</string>
-    <string name="lyrics_source">Tekste nga lrclib.net</string>
     <string name="lyrics_no_preview">Paraqitja e paarritshme, teksti do të shtohet gjatë shkarkimit</string>
     <string name="lyrics_synced">E sinkronizuar</string>
     <string name="lyrics_plain">Tekst i thjeshtë</string>

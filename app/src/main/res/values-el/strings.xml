@@ -680,7 +680,6 @@
     <string name="lyrics_offset">Οφσετ</string>
     <string name="lyrics_not_found">Δεν βρέθηκαν στίχοι</string>
     <string name="lyrics_unsynced">Οι στίχοι δεν συγχρονίζονται, δεν υπάρχει χρόνος για προσαρμογή</string>
-    <string name="lyrics_source">Στίχοι από το lrclib.net</string>
     <string name="lyrics_no_preview">Η προεπισκόπηση δεν είναι διαθέσιμη, οι στίχοι θα προστεθούν κατά τη λήψη</string>
     <string name="lyrics_synced">Συγχρονισμένο</string>
     <string name="lyrics_plain">Απλό κείμενο</string>

@@ -687,7 +687,6 @@
     <string name="lyrics_offset">Ajuste de atraso (offset)</string>
     <string name="lyrics_not_found">Nenhuma letra encontrada</string>
     <string name="lyrics_unsynced">As letras não são sincronizadas, não há tempo para ajustar</string>
-    <string name="lyrics_source">Letras de lrclib.net</string>
     <string name="lyrics_no_preview">Prévia indisponível, as letras ainda serão adicionadas ao download</string>
     <string name="lyrics_synced">Sincronizadas</string>
     <string name="lyrics_plain">Texto simples</string>

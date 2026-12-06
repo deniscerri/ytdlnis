@@ -680,7 +680,6 @@
     <string name="save_lrc_file">Salva file .lrc</string>
     <string name="lyrics_not_found">Nessun testo trovato</string>
     <string name="lyrics_unsynced">I testi non sono sincronizzati, nessun tempo da regolare</string>
-    <string name="lyrics_source">Testi da lrclib.net</string>
     <string name="lyrics_no_preview">Anteprima non disponibile, i testi verranno comunque aggiunti al download</string>
     <string name="lyrics_synced">Sincronizzati</string>
     <string name="lyrics_plain">Testo non formattato</string>

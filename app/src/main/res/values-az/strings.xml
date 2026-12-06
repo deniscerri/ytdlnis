@@ -681,7 +681,6 @@
     <string name="lyrics_offset">Sürüşmə</string>
     <string name="lyrics_not_found">Lirika tapılmadı</string>
     <string name="lyrics_unsynced">Lirika sinxronlaşdırılmır, tənzimləmək üçün zamanlama yoxdur</string>
-    <string name="lyrics_source">lrclib.net-dən sözlər</string>
     <string name="lyrics_no_preview">Önizləmə mövcud deyil, sözlər yükləmə zamanı əlavə olunacaq</string>
     <string name="lyrics_synced">Sinxronlaşdırılıb</string>
     <string name="lyrics_plain">Aydın mətn</string>

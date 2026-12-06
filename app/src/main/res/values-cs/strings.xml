@@ -695,7 +695,6 @@
     <string name="lyrics_offset">Posun</string>
     <string name="lyrics_not_found">Nebyly nalezeny žádné texty písní</string>
     <string name="lyrics_unsynced">Texty písní nejsou synchronizovány, není možné upravit časování</string>
-    <string name="lyrics_source">Texty písní z lrclib.net</string>
     <string name="lyrics_no_preview">Náhled není k dispozici, texty písní budou přesto přidány při stažení</string>
     <string name="lyrics_synced">Synchronizováno</string>
     <string name="lyrics_plain">Obyčejný text</string>

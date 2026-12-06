@@ -12,8 +12,10 @@ data class AudioPreferences(
     var bitrate: String = "",
     var embedLyrics: Boolean = false,
     var saveLrc: Boolean = false,
-    /** lrclib track id picked by the user, 0 = match automatically */
-    var lyricsId: Long = 0,
+    /** LyricsProvider key of [lyricsId] */
+    var lyricsProvider: String = "",
+    /** provider's id of the lyrics picked by the user, blank = match automatically. */
+    var lyricsId: String = "",
     /** milliseconds added to synced lyrics timestamps */
     var lyricsOffset: Long = 0,
     /** ffmpeg tag name to value, see MetadataTag */

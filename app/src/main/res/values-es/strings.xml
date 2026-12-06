@@ -731,7 +731,6 @@
     <string name="lyrics_not_found">Ninguna letra encontrada</string>
     <string name="lyrics_unsynced">Las letras no están sincronizadas, no limite al ajuste</string>
     <string name="use_dearrow">Títulos DeArrow</string>
-    <string name="lyrics_source">Letras de lrclib.net</string>
     <string name="lyrics_no_preview">Vista previa indisponible, las letras aún serán añadidas en la descarga</string>
     <string name="lyrics_synced">Sincronizado</string>
     <string name="lyrics_plain">Texto sin formato</string>

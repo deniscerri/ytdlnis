@@ -696,7 +696,6 @@
     <string name="lyrics_offset">Dalszöveg eltolás</string>
     <string name="lyrics_not_found">Nem található dalszöveg</string>
     <string name="lyrics_unsynced">A dalszöveg nincs szinkronizálva, nincs állítható időzítés</string>
-    <string name="lyrics_source">Dalszöveg az lrclib.net-ről</string>
     <string name="lyrics_no_preview">Előnézet nem érhető el, a dalszöveg letöltéskor kerül majd hozzáadásra</string>
     <string name="lyrics_synced">Szinkronban van</string>
     <string name="lyrics_plain">Egyszerű szöveg</string>

@@ -704,7 +704,6 @@
     <string name="lyrics_offset">היסט</string>
     <string name="lyrics_not_found">לא נמצאו מילות שירים</string>
     <string name="lyrics_unsynced">מילות שירים לא מסונכרות, אין תזמון לכוונון</string>
-    <string name="lyrics_source">מילות שירים מ־lrclib.net</string>
     <string name="lyrics_no_preview">אין תצוגה מקדימה זמינה, מילות השירים עדיין תתווספנה עם ההורדה</string>
     <string name="lyrics_synced">מסונכרנות</string>
     <string name="lyrics_plain">טקסט פשוט</string>

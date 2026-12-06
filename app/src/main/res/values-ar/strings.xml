@@ -722,7 +722,6 @@
     <string name="lyrics_offset">الإزاحة</string>
     <string name="lyrics_not_found">لا يوجد كلمات</string>
     <string name="lyrics_unsynced">الكلمات غير متزامنة، ولا يوجد وقت للتعديل</string>
-    <string name="lyrics_source">الكلمات من lrclib.net</string>
     <string name="lyrics_no_preview">المعاينة غير متاحة، وستُضاف كلمات الأغنية عند التنزيل</string>
     <string name="lyrics_synced">متزامن</string>
     <string name="lyrics_plain">نص عادي</string>

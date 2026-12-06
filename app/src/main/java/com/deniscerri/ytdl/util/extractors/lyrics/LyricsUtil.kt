@@ -1,0 +1,69 @@
+package com.deniscerri.ytdl.util.extractors.lyrics
+
+import android.content.Context
+import androidx.preference.PreferenceManager
+import com.deniscerri.ytdl.core.RuntimeManager
+import com.deniscerri.ytdl.database.enums.LyricsLevel
+import com.deniscerri.ytdl.database.enums.LyricsProvider
+import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.database.models.Lyrics
+import com.deniscerri.ytdl.util.Extensions.convertToTimestamp
+import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
+import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
+import com.deniscerri.ytdl.util.FileUtil
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+
+/**
+ * Runs the Lyrics plugin's lyrics_core.py, so the sheet searches with the same code the download uses.
+ * Every call starts a python process, run them on IO.
+ */
+class LyricsUtil(private val context: Context) {
+    private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+
+    val preferred get() = LyricsProvider.of(prefs.getString("lyrics_provider", LyricsProvider.LRCRED.key))
+    val wantedLevel get() = LyricsLevel.of(prefs.getString("lyrics_level", null)) ?: LyricsLevel.LINE
+
+    /** Search tabs, preferred provider first. YouTube Music only has lyrics for youtube videos. */
+    fun providers(url: String) = (listOf(preferred) + LyricsProvider.entries).distinct()
+        .filter { it != LyricsProvider.YOUTUBE_MUSIC || videoId(url) != null }
+
+    private fun run(vararg args: String): Any? {
+        RuntimeManager.assertInit()
+        val script = File(FileUtil.getBundledYTDLPPluginsPath(context), "lyrics/yt_dlp_plugins/postprocessor/lyrics_core.py")
+        val res = RuntimeManager.executeImpl(
+            listOf(RuntimeManager.pythonLocation.executable.absolutePath, script.absolutePath, "--cache", FileUtil.getCacheYTDLPPath(context)) + args
+        )
+        val json = JSONObject(res.out.trim().lines().lastOrNull() ?: throw IOException(res.err))
+        if (json.has("error")) throw IOException(json.getString("error"))
+        return json.opt("result")
+    }
+
+    private fun one(vararg args: String) = (run(*args) as? JSONObject)?.let { Lyrics.from(it) }
+
+    fun search(provider: LyricsProvider, query: String, url: String): List<Lyrics> {
+        val args = mutableListOf("search", provider.key, query)
+        videoId(url)?.let { args += listOf("--video", it) }
+        val arr = run(*args.toTypedArray()) as? JSONArray ?: return emptyList()
+        return (0 until arr.length()).map { Lyrics.from(arr.getJSONObject(it)) }
+    }
+
+    fun load(result: Lyrics) = if (result.loaded) result else one("load", result.raw)
+
+    /** The lyrics picked in the sheet, or the automatic match the download would make. */
+    fun forItem(item: DownloadItem): Lyrics? {
+        val picked = item.audioPreferences.lyricsId.takeIf { it.isNotBlank() && it != "0" }
+        if (picked != null) one("get", item.audioPreferences.lyricsProvider, picked)?.let { return it }
+        val args = mutableListOf("find", "--track", item.title, "--artist", item.author,
+            "--duration", (item.duration.convertToTimestamp() / 1000).toString(),
+            "--prefer", preferred.key, "--level", wantedLevel.key)
+        videoId(item.url)?.let { args += listOf("--video", it) }
+        return one(*args.toTypedArray())
+    }
+
+    companion object {
+        fun videoId(url: String) = url.takeIf { it.isYoutubeURL() }?.getIDFromYoutubeURL()
+    }
+}

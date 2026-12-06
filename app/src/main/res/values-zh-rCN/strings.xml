@@ -673,7 +673,6 @@
     <string name="lyrics_offset">偏移</string>
     <string name="lyrics_not_found">未找到歌词</string>
     <string name="lyrics_unsynced">歌词未同步，没有要调整的时间</string>
-    <string name="lyrics_source">来自 lrclib.net 的歌词</string>
     <string name="lyrics_no_preview">预览不可用，仍将在下载时添加歌词</string>
     <string name="lyrics_synced">已同步</string>
     <string name="lyrics_plain">纯文本</string>

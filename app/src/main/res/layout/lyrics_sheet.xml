@@ -62,7 +62,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/lyrics_source"
+                android:text="@string/lyrics"
                 android:textStyle="bold" />
 
             <Button

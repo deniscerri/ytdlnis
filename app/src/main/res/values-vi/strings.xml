@@ -664,7 +664,6 @@
     <string name="lyrics_offset">Độ lệch</string>
     <string name="lyrics_not_found">Không tìm thấy lời bài hát nào</string>
     <string name="lyrics_unsynced">Lời bài hát không đồng bộ, không có cách nào để điều chỉnh thời gian</string>
-    <string name="lyrics_source">Lời bài hát được lấy từ lrclib.net</string>
     <string name="lyrics_no_preview">Hiện chưa có bản xem trước, lời bài hát sẽ được thêm vào khi tải xuống</string>
     <string name="lyrics_synced">Đã đồng bộ</string>
     <string name="lyrics_plain">Văn bản thuần túy</string>

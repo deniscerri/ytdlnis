@@ -702,7 +702,6 @@
     <string name="lyrics_offset">ஆஃப்செட்</string>
     <string name="lyrics_not_found">பாடல் வரிகள் கிடைக்கவில்லை</string>
     <string name="lyrics_unsynced">பாடல் வரிகள் ஒத்திசைக்கப்படவில்லை, மாற்றி அமைக்க கால அளவு இல்லை</string>
-    <string name="lyrics_source">lrclib.net இலிருந்து பாடல் வரிகள்</string>
     <string name="lyrics_no_preview">முன்னோட்டம் கிடைக்கவில்லை, பதிவிறக்கும் போது வரிகள் சேர்க்கப்படும்</string>
     <string name="lyrics_synced">ஒத்திசைக்கப்பட்டது</string>
     <string name="lyrics_plain">வெறும் வாசகம்</string>

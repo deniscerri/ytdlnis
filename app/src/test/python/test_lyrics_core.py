@@ -1,0 +1,91 @@
+"""Offline tests for the lyrics plugin's shared module.
+
+Run from the repo root: python -m unittest discover -s app/src/test/python
+"""
+import os
+import sys
+import unittest
+import zlib
+
+# the module lives in the app's assets, a __pycache__ there would be bundled into the apk
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'main', 'assets', 'yt_dlp_plugins',
+                                'lyrics', 'yt_dlp_plugins', 'postprocessor'))
+import lyrics_core as lc  # noqa: E402
+
+
+class LyricsCoreTest(unittest.TestCase):
+    def test_yrc_words_are_absolute(self):
+        lines = lc.parse_yrc('{"t":0,"c":[{"tx":"作词: "}]}\n'
+                             '[16210,3460](16210,670,0)So (16880,410,0)the (17290,300,0)bar\n'
+                             '[1,500](1,270,0)词(270,230,0)版')
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0]['t'], 1)
+        self.assertEqual(lines[1]['text'], 'So the bar')
+        self.assertEqual([t for t, _ in lines[1]['words']], [16210, 16880, 17290])
+
+    def test_krc_decodes_and_words_are_relative(self):
+        krc = '﻿[ti:Shape of You]\n[11996,1990]<0,221,0>So <221,223,0>the <444,113,0>bar\n'
+        zipped = zlib.compress(krc.encode())
+        raw = b'krc1' + bytes(b ^ lc.KuGou.KEY[i % 16] for i, b in enumerate(zipped))
+        text = lc.decode_krc(raw)
+        self.assertEqual(text, krc.lstrip('﻿'))
+        line, = lc.parse_krc(text)
+        self.assertEqual(line['text'], 'So the bar')
+        self.assertEqual([t for t, _ in line['words']], [11996, 12217, 12440])
+
+    def test_richsync(self):
+        line, = lc.parse_richsync('[{"ts":10.23,"te":12.4,"l":[{"c":"The","o":0.17},{"c":" ","o":0.5},{"c":"club","o":0.6}],"x":"The club"}]')
+        self.assertEqual(line['text'], 'The club')
+        self.assertEqual([t for t, _ in line['words']], [10400, 10730, 10830])
+
+    def test_ttml_words_lines_and_background(self):
+        synced, plain = lc.parse_ttml(
+            '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>'
+            '<p begin="1:05.128"><span begin="1:05.128">Hi</span> <span begin="65.5">there</span>'
+            '<span ttm:role="x-bg"><span begin="66">(bg)</span></span></p>'
+            '<p begin="70">Whole line</p></div></body></tt>')
+        self.assertEqual(plain, 'Hi there\nWhole line')
+        self.assertEqual(synced[0]['words'], [[65128, 'Hi '], [65500, 'there']])
+        self.assertEqual((synced[1]['t'], synced[1]['words']), (70000, []))
+        self.assertEqual(lc.render(lc.with_lyrics(lc.result('lrcred', 1), synced), 'word'),
+                         '[01:05.13]<01:05.13>Hi <01:05.50>there\n[01:10.00]Whole line')
+
+    def test_render_follows_wanted_level_and_offset(self):
+        r = lc.with_lyrics(lc.result('netease', 1), lc.parse_yrc('[1000,900](1000,400,0)Hi (1400,500,0)there'))
+        self.assertEqual(lc.level_of(r), 'word')
+        self.assertEqual(lc.render(r, 'word', 500), '[00:01.50]<00:01.50>Hi <00:01.90>there')
+        self.assertEqual(lc.render(r, 'line'), '[00:01.00]Hi there')
+        self.assertEqual(lc.render(r, 'plain'), 'Hi there')
+        # never more detail than the lyrics have
+        self.assertEqual(lc.render(lc.with_lyrics(r, lc.parse_lrc('[00:01.00]Hi there')), 'word'), '[00:01.00]Hi there')
+
+    def test_cleans_youtube_titles(self):
+        artist = lc.clean_artist('Ed Sheeran - Topic')
+        self.assertEqual(artist, 'Ed Sheeran')
+        self.assertEqual(lc.clean_track('Ed Sheeran - Shape of You (Official Music Video)', artist), 'Shape of You')
+
+    def test_find_prefers_same_title_then_wanted_level(self):
+        class Fake(lc.Provider):
+            name = 'fake'
+
+            def search(self, query):
+                return [lc.result('fake', 1, 'Shape of You (Extended Remix)', duration=200, hint='word'),
+                        lc.result('fake', 2, 'Shape of You', duration=203, hint='line'),
+                        lc.result('fake', 3, 'Shape of You', duration=204, hint='word'),
+                        lc.result('fake', 4, 'Shape of You', duration=300, hint='word')]
+
+            def get(self, id):
+                pass
+
+            def load(self, r):
+                words = [[0, 'x']] if r['hint'] == 'word' else []
+                return lc.with_lyrics(r, [{'t': 0, 'text': 'x', 'words': words}])
+
+        q = {'track': 'Shape of You', 'artist': 'Ed Sheeran', 'duration': 200}
+        self.assertEqual(Fake(None).find(q, 'word')['id'], '3')
+        self.assertEqual(Fake(None).find(q, 'line')['id'], '2')
+
+
+if __name__ == '__main__':
+    unittest.main()

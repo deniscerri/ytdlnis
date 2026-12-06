@@ -26,6 +26,7 @@ import com.deniscerri.ytdl.database.models.YoutubePlayerClientItem
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
 import com.deniscerri.ytdl.util.extractors.newpipe.potoken.WebPoTokenServer
+import com.deniscerri.ytdl.util.extractors.lyrics.LyricsUtil
 import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.getIntByAny
 import com.deniscerri.ytdl.util.Extensions.getStringByAny
@@ -1444,14 +1445,20 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     //lyrics timing and duration only make sense for the full track
                     val audioPrefs = downloadItem.audioPreferences
                     if ((audioPrefs.embedLyrics || audioPrefs.saveLrc) && downloadItem.downloadSections.isBlank()) {
+                        val lyricsUtil = LyricsUtil(context)
                         val args = mutableListOf(
                             //after_move so it runs once audio extraction, metadata and thumbnail are done
                             "when=after_move",
                             "embed=${if (audioPrefs.embedLyrics) 1 else 0}",
                             "lrc=${if (audioPrefs.saveLrc) 1 else 0}",
-                            "offset=${audioPrefs.lyricsOffset}"
+                            "offset=${audioPrefs.lyricsOffset}",
+                            "prefer=${lyricsUtil.preferred.key}",
+                            "level=${lyricsUtil.wantedLevel.key}"
                         )
-                        if (audioPrefs.lyricsId > 0) args.add("id=${audioPrefs.lyricsId}")
+                        if (audioPrefs.lyricsId.isNotBlank() && audioPrefs.lyricsId != "0") {
+                            args.add("provider=${audioPrefs.lyricsProvider}")
+                            args.add("id=${audioPrefs.lyricsId}")
+                        }
                         request.addOption("--use-postprocessor", "Lyrics:${args.joinToString(";")}")
                     }
                 }

@@ -671,7 +671,6 @@
     <string name="lyrics_offset">Pergeseran</string>
     <string name="lyrics_not_found">Lirik tidak ditemukan</string>
     <string name="lyrics_unsynced">Lirik tidak tersinkron, tidak ada penyetelan waktu untuk disesuaikan</string>
-    <string name="lyrics_source">Lirik dari lrclib.net</string>
     <string name="lyrics_no_preview">Pratinjau tidak tersedia, lirik akan tetap ditambahkan saat diunduh</string>
     <string name="lyrics_synced">Tersinkron</string>
     <string name="lyrics_plain">Teks biasa</string>
