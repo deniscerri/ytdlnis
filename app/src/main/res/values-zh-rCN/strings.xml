@@ -752,4 +752,10 @@
     <string name="use_dearrow_summary">将标题党 YouTube 视频标题替换为来自 DeArrow 的社区确认的标题</string>
     <string name="webview_pot_provider">NewPipe WebView POT 提供者</string>
     <string name="webview_pot_provider_info">每当 yt-dlp 需要就自动生成来源证明令牌 (POT)，使用与 NewPipe 相同的基于 WebView 的生成器。</string>
+    <string name="show_quick_download_share_menu_summary">添加立刻下载选项到分享菜单，跳过下载卡片</string>
+    <string name="metadata_tag_disabled">不会被写入</string>
+    <string name="metadata_disable_tag">不写入这个标签</string>
+    <string name="metadata_enable_tag">写入这个标签</string>
+    <string name="use_downloaded_package">使用已下载版本</string>
+    <string name="use_downloaded_package_summary">默认使用内置版和下载版中较新的版本</string>
 </resources>
