@@ -769,4 +769,6 @@
     <string name="installer_no_confirmation">O aplicativo de instalação não confirmou a instalação</string>
     <string name="use_dearrow">Títulos do DeArrow</string>
     <string name="use_dearrow_summary">Substitua títulos de vídeos do YouTube do tipo \"clickbait\" por títulos confirmados pela comunidade, usando o DeArrow</string>
+    <string name="webview_pot_provider">Provedor POT via WebView do NewPipe</string>
+    <string name="webview_pot_provider_info">Gera tokens de comprovação de origem (POT) automaticamente sempre que o yt-dlp precisa de um, utilizando o mesmo gerador baseado em WebView que o NewPipe.</string>
 </resources>
