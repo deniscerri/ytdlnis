@@ -758,4 +758,5 @@
     <string name="background_update_packages">Njoftime për përditësimin e paketave</string>
     <string name="open_in_external_player">Hap në aplikacion tjetër</string>
     <string name="no_external_player">Nuk u gjet asnjë aplikacion që luan këtë video</string>
+    <string name="use_dearrow">Titujt e DeArrow</string>
 </resources>
