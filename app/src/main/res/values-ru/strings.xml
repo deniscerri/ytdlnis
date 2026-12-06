@@ -775,4 +775,8 @@
     <string name="install_failed_abi">Не удалось установить: этот APK-файл не поддерживает процессор вашего устройства</string>
     <string name="install_failed_storage">Не удалось установить: недостаточно свободного места</string>
     <string name="installer_no_confirmation">Приложение-установщик не подтвердило установку</string>
+    <string name="use_dearrow">Названия видео от DeArrow</string>
+    <string name="use_dearrow_summary">Заменить кликбейтные названия видео от YouTube на подтвержденные сообществом названия от DeArrow</string>
+    <string name="webview_pot_provider">Поставщик токенов подтверждения происхождения (POT) для WebView в NewPipe</string>
+    <string name="webview_pot_provider_info">Генерирует токены подтверждения происхождения (POT) автоматически, как только yt-dlp их запрашивает, используя такой же основанный на WebView генератор, что и у NewPipe.</string>
 </resources>
