@@ -95,6 +95,8 @@ class LyricsBottomSheetDialog(
     private var lastSearchTab: LyricsProvider? = null
     private var offset = 0L
     private var lastQuery: String? = null
+    //artist and track the automatic match searched with, the manual search starts from it
+    private var matchQuery: String? = null
     private var seeking = false
     private var lastUserScroll = 0L
 
@@ -310,7 +312,7 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun loadLyrics(search: suspend () -> Lyrics? = { lyricsUtil.forItem(item) }) {
+    private fun loadLyrics(search: suspend () -> Lyrics? = { lyricsUtil.forItem(item).also { matchQuery = it.query }.lyrics }) {
         lyricsProgress.isVisible = true
         lyricsMessage.isVisible = false
         lifecycleScope.launch {
@@ -334,6 +336,8 @@ class LyricsBottomSheetDialog(
             prefs.lyricsId = ""
             prefs.lyricsProvider = ""
             adapter.submit(emptyList(), false)
+            //no title means the item data was never loaded, so there was nothing to match with
+            lyricsMessage.setText(if (item.title.isBlank()) R.string.lyrics_need_item_data else R.string.lyrics_not_found)
             lyricsMessage.isVisible = true
             offsetSection.isVisible = false
             matchText.text = getString(R.string.lyrics)
@@ -418,7 +422,7 @@ class LyricsBottomSheetDialog(
         val progress = view.findViewById<View>(R.id.lyrics_results_progress)
         val message = view.findViewById<TextView>(R.id.lyrics_results_message)
         val providers = lyricsUtil.providers(item.url)
-        input.setText(lastQuery ?: "${item.author} ${item.title}".trim())
+        input.setText(lastQuery ?: matchQuery ?: "${item.author} ${item.title}".trim())
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.lyrics)

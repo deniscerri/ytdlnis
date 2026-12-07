@@ -60,10 +60,37 @@ class LyricsCoreTest(unittest.TestCase):
         # never more detail than the lyrics have
         self.assertEqual(lc.render(lc.with_lyrics(r, lc.parse_lrc('[00:01.00]Hi there')), 'word'), '[00:01.00]Hi there')
 
-    def test_cleans_youtube_titles(self):
-        artist = lc.clean_artist('Ed Sheeran - Topic')
-        self.assertEqual(artist, 'Ed Sheeran')
-        self.assertEqual(lc.clean_track('Ed Sheeran - Shape of You (Official Music Video)', artist), 'Shape of You')
+    def test_parse_title(self):
+        cases = [
+            # (title, uploader) -> (artist, track)
+            (('Ed Sheeran - Shape of You (Official Music Video)', 'Ed Sheeran'), ('Ed Sheeran', 'Shape of You')),
+            (('Drake - God\'s Plan', 'DrakeVEVO'), ('Drake', 'God\'s Plan')),
+            (('Drake - God\'s Plan [Official Video]', 'Some Fan Channel'), ('Drake', 'God\'s Plan')),
+            (('Shape of You', 'Ed Sheeran - Topic'), ('Ed Sheeran', 'Shape of You')),
+            (('Shape of You (Lyrics)', 'Lyrics Channel'), ('Lyrics Channel', 'Shape of You')),
+            (('Drake ft. Future - Life Is Good', 'DrakeVEVO'), ('Drake', 'Life Is Good')),
+            (('Calvin Harris - Feels (feat. Pharrell Williams)', 'x'), ('Calvin Harris', 'Feels')),
+            (('Calvin Harris – Feels | Official Audio', 'x'), ('Calvin Harris', 'Feels')),
+            (('Bohemian Rhapsody - Queen', 'Queen'), ('Queen', 'Bohemian Rhapsody')),
+            (('Bohemian Rhapsody - Remastered 2011', 'Queen'), ('Queen', 'Bohemian Rhapsody - Remastered 2011')),
+            (('Yellow - Live at Glastonbury', 'Coldplay'), ('Coldplay', 'Yellow - Live at Glastonbury')),
+            (('T.I. - Live Your Life', 'T.I.'), ('T.I.', 'Live Your Life')),
+            (('TWICE "FANCY" M/V', 'JYP Entertainment'), ('TWICE', 'FANCY')),
+            (('「アイドル」', 'Ayase / YOASOBI'), ('Ayase / YOASOBI', 'アイドル')),
+            (('', ''), ('', '')),
+        ]
+        for args, expected in cases:
+            self.assertEqual(lc.parse_title(*args), expected, args)
+
+    def test_no_title_only_matches_by_video(self):
+        asked = []
+        lyrics = lc.Lyrics(http=object(), token_store=(lambda: None, lambda t: None))
+        for name, p in lyrics.providers.items():
+            p.find = (lambda n: lambda q, w: asked.append(n))(name)
+            p.search = lambda q: self.fail('searched with an empty query')
+        self.assertIsNone(lyrics.find('', 'Drake', video_id='v'))
+        self.assertEqual(asked, ['youtube_music'])
+        self.assertEqual(lyrics.search('lrcred', '  '), [])
 
     def test_find_prefers_same_title_then_wanted_level(self):
         class Fake(lc.Provider):

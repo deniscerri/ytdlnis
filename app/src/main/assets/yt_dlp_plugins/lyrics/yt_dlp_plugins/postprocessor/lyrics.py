@@ -5,7 +5,7 @@ from yt_dlp.networking import Request
 from yt_dlp.networking.exceptions import HTTPError, TransportError
 from yt_dlp.postprocessor.common import PostProcessor
 
-from .lyrics_core import Http, Lyrics, level_of, parse_lrc, render
+from .lyrics_core import Http, Lyrics, level_of, parse_lrc, parse_title, render
 
 _WORD_STAMP = re.compile(r'<\d+:\d+(?:\.\d+)?>')
 
@@ -113,8 +113,13 @@ class LyricsPP(PostProcessor):
                 # lyrics picked in the app are written at their own detail, `level` only steers the search
                 level = result and level_of(result) or level
             if not result:
+                # yt-dlp's track metadata is exact, a plain video title has to be parsed for artist and track
+                if info.get('track'):
+                    artist, track = self._artist(info), info['track']
+                else:
+                    artist, track = parse_title(info.get('title'), self._artist(info))
                 result = lyrics.find(
-                    info.get('track') or info.get('title') or '', self._artist(info), info.get('album') or '',
+                    track, artist, info.get('album') or '',
                     info.get('duration') or 0,
                     info.get('id') if info.get('extractor_key') == 'Youtube' else None,
                     self._prefer, self._level, log=self.report_warning)

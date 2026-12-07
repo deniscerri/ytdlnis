@@ -731,6 +731,7 @@
     <string name="save_lrc_file">Save .lrc file</string>
     <string name="lyrics_offset">Offset</string>
     <string name="lyrics_not_found">No lyrics found</string>
+    <string name="lyrics_need_item_data">Update the item data to find lyrics automatically, or search for them</string>
     <string name="lyrics_unsynced">Lyrics are not synced, no timing to adjust</string>
     <string name="lyrics_from">Lyrics from %1$s</string>
     <string name="lyrics_no_preview">Preview unavailable, lyrics will still be added on download</string>

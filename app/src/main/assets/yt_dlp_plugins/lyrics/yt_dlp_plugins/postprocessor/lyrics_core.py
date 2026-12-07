@@ -41,8 +41,19 @@ BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 
 _LRC_STAMP = re.compile(r'\[(\d+):(\d+(?:\.\d+)?)\]')
 _JUNK_BRACKETS = re.compile(
-    r'\s*[\(\[][^\)\]]*(?:official|video|audio|lyric|visuali[sz]er|\bhd\b|\b4k\b|\bmv\b|remaster)[^\)\]]*[\)\]]',
+    r'\s*[\(\[][^\)\]]*(?:official|video|audio|lyric|visuali[sz]er|\bhd\b|\b4k\b|\bm/?v\b|remaster|explicit)[^\)\]]*[\)\]]',
     re.IGNORECASE)
+# "Artist - Track | Some Channel" or "... // Live Session"
+_TRAILING = re.compile(r'\s+(?:\||｜|//)\s.*$')
+_SEPARATOR = re.compile(r'\s+[-–—]\s+')
+# the right side of "Track - Live at Wembley" or "Track - 2011 Remaster" is a version of the track, not the track
+_VERSION = re.compile(
+    r'live(?:\s+(?:at|from|in|on)\b.*)?|remaster(?:ed)?\b.*'
+    r'|.*\b(?:remix|mix|edit|acoustic|remaster(?:ed)?|version|instrumental|sped up|slowed(?:\s*\+\s*reverb)?|extended|live)'
+    r'(?:\s+\d{4})?', re.IGNORECASE)
+_FEAT = re.compile(r'\s*[\(\[]\s*(?:feat|ft|featuring|with)\b[^\)\]]*[\)\]]|\s+(?:feat|ft|featuring)\b\.?\s.*$', re.IGNORECASE)
+# TWICE "FANCY" M/V, YOASOBI「アイドル」
+_QUOTED = re.compile(r'["“「『]([^"”」』]+)["”」』]')
 
 
 def rank(level):
@@ -122,14 +133,31 @@ def _norm(title):
 
 
 def clean_artist(artist):
-    return re.sub(r'\s*-\s*Topic$', '', artist or '').split(',')[0].strip()
+    """First artist, without the channel suffixes YouTube adds."""
+    artist = re.sub(r'\s*(?:-\s*Topic|VEVO|Official)$', '', artist or '', flags=re.IGNORECASE)
+    return artist.split(',')[0].strip()
 
 
-def clean_track(track, artist):
-    track = _JUNK_BRACKETS.sub('', track or '').strip()
-    if artist and track.lower().startswith(artist.lower() + ' - '):
-        track = track[len(artist) + 3:]
-    return track
+def _strip_feat(text):
+    return _FEAT.sub('', text).strip()
+
+
+def parse_title(title, uploader=''):
+    """(artist, track) from a video title. Music videos name the artist in the title as "Artist - Track" while the
+    uploader is often a label or fan channel, so the uploader is only the artist when the title doesn't name one.
+    For titles only: real track metadata must not go through this, "Song - Acoustic" would be split."""
+    uploader = clean_artist(uploader)
+    title = _TRAILING.sub('', _JUNK_BRACKETS.sub('', title or '')).strip()
+    parts = _SEPARATOR.split(title, maxsplit=1)
+    if len(parts) == 2 and not _VERSION.fullmatch(parts[1].strip()):
+        left, right = parts
+        if uploader and _norm(right) == _norm(uploader):  # "Track - Artist"
+            return uploader, _strip_feat(left)
+        return clean_artist(_strip_feat(left)), _strip_feat(right)
+    quoted = _QUOTED.search(title)
+    if quoted:
+        return clean_artist(_strip_feat(title[:quoted.start()])) or uploader, quoted.group(1).strip()
+    return uploader, _strip_feat(title)
 
 
 # ----- http -----
@@ -679,6 +707,9 @@ class Lyrics:
         if provider == 'youtube_music':
             r = video_id and self.providers[provider].get(video_id)
             return [r] if r else []
+        # an empty query makes some providers list featured songs, which would show as matches
+        if not (query or '').strip():
+            return []
         p = self.provider(provider)
         out = []
         for i, r in enumerate(p.search(query)):
@@ -702,13 +733,16 @@ class Lyrics:
         """Preferred provider first, then the others in PROVIDERS order.
         Stops at the first match reaching `wanted`, otherwise returns the most detailed match found."""
         artist = clean_artist(artist)
-        q = {'track': clean_track(track, artist), 'artist': artist, 'album': album,
+        q = {'track': (track or '').strip(), 'artist': artist, 'album': album,
              'duration': int(duration or 0), 'video_id': video_id}
         prefer = prefer if prefer in PROVIDERS else DEFAULT_PROVIDER
         order = [prefer] + [p for p in PROVIDERS if p != prefer]
         best = None
         for name in order:
             if name == 'youtube_music' and not video_id:
+                continue
+            # without a title (item data not loaded) only the video id can match, searching would pick a random song
+            if name != 'youtube_music' and not q['track']:
                 continue
             try:
                 found = self.providers[name].find(q, wanted)
@@ -740,8 +774,8 @@ def main(argv):
     g.add_argument('provider')
     g.add_argument('id')
     f = sub.add_parser('find')
-    f.add_argument('--track', required=True)
-    for arg in ('--artist', '--album', '--video', '--prefer', '--level'):
+    # --title is a video title, parsed for artist and track with --artist as the uploader. --track is exact metadata
+    for arg in ('--title', '--track', '--artist', '--album', '--video', '--prefer', '--level'):
         f.add_argument(arg, default='')
     f.add_argument('--duration', type=int, default=0)
     args = parser.parse_args(argv)
@@ -755,8 +789,12 @@ def main(argv):
         elif args.cmd == 'get':
             out = lyrics.get(args.provider, args.id)
         else:
-            out = lyrics.find(args.track, args.artist, args.album, args.duration, args.video or None,
+            artist, track = parse_title(args.title, args.artist) if args.title else (clean_artist(args.artist), args.track)
+            out = lyrics.find(track, artist, args.album, args.duration, args.video or None,
                               args.prefer or DEFAULT_PROVIDER, args.level or 'line', log=lambda m: print(m, file=sys.stderr))
+            # what was searched for, so the app's search box can start from it
+            print(json.dumps({'result': out, 'query': f'{artist} {track}'.strip()}))
+            return
         print(json.dumps({'result': out}))
     except Exception as e:
         print(json.dumps({'error': str(e) or type(e).__name__}))
