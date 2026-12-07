@@ -676,7 +676,7 @@
     <string name="lyrics_no_preview">预览不可用，仍将在下载时添加歌词</string>
     <string name="lyrics_synced">已同步</string>
     <string name="lyrics_plain">纯文本</string>
-    <string name="embed_lyrics_summary">从 lrclib.net 获取歌词并将它们嵌入音频下载中</string>
+    <string name="embed_lyrics_summary">获取歌词并将它们嵌入音频下载中</string>
     <string name="save_lrc_file_summary">将同步的歌词保存为音频下载文件旁边的 .lrc 文件</string>
     <plurals name="updates_available_summary">
         <item quantity="other">有 %d 个更新</item>
@@ -758,4 +758,9 @@
     <string name="metadata_enable_tag">写入这个标签</string>
     <string name="use_downloaded_package">使用已下载版本</string>
     <string name="use_downloaded_package_summary">默认使用内置版和下载版中较新的版本</string>
+    <string name="lyrics_from">来自 %1$s 的歌词</string>
+    <string name="lyrics_provider">首选的歌词提供方</string>
+    <string name="lyrics_level">首选的歌词级别</string>
+    <string name="lyrics_word_synced">逐词</string>
+    <string name="lyrics_line_synced">逐行</string>
 </resources>
