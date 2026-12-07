@@ -97,7 +97,7 @@
     <string name="request_permission_desc">ダウンロードし保存するには、このアプリにファイルのアクセス権限の許可が必要です</string>
     <string name="exit_app">アプリを終了</string>
     <string name="warning">警告</string>
-    <string name="worst_quality">最優先品質</string>
+    <string name="worst_quality">最低品質</string>
     <string name="best_quality">最高品質</string>
     <string name="about">アプリについて</string>
     <string name="container">コンテナ</string>
@@ -527,4 +527,5 @@
     <string name="preferred_format_size_audio">優先音声フォーマットサイズ</string>
     <string name="x_offset">Xオフセット</string>
     <string name="y_offset">Yオフセット</string>
+    <string name="crop_unavailable_please_update_item">切り抜き機能を使用するには、アイテムのデータを更新する必要があります。</string>
 </resources>
