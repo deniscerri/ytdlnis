@@ -690,7 +690,7 @@
     <string name="lyrics_no_preview">Prévia indisponível, as letras ainda serão adicionadas ao download</string>
     <string name="lyrics_synced">Sincronizadas</string>
     <string name="lyrics_plain">Texto simples</string>
-    <string name="embed_lyrics_summary">Buscar letras de músicas no site \'lrclib.net\' e incorporá-las aos arquivos de áudio para download</string>
+    <string name="embed_lyrics_summary">Buscar letras de músicas e incorporá-las aos arquivos de áudio para download</string>
     <string name="save_lrc_file_summary">Salvar letras sincronizadas como um arquivo .lrc junto aos downloads de áudio</string>
     <plurals name="updates_available_summary">
         <item quantity="one">%d atualização disponível</item>
@@ -770,4 +770,15 @@
     <string name="use_dearrow_summary">Substitua títulos de vídeos do YouTube do tipo \"clickbait\" por títulos confirmados pela comunidade, usando o DeArrow</string>
     <string name="webview_pot_provider">Provedor POT via WebView do NewPipe</string>
     <string name="webview_pot_provider_info">Gera tokens de comprovação de origem (POT) automaticamente sempre que o yt-dlp precisa de um, utilizando o mesmo gerador baseado em WebView que o NewPipe.</string>
+    <string name="show_quick_download_share_menu_summary">Adiciona uma opção ao menu de compartilhamento que realiza o download imediatamente, ignorando o cartão de download</string>
+    <string name="lyrics_from">Letra de %1$s</string>
+    <string name="lyrics_provider">Fornecedor de letras preferido</string>
+    <string name="lyrics_level">Nível de letra preferido</string>
+    <string name="lyrics_word_synced">Palavra por palavra</string>
+    <string name="lyrics_line_synced">Linha por linha</string>
+    <string name="metadata_tag_disabled">Não será escrito</string>
+    <string name="metadata_disable_tag">Não salvar esta tag</string>
+    <string name="metadata_enable_tag">Salvar esta tag</string>
+    <string name="use_downloaded_package">Use a versão baixada</string>
+    <string name="use_downloaded_package_summary">Por padrão, utiliza-se a mais recente entre as versões incluídas e as baixadas</string>
 </resources>

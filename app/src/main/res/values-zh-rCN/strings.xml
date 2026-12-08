@@ -676,7 +676,7 @@
     <string name="lyrics_no_preview">预览不可用，仍将在下载时添加歌词</string>
     <string name="lyrics_synced">已同步</string>
     <string name="lyrics_plain">纯文本</string>
-    <string name="embed_lyrics_summary">从 lrclib.net 获取歌词并将它们嵌入音频下载中</string>
+    <string name="embed_lyrics_summary">获取歌词并将它们嵌入音频下载中</string>
     <string name="save_lrc_file_summary">将同步的歌词保存为音频下载文件旁边的 .lrc 文件</string>
     <plurals name="updates_available_summary">
         <item quantity="other">有 %d 个更新</item>
@@ -752,4 +752,15 @@
     <string name="use_dearrow_summary">将标题党 YouTube 视频标题替换为来自 DeArrow 的社区确认的标题</string>
     <string name="webview_pot_provider">NewPipe WebView POT 提供者</string>
     <string name="webview_pot_provider_info">每当 yt-dlp 需要就自动生成来源证明令牌 (POT)，使用与 NewPipe 相同的基于 WebView 的生成器。</string>
+    <string name="show_quick_download_share_menu_summary">添加立刻下载选项到分享菜单，跳过下载卡片</string>
+    <string name="metadata_tag_disabled">不会被写入</string>
+    <string name="metadata_disable_tag">不写入这个标签</string>
+    <string name="metadata_enable_tag">写入这个标签</string>
+    <string name="use_downloaded_package">使用已下载版本</string>
+    <string name="use_downloaded_package_summary">默认使用内置版和下载版中较新的版本</string>
+    <string name="lyrics_from">来自 %1$s 的歌词</string>
+    <string name="lyrics_provider">首选的歌词提供方</string>
+    <string name="lyrics_level">首选的歌词级别</string>
+    <string name="lyrics_word_synced">逐词</string>
+    <string name="lyrics_line_synced">逐行</string>
 </resources>
