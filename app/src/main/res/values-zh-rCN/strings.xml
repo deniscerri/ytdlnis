@@ -763,4 +763,5 @@
     <string name="lyrics_level">首选的歌词级别</string>
     <string name="lyrics_word_synced">逐词</string>
     <string name="lyrics_line_synced">逐行</string>
+    <string name="lyrics_need_item_data">更新项目数据自动查找歌词，或搜索歌词</string>
 </resources>
