@@ -698,7 +698,7 @@
     <string name="lyrics_no_preview">Náhled není k dispozici, texty písní budou přesto přidány při stažení</string>
     <string name="lyrics_synced">Synchronizováno</string>
     <string name="lyrics_plain">Obyčejný text</string>
-    <string name="embed_lyrics_summary">Načíst texty písní z lrclib.net a vložit je do stažených zvukových souborů</string>
+    <string name="embed_lyrics_summary">Načíst texty písní a vložit je do stažených zvukových souborů</string>
     <string name="save_lrc_file_summary">Uložit synchronizované texty písní jako soubor .lrc vedle stažených zvukových souborů</string>
     <string name="optional">Volitelné</string>
     <plurals name="queue_items">
@@ -780,4 +780,16 @@
     <string name="metadata_synopsis">Synopse</string>
     <string name="webview_pot_provider">Poskytovatel POT pro NewPipe WebView</string>
     <string name="webview_pot_provider_info">Automaticky generuje proof-of-origin tokeny (POT) vždy, když je yt-dlp potřebuje, a používá při tom stejný generátor založený na WebView jako NewPipe.</string>
+    <string name="show_quick_download_share_menu_summary">Přidá do nabídky sdílení možnost, která spustí stahování okamžitě, aniž by se zobrazila karta stahování</string>
+    <string name="lyrics_need_item_data">Aktualizujte data položky pro automatické vyhledání textů písní, nebo je vyhledejte ručně</string>
+    <string name="lyrics_from">Texty písní z %1$s</string>
+    <string name="lyrics_provider">Preferovaný poskytovatel textů písní</string>
+    <string name="lyrics_level">Preferovaná úroveň synchronizace textů</string>
+    <string name="lyrics_word_synced">Slovo po slově</string>
+    <string name="lyrics_line_synced">Řádek po řádku</string>
+    <string name="metadata_tag_disabled">Nebude zapsáno</string>
+    <string name="metadata_disable_tag">Tento tag nezapisovat</string>
+    <string name="metadata_enable_tag">Tento tag zapsat</string>
+    <string name="use_downloaded_package">Použít staženou verzi</string>
+    <string name="use_downloaded_package_summary">Ve výchozím nastavení se použije novější z balíkové a stažené verze</string>
 </resources>
