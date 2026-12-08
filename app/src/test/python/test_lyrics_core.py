@@ -34,11 +34,6 @@ class LyricsCoreTest(unittest.TestCase):
         self.assertEqual(line['text'], 'So the bar')
         self.assertEqual([t for t, _ in line['words']], [11996, 12217, 12440])
 
-    def test_richsync(self):
-        line, = lc.parse_richsync('[{"ts":10.23,"te":12.4,"l":[{"c":"The","o":0.17},{"c":" ","o":0.5},{"c":"club","o":0.6}],"x":"The club"}]')
-        self.assertEqual(line['text'], 'The club')
-        self.assertEqual([t for t, _ in line['words']], [10400, 10730, 10830])
-
     def test_ttml_words_lines_and_background(self):
         synced, plain = lc.parse_ttml(
             '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>'
@@ -82,9 +77,14 @@ class LyricsCoreTest(unittest.TestCase):
         for args, expected in cases:
             self.assertEqual(lc.parse_title(*args), expected, args)
 
+    def test_removed_provider_id_is_not_looked_up_elsewhere(self):
+        lyrics = lc.Lyrics(http=object())
+        lyrics.providers['lrclib'].get = lambda id: self.fail('musixmatch id sent to lrclib')
+        self.assertIsNone(lyrics.get('musixmatch', '12345'))
+
     def test_no_title_only_matches_by_video(self):
         asked = []
-        lyrics = lc.Lyrics(http=object(), token_store=(lambda: None, lambda t: None))
+        lyrics = lc.Lyrics(http=object())
         for name, p in lyrics.providers.items():
             p.find = (lambda n: lambda q, w: asked.append(n))(name)
             p.search = lambda q: self.fail('searched with an empty query')

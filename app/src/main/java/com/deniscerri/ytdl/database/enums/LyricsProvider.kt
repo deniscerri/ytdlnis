@@ -6,7 +6,6 @@ enum class LyricsProvider(val key: String, val label: String) {
     YOUTUBE_MUSIC("youtube_music", "YouTube Music"),
     KUGOU("kugou", "KuGou"),
     LRCLIB("lrclib", "LRCLIB"),
-    MUSIXMATCH("musixmatch", "Musixmatch"),
     NETEASE("netease", "NetEase");
 
     companion object {

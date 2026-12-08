@@ -1373,7 +1373,6 @@
         <item>YouTube Music</item>
         <item>KuGou</item>
         <item>LRCLIB</item>
-        <item>Musixmatch</item>
         <item>NetEase</item>
     </string-array>
 
@@ -1382,7 +1381,6 @@
         <item>youtube_music</item>
         <item>kugou</item>
         <item>lrclib</item>
-        <item>musixmatch</item>
         <item>netease</item>
     </string-array>
 

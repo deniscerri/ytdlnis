@@ -61,8 +61,6 @@ class LyricsPP(PostProcessor):
       offset    milliseconds added to every synced timestamp
       embed     1/0 write the lyrics into the file tags
       lrc       1/0 save a .lrc file next to the audio file when the lyrics are synced
-
-    The Musixmatch token is kept in yt-dlp's cache (lyrics/musixmatch_token).
     """
 
     def __init__(self, downloader=None, provider='', id=None, prefer='lrcred', level='line',
@@ -87,11 +85,6 @@ class LyricsPP(PostProcessor):
             # the shared retry handles OSError
             raise OSError(str(e)) from e
 
-    def _token_store(self):
-        cache = self._downloader.cache
-        return (lambda: cache.load('lyrics', 'musixmatch_token'),
-                lambda token: cache.store('lyrics', 'musixmatch_token', token))
-
     @staticmethod
     def _artist(info):
         artist = info.get('artist') or ''
@@ -104,7 +97,7 @@ class LyricsPP(PostProcessor):
         if not path or not os.path.exists(path):
             return [], info
 
-        lyrics = Lyrics(Http(self._fetch), self._token_store())
+        lyrics = Lyrics(Http(self._fetch))
         result = None
         level = self._level
         try:

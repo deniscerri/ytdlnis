@@ -22,7 +22,9 @@ import java.io.IOException
 class LyricsUtil(private val context: Context) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 
-    val preferred get() = LyricsProvider.of(prefs.getString("lyrics_provider", LyricsProvider.LRCRED.key))
+    //a saved provider that no longer exists (musixmatch) falls back to the default, not to lrclib like old lyric ids do
+    val preferred get() = prefs.getString("lyrics_provider", null).let { key -> LyricsProvider.entries.firstOrNull { it.key == key } }
+        ?: LyricsProvider.LRCRED
     val wantedLevel get() = LyricsLevel.of(prefs.getString("lyrics_level", null)) ?: LyricsLevel.LINE
 
     /** Search tabs, preferred provider first. YouTube Music only has lyrics for youtube videos. */
@@ -33,7 +35,7 @@ class LyricsUtil(private val context: Context) {
         RuntimeManager.assertInit()
         val script = File(FileUtil.getBundledYTDLPPluginsPath(context), "lyrics/yt_dlp_plugins/postprocessor/lyrics_core.py")
         val res = RuntimeManager.executeImpl(
-            listOf(RuntimeManager.pythonLocation.executable.absolutePath, script.absolutePath, "--cache", FileUtil.getCacheYTDLPPath(context)) + args
+            listOf(RuntimeManager.pythonLocation.executable.absolutePath, script.absolutePath) + args
         )
         val json = JSONObject(res.out.trim().lines().lastOrNull() ?: throw IOException(res.err))
         if (json.has("error")) throw IOException(json.getString("error"))
