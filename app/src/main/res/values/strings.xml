@@ -738,7 +738,8 @@
     <string name="lyrics_synced">Synced</string>
     <string name="lyrics_plain">Plain text</string>
     <string name="embed_lyrics_summary">Fetch lyrics and embed them in audio downloads</string>
-    <string name="lyrics_provider">Preferred lyrics provider</string>
+    <string name="lyrics_providers">Lyrics providers</string>
+    <string name="lyrics_providers_summary">Drag to set the order they are tried in, untick the ones to skip</string>
     <string name="lyrics_level">Preferred lyrics level</string>
     <string name="lyrics_word_synced">Word by word</string>
     <string name="lyrics_line_synced">Line by line</string>

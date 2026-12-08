@@ -6,7 +6,7 @@ Standard library only, so the app can run it as a script without loading yt-dlp:
   python lyrics_core.py load RESULT_JSON
   python lyrics_core.py get PROVIDER ID
   python lyrics_core.py find (--title T | --track T) [--artist A] [--album A] [--duration S]
-                             [--video ID] [--prefer P] [--level L]
+                             [--video ID] [--order P1,P2,...] [--level L]
 
 It prints one JSON object, {"result": ...} or {"error": "..."}. Log lines go to stderr.
 
@@ -28,11 +28,10 @@ import xml.etree.ElementTree as ET
 import zlib
 
 LEVELS = ('plain', 'line', 'word')
-# order automatic matching tries them in, after the preferred one. lrc.red has an official api meant for apps,
-# youtube music is the exact match for a youtube video (and skipped for anything else), the unofficial ones come
-# later so most of the traffic doesn't land on them
+# default order automatic matching tries them in, the app passes the user's own. lrc.red has an official api meant
+# for apps, youtube music is the exact match for a youtube video (and skipped for anything else), the unofficial ones
+# come later so most of the traffic doesn't land on them
 PROVIDERS = ('lrcred', 'youtube_music', 'kugou', 'lrclib', 'netease')
-DEFAULT_PROVIDER = PROVIDERS[0]
 DURATION_TOLERANCE = 5
 MAX_LOADS = 3
 LOAD_FOR_LEVEL = 8
@@ -594,17 +593,17 @@ class Lyrics:
     def get(self, provider, id):
         # blank provider is an id picked before there were providers, those are lrclib ids
         p = self.providers.get(provider or 'lrclib')
-        # a provider that was removed (musixmatch): no lyrics, so the caller matches automatically instead
+        # an unknown provider has no lyrics for the id, the caller matches automatically instead
         return p.get(id) if p else None
 
-    def find(self, track, artist='', album='', duration=0, video_id=None, prefer=DEFAULT_PROVIDER, wanted='line', log=None):
-        """Preferred provider first, then the others in PROVIDERS order.
+    def find(self, track, artist='', album='', duration=0, video_id=None, order=None, wanted='line', log=None):
+        """Tries the providers in `order` (default PROVIDERS), providers left out of it are not asked.
         Stops at the first match reaching `wanted`, otherwise returns the most detailed match found."""
         artist = clean_artist(artist)
         q = {'track': (track or '').strip(), 'artist': artist, 'album': album,
              'duration': int(duration or 0), 'video_id': video_id}
-        prefer = prefer if prefer in PROVIDERS else DEFAULT_PROVIDER
-        order = [prefer] + [p for p in PROVIDERS if p != prefer]
+        # unknown names are dropped, nothing usable left means the default order
+        order = [p for p in dict.fromkeys(order or ()) if p in self.providers] or list(PROVIDERS)
         best = None
         for name in order:
             if name == 'youtube_music' and not video_id:
@@ -642,7 +641,7 @@ def main(argv):
     g.add_argument('id')
     f = sub.add_parser('find')
     # --title is a video title, parsed for artist and track with --artist as the uploader. --track is exact metadata
-    for arg in ('--title', '--track', '--artist', '--album', '--video', '--prefer', '--level'):
+    for arg in ('--title', '--track', '--artist', '--album', '--video', '--order', '--level'):
         f.add_argument(arg, default='')
     f.add_argument('--duration', type=int, default=0)
     args = parser.parse_args(argv)
@@ -658,7 +657,7 @@ def main(argv):
         else:
             artist, track = parse_title(args.title, args.artist) if args.title else (clean_artist(args.artist), args.track)
             out = lyrics.find(track, artist, args.album, args.duration, args.video or None,
-                              args.prefer or DEFAULT_PROVIDER, args.level or 'line', log=lambda m: print(m, file=sys.stderr))
+                              args.order.split(',') if args.order else None, args.level or 'line', log=lambda m: print(m, file=sys.stderr))
             # what was searched for, so the app's search box can start from it
             print(json.dumps({'result': out, 'query': f'{artist} {track}'.strip()}))
             return

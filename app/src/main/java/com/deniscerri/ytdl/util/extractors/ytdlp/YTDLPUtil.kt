@@ -1452,7 +1452,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                             "embed=${if (audioPrefs.embedLyrics) 1 else 0}",
                             "lrc=${if (audioPrefs.saveLrc) 1 else 0}",
                             "offset=${audioPrefs.lyricsOffset}",
-                            "prefer=${lyricsUtil.preferred.key}",
+                            "order=${lyricsUtil.order.joinToString(",") { it.key }}",
                             "level=${lyricsUtil.wantedLevel.key}"
                         )
                         if (audioPrefs.lyricsId.isNotBlank() && audioPrefs.lyricsId != "0") {

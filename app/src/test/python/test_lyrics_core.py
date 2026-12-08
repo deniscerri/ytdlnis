@@ -77,10 +77,21 @@ class LyricsCoreTest(unittest.TestCase):
         for args, expected in cases:
             self.assertEqual(lc.parse_title(*args), expected, args)
 
-    def test_removed_provider_id_is_not_looked_up_elsewhere(self):
+    def test_unknown_provider_id_is_not_looked_up_elsewhere(self):
         lyrics = lc.Lyrics(http=object())
-        lyrics.providers['lrclib'].get = lambda id: self.fail('musixmatch id sent to lrclib')
-        self.assertIsNone(lyrics.get('musixmatch', '12345'))
+        lyrics.providers['lrclib'].get = lambda id: self.fail('id of another provider sent to lrclib')
+        self.assertIsNone(lyrics.get('nope', '12345'))
+
+    def test_find_follows_given_order(self):
+        asked = []
+        lyrics = lc.Lyrics(http=object())
+        for name, p in lyrics.providers.items():
+            p.find = (lambda n: lambda q, w: asked.append(n))(name)
+        lyrics.find('x', 'y', video_id='v', order=['lrclib', 'gone', 'kugou', 'lrclib'])
+        self.assertEqual(asked, ['lrclib', 'kugou'])
+        asked.clear()
+        lyrics.find('x', 'y', video_id='v', order=['gone'])
+        self.assertEqual(asked, list(lc.PROVIDERS))
 
     def test_no_title_only_matches_by_video(self):
         asked = []

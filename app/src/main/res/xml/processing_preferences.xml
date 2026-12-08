@@ -125,15 +125,10 @@
             app:summary="@string/save_lrc_file_summary"
             app:title="@string/save_lrc_file" />
 
-        <ListPreference
-            android:defaultValue="lrcred"
-            app:dialogTitle="@string/lyrics_provider"
-            app:entries="@array/lyrics_provider_entries"
-            app:entryValues="@array/lyrics_provider_values"
+        <Preference
             app:icon="@drawable/ic_lyrics"
-            app:key="lyrics_provider"
-            app:title="@string/lyrics_provider"
-            app:useSimpleSummaryProvider="true" />
+            app:key="lyrics_providers"
+            app:title="@string/lyrics_providers" />
 
         <ListPreference
             android:defaultValue="line"

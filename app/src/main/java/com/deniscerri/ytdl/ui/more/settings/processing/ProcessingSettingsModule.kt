@@ -10,7 +10,14 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import androidx.preference.SwitchPreferenceCompat
 import com.afollestad.materialdialogs.utils.MDUtil.getStringArray
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.enums.LyricsProvider
+import com.deniscerri.ytdl.ui.adapter.LyricsProviderOrderAdapter
+import com.deniscerri.ytdl.util.extractors.lyrics.LyricsUtil
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.deniscerri.ytdl.ui.more.settings.SettingModule
 import com.deniscerri.ytdl.ui.more.settings.SettingHost
 import com.deniscerri.ytdl.util.UiUtil
@@ -30,6 +37,38 @@ object ProcessingSettingsModule : SettingModule {
                     host.findPref("sponsorblock_filters")?.isEnabled = newValue as Boolean
                     host.findPref("sponsorblock_url")?.isEnabled = newValue as Boolean
                     host.refreshUI()
+                    true
+                }
+            }
+            "lyrics_providers" -> {
+                fun summary(order: List<LyricsProvider.Entry>) = order.filter { it.enabled }.joinToString(", ") { it.provider.label }
+                pref.summary = summary(LyricsUtil(context).orderEntries)
+                pref.setOnPreferenceClickListener {
+                    val view = host.getHostContext().layoutInflater.inflate(R.layout.simple_options_recycler, null)
+                    val adapter = LyricsProviderOrderAdapter(LyricsUtil(context).orderEntries.toMutableList())
+                    view.findViewById<RecyclerView>(R.id.options_recycler).apply {
+                        layoutManager = LinearLayoutManager(context)
+                        this.adapter = adapter
+                        ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+                            override fun onMove(rv: RecyclerView, from: RecyclerView.ViewHolder, to: RecyclerView.ViewHolder): Boolean {
+                                adapter.move(from.absoluteAdapterPosition, to.absoluteAdapterPosition)
+                                return true
+                            }
+
+                            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
+                        }).attachToRecyclerView(this)
+                    }
+
+                    MaterialAlertDialogBuilder(host.getHostContext())
+                        .setTitle(R.string.lyrics_providers)
+                        .setMessage(R.string.lyrics_providers_summary)
+                        .setView(view)
+                        .setPositiveButton(R.string.ok) { _, _ ->
+                            prefs.edit { putString(LyricsUtil.ORDER_KEY, LyricsProvider.orderString(adapter.items)) }
+                            pref.summary = summary(adapter.items)
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
                     true
                 }
             }

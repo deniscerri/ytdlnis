@@ -1368,22 +1368,6 @@
         <item>31</item>
     </string-array>
 
-    <string-array name="lyrics_provider_entries" translatable="false">
-        <item>lrc.red</item>
-        <item>YouTube Music</item>
-        <item>KuGou</item>
-        <item>LRCLIB</item>
-        <item>NetEase</item>
-    </string-array>
-
-    <string-array name="lyrics_provider_values" translatable="false">
-        <item>lrcred</item>
-        <item>youtube_music</item>
-        <item>kugou</item>
-        <item>lrclib</item>
-        <item>netease</item>
-    </string-array>
-
     <string-array name="lyrics_level_entries">
         <item>@string/lyrics_plain</item>
         <item>@string/lyrics_line_synced</item>
