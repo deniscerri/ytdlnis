@@ -684,7 +684,7 @@
     <string name="lyrics_no_preview">Önizləmə mövcud deyil, sözlər yükləmə zamanı əlavə olunacaq</string>
     <string name="lyrics_synced">Sinxronlaşdırılıb</string>
     <string name="lyrics_plain">Aydın mətn</string>
-    <string name="embed_lyrics_summary">Mahnı sözlərini lrclib.net-dən əldə et və səs yükləmələrində yerləşdir</string>
+    <string name="embed_lyrics_summary">Mahnı sözlərini əldə et və səs yükləmələrində yerləşdir</string>
     <string name="save_lrc_file_summary">Sinxronlaşdırılmış sözləri səs yükləmələrin yanında .lrc faylı kimi saxla</string>
     <plurals name="updates_available_summary">
         <item quantity="one">%d yeniləmə var</item>
@@ -762,4 +762,15 @@
     <string name="use_dearrow_summary">Klikbeyt YouTube başlıqlarını DeArrow-da icmadan təsdiqlənmiş başlıqlarla əvəzlə</string>
     <string name="webview_pot_provider">NewPipe WebView POT Təminatçısı</string>
     <string name="webview_pot_provider_info">yt-dlp-nin ehtiyacı olduğu hər an proof-of-origin token-ləri (POT) NewPipe ilə eyni WebView əsaslı generator vasitəsilə avtomatik yaradır.</string>
+    <string name="show_quick_download_share_menu_summary">Paylaşım menyusuna yükləmə kartını ötürərək dərhal yükləyən seçim əlavə edir</string>
+    <string name="metadata_tag_disabled">Yazılmayacaq</string>
+    <string name="metadata_disable_tag">Bu etiketi yazma</string>
+    <string name="metadata_enable_tag">Bu etiketi yaz</string>
+    <string name="use_downloaded_package">Yüklənilmiş versiyanı istifadə et</string>
+    <string name="use_downloaded_package_summary">Standarta görə, paketlənmiş və yüklənilmiş versiyalardan daha yenisi istifadə olunur</string>
+    <string name="lyrics_from">%1$s-dən mahnı sözləri</string>
+    <string name="lyrics_provider">Üstün tutulan sözlər provayderi</string>
+    <string name="lyrics_level">Üstünlük verilən söz səviyyəsi</string>
+    <string name="lyrics_word_synced">Sözbəsöz</string>
+    <string name="lyrics_line_synced">Sətirbəsətir</string>
 </resources>

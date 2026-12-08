@@ -683,7 +683,7 @@
     <string name="lyrics_no_preview">Anteprima non disponibile, i testi verranno comunque aggiunti al download</string>
     <string name="lyrics_synced">Sincronizzati</string>
     <string name="lyrics_plain">Testo non formattato</string>
-    <string name="embed_lyrics_summary">Recupera i testi da lrclib.net e incorporarli nei download audio</string>
+    <string name="embed_lyrics_summary">Recupera i testi e incorporarli nei download audio</string>
     <plurals name="queue_items">
         <item quantity="one">%d elemento</item>
         <item quantity="many">%d elementi</item>
@@ -764,4 +764,17 @@
     <string name="installer_no_confirmation">L\'app di installazione non ha confermato l\'installazione</string>
     <string name="use_dearrow">Titoli DeArrow</string>
     <string name="use_dearrow_summary">Sostituisci i titoli YouTube clickbait con titoli confermati dalla community da DeArrow</string>
+    <string name="show_quick_download_share_menu_summary">Aggiunge un\'opzione al menu di condivisione che scarica subito, saltando la scheda di download</string>
+    <string name="webview_pot_provider">Fornitore NewPipe WebView POT</string>
+    <string name="webview_pot_provider_info">Genera automaticamente i token di proof-of-origin (POT) ogni volta che yt-dlp ne ha bisogno, utilizzando lo stesso generatore basato su WebView come NewPipe.</string>
+    <string name="lyrics_from">Testi da %1$s</string>
+    <string name="lyrics_provider">Fornitore testi preferito</string>
+    <string name="lyrics_level">Livello testi preferito</string>
+    <string name="lyrics_word_synced">Parola per parola</string>
+    <string name="lyrics_line_synced">Riga per riga</string>
+    <string name="metadata_tag_disabled">Non verrà scritto</string>
+    <string name="metadata_disable_tag">Non scrivere questo tag</string>
+    <string name="metadata_enable_tag">Scrivi questo tag</string>
+    <string name="use_downloaded_package">Utilizza versione download</string>
+    <string name="use_downloaded_package_summary">Per impostazione predefinita è utilizzata le versioni in bundle e scaricate più recenti</string>
 </resources>
