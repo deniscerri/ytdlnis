@@ -80,6 +80,9 @@ object RuntimeManager {
 
     private var ENV_LD_LIBRARY_PATH: String? = null
     private var PATH: String? = null
+    /** Symlinks to the bundled tools by plain name (ffmpeg, python...), so child shells can find them. */
+    var commandLinkDir: File? = null
+        private set
     private var ENV_SSL_CERT_FILE: String? = null
     private var OPEN_SSL_CONF: String? = null
     private var ENV_PYTHONHOME: String? = null
@@ -173,6 +176,7 @@ object RuntimeManager {
                         runCatching { Os.symlink(target.absolutePath, File(linkDir, name).absolutePath) }
                     }
                     binPaths.add(0, linkDir.absolutePath)
+                    commandLinkDir = linkDir
                     PATH = binPaths.distinct().joinToString(":")
 
                     ENV_SSL_CERT_FILE = listOf(pythonLocation, ffmpegLocation)

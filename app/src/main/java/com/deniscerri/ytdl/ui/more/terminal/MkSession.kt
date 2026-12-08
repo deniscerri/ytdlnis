@@ -155,7 +155,9 @@ object MkSession {
             }
 
             val currentSystemPath = System.getenv("PATH") ?: "/system/bin"
-            runtimeVariables["PATH"] = currentSystemPath
+            // Shell functions above only exist in this interactive shell; children like
+            // `yt-dlp --exec` spawn /system/bin/sh and need the tools on PATH instead.
+            runtimeVariables["PATH"] = listOfNotNull(runtimeManager.commandLinkDir?.absolutePath, currentSystemPath).joinToString(":")
             // REMOVE LD_LIBRARY_PATH from global shell environment
             // This prevents system binaries (/system/bin/ls, sh, etc.) from loading custom app libraries.
             runtimeVariables.remove("LD_LIBRARY_PATH")
