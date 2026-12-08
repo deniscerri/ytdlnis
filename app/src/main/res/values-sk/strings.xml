@@ -698,7 +698,7 @@
     <string name="lyrics_no_preview">Náhľad nie je dostupný, texty piesní sa aj tak pridajú pri sťahovaní</string>
     <string name="lyrics_synced">Synchronizované</string>
     <string name="lyrics_plain">Obyčajný text</string>
-    <string name="embed_lyrics_summary">Načítať texty piesní z lrclib.net a vložiť ich do stiahnutých zvukových súborov</string>
+    <string name="embed_lyrics_summary">Načítať texty piesní a vložiť ich do stiahnutých zvukových súborov</string>
     <string name="save_lrc_file_summary">Uložiť synchronizované texty piesní ako súbor .lrc pri stiahnutých zvukových súboroch</string>
     <string name="optional">Voliteľné</string>
     <plurals name="queue_items">
@@ -780,4 +780,16 @@
     <string name="metadata_synopsis">Synopsa</string>
     <string name="webview_pot_provider">Poskytovateľ POT pre NewPipe WebView</string>
     <string name="webview_pot_provider_info">Automaticky generuje proof-of-origin tokeny (POT) vždy, keď ich yt-dlp potrebuje, pričom používa rovnaký generátor založený na WebView ako NewPipe.</string>
+    <string name="show_quick_download_share_menu_summary">Pridá do ponuky zdieľania možnosť, ktorá spustí sťahovanie ihneď bez zobrazenia karty sťahovania</string>
+    <string name="lyrics_need_item_data">Aktualizujte údaje položky pre automatické vyhľadanie textov piesní, alebo ich vyhľadajte ručne</string>
+    <string name="lyrics_from">Texty piesní z %1$s</string>
+    <string name="lyrics_provider">Preferovaný poskytovateľ textov piesní</string>
+    <string name="lyrics_level">Preferovaná úroveň synchronizácie textov</string>
+    <string name="lyrics_word_synced">Slovo po slove</string>
+    <string name="lyrics_line_synced">Riadok po riadku</string>
+    <string name="metadata_tag_disabled">Nebude zapísané</string>
+    <string name="metadata_disable_tag">Tento tag nezapisovať</string>
+    <string name="metadata_enable_tag">Tento tag zapísať</string>
+    <string name="use_downloaded_package">Použiť stiahnutú verziu</string>
+    <string name="use_downloaded_package_summary">Predvolene sa používa novšia z balíkovej a stiahnutej verzie</string>
 </resources>
