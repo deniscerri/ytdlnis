@@ -223,7 +223,7 @@
     <string name="purple">Ungu</string>
     <string name="monochrome">Monokrom</string>
     <string name="red">Merah</string>
-    <string name="quick_download_summary">Lanjutkan proses unduhan dengan segera, tanpa mengambil data terlebih dahulu</string>
+    <string name="quick_download_summary">Lanjutkan proses unduhan dengan segera, tanpa mengambil data terlebih dulu</string>
     <string name="downloaded">"Terunduh: "</string>
     <string name="finished_download_notification_channel_name">Unduhan yang selesai</string>
     <string name="finished_download_notification_channel_description">Notifikasi unduhan yang selesai</string>
@@ -289,7 +289,7 @@
     <string name="update_formats_background">Perbarui format di latar belakang</string>
     <string name="use_sponsorblock">Gunakan SponsorBlock</string>
     <string name="auto_update_ytdlp">Perbarui yt-dlp secara otomatis</string>
-    <string name="cache_first">Singgahkan (cache) unduhan lebih dahulu</string>
+    <string name="cache_first">Singgahkan (cache) unduhan lebih dulu</string>
     <string name="scheduling">Penjadwalan</string>
     <string name="use_scheduler">Unduh sesuai jadwal</string>
     <string name="cache_first_summary">Singgahkan (cache) berkas unduhan ke penyimpanan internal, kemudian pindahkan ke direktori pilihanmu. Gunakan ini apabila kamu tidak bisa menulis berkasnya langsung ke penyimpanan</string>
@@ -641,7 +641,7 @@
     <string name="write_ytdlp_terminal">Tulis yt-dlp di terminal secara otomatis</string>
     <string name="clear">Kosongkan</string>
     <string name="welcome_title">Selamat datang di YTDLnis</string>
-    <string name="welcome_subtitle">Unduh video dan audio menggunakan yt-dlp. Mari kita siapkan beberapa hal terlebih dahulu.</string>
+    <string name="welcome_subtitle">Unduh video dan audio menggunakan yt-dlp. Mari kita siapkan beberapa hal terlebih dulu.</string>
     <string name="welcome_get_started">Memulai</string>
     <string name="welcome_restore_backup">Pulihkan dari cadangan</string>
     <string name="welcome_restore_failed">Cadangan ini tidak bisa dipulihkan</string>
@@ -674,7 +674,7 @@
     <string name="lyrics_no_preview">Pratinjau tidak tersedia, lirik akan tetap ditambahkan saat diunduh</string>
     <string name="lyrics_synced">Tersinkron</string>
     <string name="lyrics_plain">Teks biasa</string>
-    <string name="embed_lyrics_summary">Ambil lirik dari lrclib.net dan tanamkan ke dalam unduhan audio</string>
+    <string name="embed_lyrics_summary">Ambil lirik dan tanamkan ke dalam unduhan audio</string>
     <string name="save_lrc_file_summary">Simpan lirik tersinkron sebagai berkas .lrc berdampingan dengan unduhan audio</string>
     <plurals name="updates_available_summary">
         <item quantity="other">%d pembaruan tersedia</item>
@@ -743,11 +743,26 @@
     <string name="install_failed_downgrade">Pemasangan gagal: versi yang lebih baru sudah terpasang</string>
     <string name="install_failed_abi">Pemasangan gagal: APK yang ini tidak mendukung CPU perangkat milikmu</string>
     <string name="install_failed_storage">Pemasangan gagal: ruang penyimpanan tidak mencukupi</string>
-    <string name="installer_no_confirmation">Aplikasi pemasang tidak mengkonfirmasi proses pemasangan</string>
+    <string name="installer_no_confirmation">Aplikasi pemasang tidak mengonfirmasi proses pemasangan</string>
     <string name="background">Latar belakang</string>
     <string name="background_update_check">Periksa pembaruan di latar belakang</string>
     <string name="background_update_check_summary">Berjalan sekitar sekali dalam sehari saat daring, bahkan saat aplikasi sedang tutup</string>
     <string name="background_update_check_types">Sesuaikan jenis pemeriksaan di latar belakang</string>
     <string name="background_update_app">Notifikasi pembaruan aplikasi</string>
     <string name="background_update_packages">Notifikasi pembaruan paket</string>
+    <string name="webview_pot_provider">Penyedia POT WebView NewPipe</string>
+    <string name="webview_pot_provider_info">Menghasilkan token bukti asal (POT) secara otomatis setiap kali yt-dlp membutuhkannya, menggunakan generator berbasis WebView yang sama seperti NewPipe.</string>
+    <string name="show_quick_download_share_menu_summary">Menambahkan opsi ke menu berbagi yang langsung memulai unduhan, melewati kartu unduhan</string>
+    <string name="metadata_tag_disabled">Tidak akan ditulis</string>
+    <string name="metadata_disable_tag">Jangan tulis tag ini</string>
+    <string name="metadata_enable_tag">Tulis tag ini</string>
+    <string name="use_downloaded_package">Gunakan versi yang diunduh</string>
+    <string name="use_downloaded_package_summary">Secara asali, versi yang lebih baru antara versi yang dibundel dan yang diunduh akan digunakan</string>
+    <string name="lyrics_from">Lirik dari %1$s</string>
+    <string name="lyrics_level">Tingkat lirik yang diutamakan</string>
+    <string name="lyrics_word_synced">Kata demi kata</string>
+    <string name="lyrics_line_synced">Baris demi baris</string>
+    <string name="lyrics_need_item_data">Perbarui data butir untuk menemukan lirik secara otomatis, atau cari liriknya</string>
+    <string name="lyrics_providers">Penyedia lirik</string>
+    <string name="lyrics_providers_summary">Seret untuk mengatur urutan percobaan, dan hilangkan centang pada penyedia yang ingin dilewati</string>
 </resources>

@@ -773,4 +773,7 @@
     <string name="lyrics_level">Üstünlük verilən söz səviyyəsi</string>
     <string name="lyrics_word_synced">Sözbəsöz</string>
     <string name="lyrics_line_synced">Sətirbəsətir</string>
+    <string name="lyrics_need_item_data">Mahnı sözlərini avtomatik tapmaq və ya axtarmaq üçün element məlumatlarını yenilə</string>
+    <string name="lyrics_providers">Mahnı sözləri təminatçıları</string>
+    <string name="lyrics_providers_summary">Sıranı təyin etmək üçün sürüklə, ötürüləcəkləri işarədən çıxar</string>
 </resources>

@@ -777,4 +777,5 @@
     <string name="metadata_enable_tag">Scrivi questo tag</string>
     <string name="use_downloaded_package">Utilizza versione download</string>
     <string name="use_downloaded_package_summary">Per impostazione predefinita è utilizzata le versioni in bundle e scaricate più recenti</string>
+    <string name="lyrics_need_item_data">Aggiorna i dati dell\'elemento per trovare i testi automaticamente o cercarli</string>
 </resources>

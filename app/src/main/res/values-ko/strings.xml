@@ -506,7 +506,7 @@
     <string name="packages">패키지</string>
     <string name="not_installed">미설치</string>
     <string name="use_app_language_for_metadata_summary">켜져 있다면, 메타데이터가 앱 언어를 따라가며 원본 대신 더빙 버전을 우선하는 등 파일 형식 선택에도 영향을 미칩니다</string>
-    <string name="bundled">묶임</string>
+    <string name="bundled">내장</string>
     <string name="installed">설치함</string>
     <string name="auto_update_ytdlp_summary">yt-dlp가 잘 작동하려면 자주 업데이트해야 하므로 이 설정을 켜두는 것이 좋습니다! 데이터는 yt-dlp의 GitHub 저장소에서 추출됩니다.</string>
     <string name="trim_filenames">파일 이름 다듬기</string>
@@ -650,7 +650,7 @@
     <string name="lyrics_synced">싱크</string>
     <string name="save_lrc_file_summary">오디오 다운로드와 함께 싱크 가사를 .lrc 파일로 저장</string>
     <string name="embed_lyrics">가사 내장</string>
-    <string name="embed_lyrics_summary">lrclib.net에서 가사를 가져와 다운로드한 오디오에 내장</string>
+    <string name="embed_lyrics_summary">가사를 가져와 다운로드한 오디오에 내장</string>
     <string name="welcome_updates_title">업데이트</string>
     <string name="welcome_updates_summary">YTDLnis를 최신 상태로 유지할 방법을 선택하세요.</string>
     <string name="welcome_allow">허용</string>
@@ -752,4 +752,18 @@
     <string name="use_dearrow_summary">클릭을 유도하는 YouTube 제목을 DeArrow 커뮤니티에서 검증한 제목으로 교체합니다</string>
     <string name="webview_pot_provider">NewPipe WebView POT 제공자</string>
     <string name="webview_pot_provider_info">yt-dlp에서 필요할 때마다, NewPipe와 동일한 WebView 기반 생성기를 이용해 proof-of-origin 토큰(POT)을 생성합니다.</string>
+    <string name="metadata_tag_disabled">쓰지 않음</string>
+    <string name="metadata_disable_tag">이 태그 쓰지 않기</string>
+    <string name="metadata_enable_tag">이 태그 쓰기</string>
+    <string name="use_downloaded_package">다운로드한 버전 사용</string>
+    <string name="use_downloaded_package_summary">기본값은 내장 패키지와 다운로드한 패키지 중 최신 버전을 사용합니다</string>
+    <string name="lyrics_from">%1$s 가사</string>
+    <string name="lyrics_provider">선호하는 가사 제공자</string>
+    <string name="lyrics_level">선호하는 가사 수준</string>
+    <string name="lyrics_word_synced">단어 단위</string>
+    <string name="lyrics_line_synced">줄 단위</string>
+    <string name="show_quick_download_share_menu_summary">공유 메뉴에 다운로드 카드를 건너뛰고 곧바로 다운로드하는 옵션을 추가합니다</string>
+    <string name="lyrics_need_item_data">항목의 데이터를 업데이트해 가사를 자동으로 찾거나 직접 검색합니다</string>
+    <string name="lyrics_providers">가사 제공자</string>
+    <string name="lyrics_providers_summary">드래그하여 시도할 순서를 설정하고, 설정을 꺼서 해당 제공자를 건너뜁니다</string>
 </resources>
