@@ -782,4 +782,6 @@
     <string name="use_downloaded_package">Use a versão baixada</string>
     <string name="use_downloaded_package_summary">Por padrão, utiliza-se a mais recente entre as versões incluídas e as baixadas</string>
     <string name="lyrics_need_item_data">Atualize os dados do item para encontrar letras automaticamente, ou faça uma busca por elas</string>
+    <string name="lyrics_providers">Fornecedores de letras de músicas</string>
+    <string name="lyrics_providers_summary">Arraste para definir a ordem em que são testados, desmarque aqueles que deseja ignorar</string>
 </resources>
