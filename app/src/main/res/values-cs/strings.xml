@@ -784,11 +784,13 @@
     <string name="lyrics_need_item_data">Aktualizujte data položky pro automatické vyhledání textů písní, nebo je vyhledejte ručně</string>
     <string name="lyrics_from">Texty písní z %1$s</string>
     <string name="lyrics_level">Preferovaná úroveň synchronizace textů</string>
-    <string name="lyrics_word_synced">Slovo po slově</string>
+    <string name="lyrics_word_synced">Slovo po slovu</string>
     <string name="lyrics_line_synced">Řádek po řádku</string>
     <string name="metadata_tag_disabled">Nebude zapsáno</string>
     <string name="metadata_disable_tag">Tento tag nezapisovat</string>
     <string name="metadata_enable_tag">Tento tag zapsat</string>
     <string name="use_downloaded_package">Použít staženou verzi</string>
     <string name="use_downloaded_package_summary">Ve výchozím nastavení se použije novější z balíkové a stažené verze</string>
+    <string name="lyrics_providers">Poskytovatelé textů písní</string>
+    <string name="lyrics_providers_summary">Přetažením určete pořadí, v jakém se mají testovat, a zrušte zaškrtnutí u těch, které chcete přeskočit</string>
 </resources>

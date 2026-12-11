@@ -699,7 +699,7 @@
     <string name="lyrics_no_preview">Előnézet nem érhető el, a dalszöveg letöltéskor kerül majd hozzáadásra</string>
     <string name="lyrics_synced">Szinkronban van</string>
     <string name="lyrics_plain">Egyszerű szöveg</string>
-    <string name="embed_lyrics_summary">Dalszövegek lekérése az lrclib.net oldalról és beágyazásuk a letöltött hangfájlokba</string>
+    <string name="embed_lyrics_summary">Dalszövegek lekérése és beágyazásuk a letöltött hangfájlokba</string>
     <string name="save_lrc_file_summary">A szinkronizált dalszövegeket .lrc fájlként mentse a letöltött hangfájlok mellé</string>
     <string name="crop_unsupported">A vágás nem elérhető ehhez az elemhez</string>
     <string name="bgutils_info">Származási igazoló token (POT) szolgáltató a yt-dlp-hez.\nHa ez engedélyezve van, a YTDLnis futtatja azt a HTTP-szervert, amely előállítja a POT-ot, és telepíti a hozzá tartozó bővítményt, amit a yt-dlp használ.</string>
@@ -758,4 +758,21 @@
     <string name="install_failed_abi">A telepítés sikertelen: ez az APK nem támogatja az eszközöd processzorát</string>
     <string name="install_failed_storage">A telepítés sikertelen: nincs elég tárhely</string>
     <string name="installer_no_confirmation">A telepítőalkalmazás nem erősítette meg a telepítést</string>
+    <string name="use_dearrow">DeArrow-címek</string>
+    <string name="use_dearrow_summary">Lecseréli a kattintásvadász YouTube-címeket a DeArrow közösség által hitelesített címekre</string>
+    <string name="show_quick_download_share_menu_summary">Egy opciót ad a megosztási menühöz, amely azonnal elindítja a letöltést, kihagyva a letöltési kártyát</string>
+    <string name="webview_pot_provider">NewPipe WebView POT-szolgáltató</string>
+    <string name="webview_pot_provider_info">Automatikusan generál származási igazoló tokeneket (POT) – valahányszor a yt-dlp-nek szüksége van rájuk –, ugyanazt a WebView-alapú generátort használva, mint a NewPipe.</string>
+    <string name="lyrics_need_item_data">Frissítse az elem adatait a dalszövegek automatikus megtalálásához, vagy keressen rájuk</string>
+    <string name="lyrics_from">Dalszövegek innen: %1$s</string>
+    <string name="lyrics_providers">Dalszöveg szolgáltatók</string>
+    <string name="lyrics_providers_summary">Húzd át őket a kipróbálási sorrend beállításához, a kihagyandókat ne jelöld be</string>
+    <string name="lyrics_level">Előnyben részesített dalszöveg szint</string>
+    <string name="lyrics_word_synced">Szóról szóra</string>
+    <string name="lyrics_line_synced">Sorról sorra</string>
+    <string name="metadata_tag_disabled">Nem lesz megírva</string>
+    <string name="metadata_disable_tag">Ne írd meg ezt a címkét</string>
+    <string name="metadata_enable_tag">Írd ezt a címkét</string>
+    <string name="use_downloaded_package">A letöltött verzió használata</string>
+    <string name="use_downloaded_package_summary">Alapértelmezés szerint a mellékelt és a letöltött verziók közül az újabb kerül felhasználásra</string>
 </resources>
