@@ -61,8 +61,4 @@
     <string name="cancel_task">skasavać zadaču</string>
     <string name="run_command">zapusk zahadu</string>
     <string name="command_download_notification_channel_name">zahad spampoŭki</string>
-    <string name="lyrics_providers_summary"></string>
-    <string name="lyrics_level"></string>
-    <string name="lyrics_word_synced"></string>
-    <string name="lyrics_line_synced"></string>
 </resources>
