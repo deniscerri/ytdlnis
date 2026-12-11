@@ -769,7 +769,6 @@
     <string name="use_downloaded_package">Yüklənilmiş versiyanı istifadə et</string>
     <string name="use_downloaded_package_summary">Standarta görə, paketlənmiş və yüklənilmiş versiyalardan daha yenisi istifadə olunur</string>
     <string name="lyrics_from">%1$s-dən mahnı sözləri</string>
-    <string name="lyrics_provider">Üstün tutulan sözlər provayderi</string>
     <string name="lyrics_level">Üstünlük verilən söz səviyyəsi</string>
     <string name="lyrics_word_synced">Sözbəsöz</string>
     <string name="lyrics_line_synced">Sətirbəsətir</string>

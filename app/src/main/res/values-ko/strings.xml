@@ -758,7 +758,6 @@
     <string name="use_downloaded_package">다운로드한 버전 사용</string>
     <string name="use_downloaded_package_summary">기본값은 내장 패키지와 다운로드한 패키지 중 최신 버전을 사용합니다</string>
     <string name="lyrics_from">%1$s 가사</string>
-    <string name="lyrics_provider">선호하는 가사 제공자</string>
     <string name="lyrics_level">선호하는 가사 수준</string>
     <string name="lyrics_word_synced">단어 단위</string>
     <string name="lyrics_line_synced">줄 단위</string>

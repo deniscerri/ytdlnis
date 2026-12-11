@@ -783,7 +783,6 @@
     <string name="show_quick_download_share_menu_summary">Přidá do nabídky sdílení možnost, která spustí stahování okamžitě, aniž by se zobrazila karta stahování</string>
     <string name="lyrics_need_item_data">Aktualizujte data položky pro automatické vyhledání textů písní, nebo je vyhledejte ručně</string>
     <string name="lyrics_from">Texty písní z %1$s</string>
-    <string name="lyrics_provider">Preferovaný poskytovatel textů písní</string>
     <string name="lyrics_level">Preferovaná úroveň synchronizace textů</string>
     <string name="lyrics_word_synced">Slovo po slově</string>
     <string name="lyrics_line_synced">Řádek po řádku</string>

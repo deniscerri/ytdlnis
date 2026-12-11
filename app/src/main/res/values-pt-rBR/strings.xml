@@ -772,7 +772,6 @@
     <string name="webview_pot_provider_info">Gera tokens de comprovação de origem (POT) automaticamente sempre que o yt-dlp precisa de um, utilizando o mesmo gerador baseado em WebView que o NewPipe.</string>
     <string name="show_quick_download_share_menu_summary">Adiciona uma opção ao menu de compartilhamento que realiza o download imediatamente, ignorando o cartão de download</string>
     <string name="lyrics_from">Letra de %1$s</string>
-    <string name="lyrics_provider">Fornecedor de letras preferido</string>
     <string name="lyrics_level">Nível de letra preferido</string>
     <string name="lyrics_word_synced">Palavra por palavra</string>
     <string name="lyrics_line_synced">Linha por linha</string>

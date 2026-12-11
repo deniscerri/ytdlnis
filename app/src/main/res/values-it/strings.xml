@@ -768,7 +768,6 @@
     <string name="webview_pot_provider">Fornitore NewPipe WebView POT</string>
     <string name="webview_pot_provider_info">Genera automaticamente i token di proof-of-origin (POT) ogni volta che yt-dlp ne ha bisogno, utilizzando lo stesso generatore basato su WebView come NewPipe.</string>
     <string name="lyrics_from">Testi da %1$s</string>
-    <string name="lyrics_provider">Fornitore testi preferito</string>
     <string name="lyrics_level">Livello testi preferito</string>
     <string name="lyrics_word_synced">Parola per parola</string>
     <string name="lyrics_line_synced">Riga per riga</string>

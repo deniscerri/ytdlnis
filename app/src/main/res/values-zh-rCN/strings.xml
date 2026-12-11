@@ -759,7 +759,6 @@
     <string name="use_downloaded_package">使用已下载版本</string>
     <string name="use_downloaded_package_summary">默认使用内置版和下载版中较新的版本</string>
     <string name="lyrics_from">来自 %1$s 的歌词</string>
-    <string name="lyrics_provider">首选的歌词提供方</string>
     <string name="lyrics_level">首选的歌词级别</string>
     <string name="lyrics_word_synced">逐词</string>
     <string name="lyrics_line_synced">逐行</string>
