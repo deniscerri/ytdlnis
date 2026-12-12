@@ -33,6 +33,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.viewmodel.CommandTemplateViewModel
@@ -92,6 +93,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private var disableUpdateData : Boolean = false
     private var currentDownloadItem: DownloadItem? = null
     private var incognito: Boolean = false
+    private var isCommandOnly = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,26 +179,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             overScrollMode = View.OVER_SCROLL_NEVER
         }
 
-        var commandTemplateNr = 0
-        lifecycleScope.launch{
-            withContext(Dispatchers.IO){
-                commandTemplateNr = commandTemplateViewModel.getTotalNumber()
-                if (!Patterns.WEB_URL.matcher(result.url).matches()) commandTemplateNr++
-                if(commandTemplateNr <= 0){
-                    (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.isClickable = true
-                    (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.alpha = 0.3f
-                }
-            }
-        }
-
-        //check if the item has formats and its audio-only
-        val formats = result.formats
-        var isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
-        if (isAudioOnly){
-            (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.isClickable = true
-            (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.alpha = 0.3f
-        }
-
         //remove outdated player url of 1hr so it can refetch it in the cut player
         if (result.creationTime > System.currentTimeMillis() - 3600000) result.urls = ""
         val fragmentManager = parentFragmentManager
@@ -208,43 +190,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             nonSpecific = result.url.endsWith(".txt"),
             isIncognito = incognito
         )
-
-        viewPager2.adapter = fragmentAdapter
         viewPager2.isSaveFromParentEnabled = false
+        fragmentAdapter.attach(this, view, tabLayout, viewPager2, commandTemplateViewModel)
+        fragmentAdapter.audioOnly = isAudioOnly(result.formats)
+        viewPager2.setPageTransformer(BackgroundToForegroundPageTransformer())
 
-        view.post {
-            when(type) {
-                DownloadType.audio -> {
-                    tabLayout.getTabAt(0)!!.select()
-                    viewPager2.setCurrentItem(0, false)
-                }
-                DownloadType.video -> {
-                    if (isAudioOnly){
-                        tabLayout.getTabAt(0)!!.select()
-                        viewPager2.setCurrentItem(0, false)
-                        Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
-                    }else{
-                        tabLayout.getTabAt(1)!!.select()
-                        viewPager2.setCurrentItem(1, false)
-                    }
-                }
-                else -> {
-                    tabLayout.getTabAt(2)!!.select()
-                    viewPager2.postDelayed( {
-                        viewPager2.setCurrentItem(2, false)
-                    }, 200)
-                }
+        // an item from a text file only runs as a command
+        isCommandOnly = type == DownloadType.command && !Patterns.WEB_URL.matcher(result.url).matches()
+        lifecycleScope.launch {
+            selectStartTab()
+            if (fragmentAdapter.audioOnly && type == DownloadType.video) {
+                Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
             }
-
-            //check if the item is coming from a text file
-            val isCommandOnly = (type == DownloadType.command && !Patterns.WEB_URL.matcher(result.url).matches())
-            if (isCommandOnly){
-                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(0)?.isClickable = false
-                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(0)?.alpha = 0.3f
-
-                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.isClickable = false
-                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.alpha = 0.3f
-
+            if (isCommandOnly) {
+                fragmentAdapter.types.indices.filter { it != fragmentAdapter.positionOf(DownloadType.command) }.forEach {
+                    fragmentAdapter.tabView(it)?.apply { isClickable = false; alpha = 0.3f }
+                }
                 (updateItem.parent as LinearLayout).visibility = View.GONE
             }
         }
@@ -253,61 +214,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             putString("last_used_download_type",
                 type.toString())
         }
-
-
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                if (tab!!.position == 2 && commandTemplateNr == 0){
-                    tabLayout.selectTab(tabLayout.getTabAt(1))
-                    val s = Snackbar.make(view, getString(R.string.add_template_first), Snackbar.LENGTH_LONG)
-                    val snackbarView: View = s.view
-                    val snackTextView = snackbarView.findViewById<View>(com.google.android.material.R.id.snackbar_text) as TextView
-                    snackTextView.maxLines = 9999999
-                    s.setAction(R.string.new_template){
-                        UiUtil.showCommandTemplateCreationOrUpdatingSheet(
-                            item = null, context = requireActivity(), lifeCycle = this@DownloadBottomSheetDialog, commandTemplateViewModel = commandTemplateViewModel,
-                            newTemplate = {
-                                commandTemplateNr = 1
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.isClickable = true
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.alpha = 1f
-                                tabLayout.selectTab(tabLayout.getTabAt(2))
-                            },
-                            dismissed = {
-
-                            }
-                        )
-                    }
-                    s.show()
-                }else if (tab.position == 1 && isAudioOnly){
-                    tabLayout.selectTab(tabLayout.getTabAt(0))
-                    Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
-                }
-                else{
-                    viewPager2.setCurrentItem(tab.position, false)
-                }
-            }
-
-            override fun onTabUnselected(tab: TabLayout.Tab?) {
-            }
-
-            override fun onTabReselected(tab: TabLayout.Tab?) {
-            }
-        })
-
-        viewPager2.registerOnPageChangeCallback(object: ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                tabLayout.selectTab(tabLayout.getTabAt(position))
-                runCatching {
-                    sharedPreferences.edit(commit = true) {
-                        putString("last_used_download_type",
-                            listOf(DownloadType.audio, DownloadType.video, DownloadType.command)[position].toString())
-                    }
-                    fragmentAdapter.updateWhenSwitching(viewPager2.currentItem)
-                }
-            }
-        })
-
-        viewPager2.setPageTransformer(BackgroundToForegroundPageTransformer())
 
         val shownFields = sharedPreferences.getStringSet("modify_download_card", requireContext().resources.getStringArray(R.array.modify_download_card_values).toSet())!!.toList()
 
@@ -321,6 +227,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
 
         scheduleBtn.setOnClickListener{
+            if (blockedByPage()) return@setOnClickListener
             UiUtil.showDatePicker(fragmentManager, sharedPreferences) {
                 lifecycleScope.launch {
                     resultViewModel.cancelUpdateItemData()
@@ -332,7 +239,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 val item: DownloadItem = getDownloadItem()
                 item.status = DownloadRepository.Status.Scheduled.toString()
                 item.downloadStartTime = it.timeInMillis
-                if (item.videoPreferences.alsoDownloadAsAudio){
+                if (item.type == DownloadType.video && item.videoPreferences.alsoDownloadAsAudio){
                     val itemsToQueue = mutableListOf<DownloadItem>()
                     itemsToQueue.add(item)
 
@@ -374,13 +281,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
         downloadBtn.setOnClickListener {
+            if (blockedByPage()) return@setOnClickListener
             lifecycleScope.launch {
                 resultViewModel.cancelUpdateItemData()
                 formatViewModel.cancelUpdateFormats()
                 scheduleBtn.isEnabled = false
                 downloadBtn.isEnabled = false
                 val item: DownloadItem = getDownloadItem()
-                if (item.videoPreferences.alsoDownloadAsAudio){
+                if (item.type == DownloadType.video && item.videoPreferences.alsoDownloadAsAudio){
                     val itemsToQueue = mutableListOf<DownloadItem>()
                     itemsToQueue.add(item)
 
@@ -473,7 +381,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             if(result.title.isEmpty() && currentDownloadItem == null && !sharedPreferences.getBoolean("quick_download", false) && type != DownloadType.command){
                 initUpdateData()
             }else {
-                val usingGenericFormatsOrEmpty = result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") }
+                val usingGenericFormatsOrEmpty = hasFormats(result) && (result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") })
                 if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false) && !sharedPreferences.getBoolean("quick_download", false)){
                     initUpdateFormats(result)
                 }
@@ -538,7 +446,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     lifecycleScope.launch(Dispatchers.Main) {
                         if (result.size == 1 && result[0] != null) {
                             val res = result[0]!!
+                            this@DownloadBottomSheetDialog.result = res
+                            val engineChanged = res.engine != fragmentAdapter.engine
                             fragmentAdapter.setResultItem(res)
+                            if (engineChanged) selectStartTab()
 
                             title.visibility = View.VISIBLE
                             subtitle.visibility = View.VISIBLE
@@ -547,7 +458,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                             shimmerLoading.stopShimmer()
                             shimmerLoadingSubtitle.stopShimmer()
 
-                            val usingGenericFormatsOrEmpty = res.formats.isEmpty() || res.formats.any { it.format_note.contains("ytdlnisgeneric") }
+                            val usingGenericFormatsOrEmpty = hasFormats(res) && (res.formats.isEmpty() || res.formats.any { it.format_note.contains("ytdlnisgeneric") })
                             downloadCardViewModel.setResultItem(res)
                             if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false)){
                                 initUpdateFormats(res)
@@ -595,13 +506,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         is FormatViewModel.FormatUpdateEvent.Updated -> {
                             if (event.url != result.url) return@runCatching
                             val formats = event.formats
-                            isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
-                            if (isAudioOnly){
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.isClickable = true
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.alpha = 0.3f
+                            fragmentAdapter.audioOnly = isAudioOnly(formats)
+                            fragmentAdapter.refreshDimming()
+                            if (fragmentAdapter.audioOnly){
                                 Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
-                                tabLayout.getTabAt(0)!!.select()
-                                viewPager2.setCurrentItem(0, false)
+                                fragmentAdapter.select(DownloadType.audio)
                             }
                             if (formats.isNotEmpty()){
                                 result.formats = formats
@@ -629,8 +538,29 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
-    private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem {
-        return fragmentAdapter.getDownloadItem(selectedTabPosition)
+    private fun getDownloadItem(position: Int = viewPager2.currentItem) : DownloadItem {
+        return fragmentAdapter.getDownloadItem(position)
+    }
+
+    /** The Command tab needs a template of the card's engine, so count them before picking the tab to start on. */
+    private suspend fun selectStartTab() {
+        fragmentAdapter.commandTemplates = withContext(Dispatchers.IO) {
+            commandTemplateViewModel.getTotalNumber(fragmentAdapter.engine)
+        } + if (isCommandOnly) 1 else 0
+        fragmentAdapter.refreshDimming()
+        fragmentAdapter.select(type)
+    }
+
+    /** Only engines with a video tab have formats to refresh. */
+    private fun hasFormats(res: ResultItem) = DownloadType.video in res.engine.downloadTypes
+
+    private fun isAudioOnly(formats: List<Format>) = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
+
+    /** Shows why the current page can't be queued yet; true when it can't. */
+    private fun blockedByPage(): Boolean {
+        val reason = fragmentAdapter.cannotDownloadReason(viewPager2.currentItem) ?: return false
+        Snackbar.make(view, reason, Snackbar.LENGTH_SHORT).show()
+        return true
     }
 
     private fun getAlsoAudioDownloadItem(finished: (it: DownloadItem) -> Unit) {

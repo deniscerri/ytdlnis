@@ -102,6 +102,24 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- which downloader the template's arguments are written for -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/template_engine"
+                    style="@style/Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/downloader"
+                    android:labelFor="@id/template_engine_textview"
+                    android:paddingBottom="10dp">
+
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/template_engine_textview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/preferredCommandTemplateSwitch"
                     android:layout_width="match_parent"

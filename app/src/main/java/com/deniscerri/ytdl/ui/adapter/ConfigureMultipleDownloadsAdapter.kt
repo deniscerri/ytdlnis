@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
+import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.util.Extensions.loadThumbnail
 import com.deniscerri.ytdl.util.Extensions.popup
 import com.deniscerri.ytdl.util.FileUtil
@@ -137,6 +138,7 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
 
         val duration = card.findViewById<TextView>(R.id.duration)
         duration.text = item.duration
+        duration.isVisible = item.duration.isNotBlank()
 
         // TITLE  ----------------------------------
         val itemTitle = card.findViewById<TextView>(R.id.title)
@@ -181,6 +183,16 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
         container.isVisible = item.container.isNotBlank()
         container.text = item.container.uppercase()
 
+        val gallery = item.engineOptions as? GalleryDlOptions
+        if (item.type == DownloadType.gallery && gallery != null) {
+            // a gallery has no format: show what is known about the files and how they are bundled
+            val files = gallery.expectedFiles
+            formatNote.isVisible = files > 0
+            formatNote.text = activity.getString(R.string.gallery_files, files)
+            container.isVisible = gallery.bundle.isNotBlank()
+            container.text = gallery.bundle.uppercase()
+        }
+
         val fileSize = card.findViewById<TextView>(R.id.file_size)
         val fileSizeReadable = if(item.type != DownloadType.video){
             FileUtil.convertFileSize(item.format.filesize)
@@ -215,20 +227,8 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
             onItemClickListener.onButtonClick(item.id)
         }
 
-        when(item.type) {
-            DownloadType.audio -> {
-                btn.setIconResource(R.drawable.ic_music)
-                btn.contentDescription = activity.getString(R.string.audio)
-            }
-            DownloadType.video -> {
-                btn.setIconResource(R.drawable.ic_video)
-                btn.contentDescription = activity.getString(R.string.video)
-            }
-            else -> {
-                btn.setIconResource(R.drawable.ic_terminal)
-                btn.contentDescription = activity.getString(R.string.command)
-            }
-        }
+        btn.setIconResource(item.type.icon)
+        btn.contentDescription = activity.getString(item.type.label)
 
         val checkbox = card.findViewById<CheckBox>(R.id.checkBox)
         checkbox.isVisible = _isCheckingItems
@@ -287,6 +287,7 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
                     oldItem.container == newItem.container &&
                     oldItem.videoPreferences == newItem.videoPreferences &&
                     oldItem.format == newItem.format &&
+                    oldItem.engineOptions == newItem.engineOptions &&
                     oldItem.incognito == newItem.incognito
             }
         }

@@ -775,12 +775,14 @@
         <item>@string/background_update_app</item>
         <item>@string/background_update_packages</item>
         <item>@string/auto_update_ytdlp</item>
+        <item>@string/auto_update_gallerydl</item>
     </string-array>
 
     <string-array name="background_update_check_types_values">
         <item>app</item>
         <item>packages</item>
         <item>ytdlp</item>
+        <item>gallerydl</item>
     </string-array>
 
     <string-array name="hide_thumbnail">
@@ -1574,4 +1576,34 @@
         <item>open</item>
     </string-array>
 
+    <string-array name="gallery_layout_entries">
+        <item>@string/gallery_layout_default</item>
+        <item>@string/gallery_layout_flat</item>
+        <item>@string/gallery_layout_post</item>
+    </string-array>
+    <string-array name="gallery_layout_values" translatable="false">
+        <item>default</item>
+        <item>flat</item>
+        <item>post</item>
+    </string-array>
+    <string-array name="gallery_bundle_entries">
+        <item>@string/gallery_bundle_none</item>
+        <item>@string/gallery_bundle_zip</item>
+        <item>@string/gallery_bundle_cbz</item>
+    </string-array>
+    <string-array name="gallery_bundle_values" translatable="false">
+        <item></item>
+        <item>zip</item>
+        <item>cbz</item>
+    </string-array>
+    <string-array name="gallery_file_type_entries">
+        <item>@string/gallery_images</item>
+        <item>@string/gallery_videos</item>
+        <item>@string/gallery_animated</item>
+    </string-array>
+    <string-array name="gallery_file_type_values" translatable="false">
+        <item>image</item>
+        <item>video</item>
+        <item>animated</item>
+    </string-array>
 </resources>

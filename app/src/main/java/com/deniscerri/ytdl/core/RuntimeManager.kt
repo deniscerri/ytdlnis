@@ -77,6 +77,8 @@ object RuntimeManager {
     const val BASENAME = "ytdlnis"
     const val ytdlpDirName = "yt-dlp"
     const val ytdlpBin = "yt-dlp"
+    const val galleryDlDirName = "gallery-dl"
+    const val galleryDlWheelName = "gallery_dl.whl"
 
     private var ENV_LD_LIBRARY_PATH: String? = null
     private var PATH: String? = null
@@ -484,6 +486,33 @@ object RuntimeManager {
     ) : ExecuteResponse {
         val fullCommand = buildYTDLCommand(request, usingCacheDir)
         return executeImpl(fullCommand, processId, redirectErrorStream, callback = callback)
+    }
+
+    fun galleryDlWheel(appContext: Context): File =
+        File(File(File(appContext.noBackupFilesDir, BASENAME), galleryDlDirName), galleryDlWheelName)
+
+    // no wheel downloaded yet: python resolves gallery_dl from its own site-packages if the python package bundles it
+    fun galleryDlEnv(): Map<String, String> =
+        galleryDlWheel(App.instance).takeIf { it.exists() }?.let { mapOf("PYTHONPATH" to it.absolutePath) } ?: emptyMap()
+
+    fun executeGalleryDl(
+        request: YTDLRequest,
+        processId: String? = null,
+        redirectErrorStream: Boolean = false,
+        callback: ((Float, Long, String) -> Unit)? = null
+    ) : ExecuteResponse {
+        assertInit()
+        val fullCommand = listOf(pythonLocation.executable.absolutePath, "-m", "gallery_dl") + request.buildCommand()
+        return executeImpl(fullCommand, processId, redirectErrorStream, extraEnv = galleryDlEnv(), callback = callback)
+    }
+
+    /** Runs a short python script with gallery-dl importable, e.g. the url support check. */
+    fun executePythonScript(script: String, args: List<String>, processId: String? = null) : ExecuteResponse {
+        assertInit()
+        val fullCommand = listOf(pythonLocation.executable.absolutePath, "-c", script) + args
+        // the yt-dlp zipapp is importable as a package straight from its file
+        val pythonPath = listOfNotNull(galleryDlEnv()["PYTHONPATH"], ytdlpPath?.takeIf { it.exists() }?.absolutePath)
+        return executeImpl(fullCommand, processId, false, extraEnv = mapOf("PYTHONPATH" to pythonPath.joinToString(":")))
     }
 
     fun executePython(

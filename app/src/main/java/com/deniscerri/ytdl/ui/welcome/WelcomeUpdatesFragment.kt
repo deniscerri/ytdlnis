@@ -41,6 +41,9 @@ class WelcomeUpdatesFragment : Fragment(R.layout.fragment_welcome_updates) {
         bindSwitch(view.findViewById(R.id.update_ytdl), R.drawable.ic_update, R.string.auto_update_ytdlp, R.string.auto_update_ytdlp_summary, viewModel.autoUpdateYtdlp) {
             viewModel.autoUpdateYtdlp = it
         }
+        bindSwitch(view.findViewById(R.id.update_gallerydl), R.drawable.ic_update, R.string.auto_update_gallerydl, R.string.auto_update_gallerydl_summary, viewModel.autoUpdateGalleryDl) {
+            viewModel.autoUpdateGalleryDl = it
+        }
 
         val typesRow = view.findViewById<View>(R.id.background_update_types)
         bindSwitch(view.findViewById(R.id.background_update_check), R.drawable.ic_notifications, R.string.background_update_check, R.string.background_update_check_summary, viewModel.backgroundUpdateCheck) {

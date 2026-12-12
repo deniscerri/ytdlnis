@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 
 @Entity(tableName = "history")
 data class HistoryItem(
@@ -24,5 +25,7 @@ data class HistoryItem(
     @ColumnInfo(defaultValue = "0")
     val downloadId: Long,
     @ColumnInfo(defaultValue = "")
-    val command: String = ""
+    val command: String = "",
+    @ColumnInfo(defaultValue = "ytdlp")
+    val engine: Engine = Engine.ytdlp
 )

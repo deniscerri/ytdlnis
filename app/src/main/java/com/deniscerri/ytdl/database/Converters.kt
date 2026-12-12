@@ -3,10 +3,12 @@ package com.deniscerri.ytdl.database
 import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.AudioPreferences
 import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
+import com.deniscerri.ytdl.database.models.EngineOptions
 import com.deniscerri.ytdl.database.models.VideoPreferences
 import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesMonthlyConfig
 import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesWeeklyConfig
@@ -36,6 +38,17 @@ class Converters {
     fun stringToFormat(string: String): Format = gson.fromJson(string, Format::class.java)
 
 
+    // nullable: Gson skips Kotlin defaults, so rows from backups made before these columns existed arrive with null here
+    @TypeConverter
+    fun engineToString(engine: Engine?): String = (engine ?: Engine.ytdlp).name
+    @TypeConverter
+    fun stringToEngine(s: String): Engine = Engine.entries.firstOrNull { it.name == s } ?: Engine.ytdlp
+
+    @TypeConverter
+    fun engineOptionsToString(o: EngineOptions?): String? = o?.let { gson.toJson(it, EngineOptions::class.java) }
+    @TypeConverter
+    fun stringToEngineOptions(s: String?): EngineOptions? = s?.takeIf { it.isNotBlank() }?.let { gson.fromJson(it, EngineOptions::class.java) }
+
     @TypeConverter
     fun typeToString(type: DownloadType) : String = type.toString()
     @TypeConverter
@@ -43,6 +56,7 @@ class Converters {
         return when(string){
             "audio" -> DownloadType.audio
             "video" -> DownloadType.video
+            "gallery" -> DownloadType.gallery
             else -> DownloadType.command
         }
     }
@@ -58,7 +72,8 @@ class Converters {
     fun stringToVideoPreferences(string: String): VideoPreferences = gson.fromJson(string, VideoPreferences::class.java)
 
     @TypeConverter
-    fun stringToListOfChapters(value: String?) = gson.fromJson(value, Array<ChapterItem>::class.java).toMutableList()
+    // gallery results have no chapters: a null list is stored as "null", which reads back as null
+    fun stringToListOfChapters(value: String?): MutableList<ChapterItem>? = gson.fromJson(value, Array<ChapterItem>::class.java)?.toMutableList()
 
     @TypeConverter
     fun listOfChaptersToString(list: List<ChapterItem?>?): String {

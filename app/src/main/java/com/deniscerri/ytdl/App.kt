@@ -22,12 +22,17 @@ import com.deniscerri.ytdl.util.Extensions.hasReachedEnd
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.ObserveAlarmScheduler
 import com.deniscerri.ytdl.util.ThemeUtil
+import com.squareup.picasso.OkHttp3Downloader
+import com.squareup.picasso.Picasso
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import okhttp3.Cache
+import okhttp3.OkHttpClient
+import java.io.File
 
 
 class App : Application() {
@@ -35,6 +40,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        initPicasso()
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
         setDefaultValues()
@@ -99,6 +105,18 @@ class App : Application() {
     private fun createNotificationChannels() {
         val notificationUtil = NotificationUtil(this)
         notificationUtil.createNotificationChannel()
+    }
+
+    private fun initPicasso() {
+        val client = OkHttpClient.Builder()
+            .cache(Cache(File(cacheDir, "picasso-cache"), 50L * 1024 * 1024))
+            // pixiv's image host answers 403 without a pixiv Referer, which blanks gallery previews
+            .addInterceptor { chain ->
+                val req = chain.request()
+                chain.proceed(if (req.url.host.endsWith("pximg.net")) req.newBuilder().header("Referer", "https://www.pixiv.net/").build() else req)
+            }
+            .build()
+        runCatching { Picasso.setSingletonInstance(Picasso.Builder(this).downloader(OkHttp3Downloader(client)).build()) }
     }
 
     private fun getProcessNameImpl() : String {

@@ -973,6 +973,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     override fun onCardDetailsClick(item: ResultItem) {
+        if (!item.engine.hasResultDetails) {
+            showSingleDownloadSheet(item, item.engine.defaultType)
+            return
+        }
         if (parentFragmentManager.findFragmentByTag("resultDetails") == null){
             val bundle = Bundle()
             bundle.putParcelable("result", item)
@@ -1227,7 +1231,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         for (t in playlistTitles) {
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, playlistNameFilterChipGroup, false) as Chip
-            tmp.text = t
+            tmp.text = when (t) {
+                resultViewModel.repository.YTDLNIS_VIDEO -> getString(R.string.video)
+                resultViewModel.repository.YTDLNIS_GALLERY -> getString(R.string.gallery)
+                else -> t
+            }
             tmp.tag = t
             tmp.setOnClickListener {
                 resultViewModel.setPlaylistFilter(t)
