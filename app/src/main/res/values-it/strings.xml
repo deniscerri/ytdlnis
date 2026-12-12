@@ -777,4 +777,6 @@
     <string name="use_downloaded_package">Utilizza versione download</string>
     <string name="use_downloaded_package_summary">Per impostazione predefinita è utilizzata le versioni in bundle e scaricate più recenti</string>
     <string name="lyrics_need_item_data">Aggiorna i dati dell\'elemento per trovare i testi automaticamente o cercarli</string>
+    <string name="lyrics_providers">Fornitori testi</string>
+    <string name="lyrics_providers_summary">Trascina per impostare l\'ordine con cui vengono interrogati, rimuovi la spunta a quelli da saltare</string>
 </resources>
