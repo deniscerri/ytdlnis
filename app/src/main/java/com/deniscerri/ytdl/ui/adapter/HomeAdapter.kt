@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.paging.PagingDataAdapter
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.AsyncDifferConfig
@@ -96,8 +97,13 @@ class HomeAdapter(onItemClickListener: OnItemClickListener, activity: Activity) 
         val videoBtn = card.findViewById<MaterialButton>(R.id.download_video)
         videoBtn.tag = "$videoURL##video"
         videoBtn.setTag(R.id.cancelDownload, "false")
-        videoBtn.setOnClickListener { onItemClickListener.onButtonClick(video, DownloadType.video) }
-        videoBtn.setOnLongClickListener{ onItemClickListener.onLongButtonClick(video, DownloadType.video); true}
+        // the main button downloads the engine's main type; a gallery has no audio to offer next to it
+        val mainType = video.engine.defaultType
+        musicBtn.isVisible = DownloadType.audio in video.engine.downloadTypes
+        videoBtn.setIconResource(mainType.icon)
+        videoBtn.contentDescription = activity.getString(mainType.label)
+        videoBtn.setOnClickListener { onItemClickListener.onButtonClick(video, mainType) }
+        videoBtn.setOnLongClickListener{ onItemClickListener.onLongButtonClick(video, mainType); true}
 
 
         // PROGRESS BAR ----------------------------------------------------

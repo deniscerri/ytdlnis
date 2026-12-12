@@ -16,8 +16,10 @@ import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.core.models.YTDLRequest
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.enums.MetadataTag
 import com.deniscerri.ytdl.database.models.ChapterItem
+import com.deniscerri.ytdl.database.models.matchingUrl
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.ResultItem
@@ -110,16 +112,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             addOption("--no-check-certificates")
         }
 
-        var extraCommands = commandTemplateDao.getAllTemplatesAsDataFetchingExtraCommands()
-
-        extraCommands = if (url != null) {
-            extraCommands.filter {
-                it.urlRegex.any { u -> Regex(u).containsMatchIn(url) } ||
-                it.urlRegex.isEmpty()
-            }
-        }else{
-            extraCommands.filter { it.urlRegex.isEmpty() }
-        }
+        val extraCommands = commandTemplateDao.getAllTemplatesAsDataFetchingExtraCommands(Engine.ytdlp).matchingUrl(url)
 
         if (extraCommands.isNotEmpty()){
             //addCommands(extraCommands.split(" ", "\t", "\n"))

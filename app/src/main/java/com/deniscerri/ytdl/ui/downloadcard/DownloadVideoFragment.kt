@@ -72,7 +72,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     private lateinit var genericVideoFormats: MutableList<Format>
     private lateinit var genericAudioFormats: MutableList<Format>
 
-    lateinit var downloadItem: DownloadItem
+    override lateinit var downloadItem: DownloadItem
 
     private var disabledCutClicked: Boolean = false
     private var disabledCropClicked: Boolean = false

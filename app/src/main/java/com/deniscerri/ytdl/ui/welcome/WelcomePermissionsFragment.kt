@@ -68,6 +68,7 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         Triple("music_path", R.drawable.ic_music_downloaded, R.string.music_directory),
         Triple("video_path", R.drawable.ic_video_downloaded, R.string.video_directory),
         Triple("command_path", R.drawable.ic_terminal, R.string.command_directory),
+        Triple("gallery_path", R.drawable.ic_image, R.string.gallery_directory),
         Triple("cache_path", R.drawable.baseline_folder_24, R.string.cache_directory),
         Triple("download_archive_path", R.drawable.baseline_archive_24, R.string.download_archive_folder),
         Triple("backup_path", R.drawable.baseline_folder_24, R.string.backup_path)

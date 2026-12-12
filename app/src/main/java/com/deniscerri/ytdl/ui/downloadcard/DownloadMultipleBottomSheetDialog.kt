@@ -47,6 +47,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
@@ -414,50 +415,22 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                         bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
                         bottomSheet.setContentView(R.layout.download_type_sheet)
 
-                        // BUTTON ----------------------------------
-                        val audio = bottomSheet.findViewById<TextView>(R.id.audio)
-                        val video = bottomSheet.findViewById<TextView>(R.id.video)
-                        val command = bottomSheet.findViewById<TextView>(R.id.command)
-
-
-                        withContext(Dispatchers.IO){
-                            val nr = commandTemplateViewModel.getTotalNumber()
-                            if(nr == 0){
-                                command!!.visibility = View.GONE
-                            }else{
-                                command!!.visibility = View.VISIBLE
-                            }
+                        val engines = withContext(Dispatchers.IO){
+                            downloadViewModel.getProcessingEngines(listAdapter.getCheckedItemsOrNull())
                         }
-
-                        audio!!.setOnClickListener {
+                        val anyType = bindTypeSheet(bottomSheet, engines) { type ->
                             CoroutineScope(Dispatchers.IO).launch {
-                                downloadViewModel.updateProcessingType(listAdapter.getCheckedItemsOrNull(), DownloadType.audio)
+                                downloadViewModel.updateProcessingType(listAdapter.getCheckedItemsOrNull(), type)
                                 listAdapter.refresh()
                                 withContext(Dispatchers.Main){
                                     bottomSheet.cancel()
                                 }
                             }
                         }
-
-                        video!!.setOnClickListener {
-                            CoroutineScope(Dispatchers.IO).launch{
-                                downloadViewModel.updateProcessingType(listAdapter.getCheckedItemsOrNull(), DownloadType.video)
-                                listAdapter.refresh()
-                                withContext(Dispatchers.Main){
-                                    bottomSheet.cancel()
-                                }
-                            }
-                        }
-
-                        command!!.setOnClickListener {
-                            CoroutineScope(Dispatchers.IO).launch{
-                                downloadViewModel.updateProcessingType(listAdapter.getCheckedItemsOrNull(), DownloadType.command)
-                                listAdapter.refresh()
-                                withContext(Dispatchers.Main){
-                                    bottomSheet.cancel()
-                                }
-
-                            }
+                        // items of different downloaders may have no type in common
+                        if (!anyType) {
+                            Toast.makeText(requireContext(), getString(R.string.format_filtering_hint), Toast.LENGTH_SHORT).show()
+                            return@launch
                         }
 
                         bottomSheet.show()
@@ -480,8 +453,27 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                             Toast.makeText(requireContext(), getString(R.string.format_filtering_hint), Toast.LENGTH_SHORT).show()
                         }else{
 
-                            if (res.second == DownloadType.command){
-                                UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel) {
+                            if (res.second == DownloadType.gallery) {
+                                val items = withContext(Dispatchers.IO){
+                                    downloadViewModel.getProcessingDownloads(listAdapter.getCheckedItemsOrNull())
+                                }
+                                UiUtil.showGalleryFileTypesDialog(requireActivity(), items.first().galleryOptions.fileTypes) { types ->
+                                    items.forEach { it.galleryOptions.fileTypes = types }
+                                    lifecycleScope.launch {
+                                        withContext(Dispatchers.IO) { items.forEach { downloadViewModel.updateDownload(it) } }
+                                        listAdapter.refresh()
+                                    }
+                                }
+                            } else if (res.second == DownloadType.command){
+                                // templates are written for one downloader, so mixed command items have no common list
+                                val engine = withContext(Dispatchers.IO){
+                                    downloadViewModel.getProcessingEngine(listAdapter.getCheckedItemsOrNull())
+                                }
+                                if (engine == null) {
+                                    Toast.makeText(requireContext(), getString(R.string.format_filtering_hint), Toast.LENGTH_SHORT).show()
+                                    return@launch
+                                }
+                                UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel, engine = engine) {
                                     val format  = Format(
                                         it.first().title,
                                         "",
@@ -561,6 +553,52 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                             val padding = (40*scale*0.5f).toInt()
 
                             when(res.second){
+                                DownloadType.gallery -> {
+                                    val bottomSheet = BottomSheetDialog(requireContext())
+                                    bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
+                                    bottomSheet.setContentView(R.layout.adjust_gallery)
+                                    val sheetView = bottomSheet.findViewById<View>(android.R.id.content)!!
+                                    sheetView.findViewById<View>(R.id.adjust).setPadding(padding)
+
+                                    val items = withContext(Dispatchers.IO){
+                                        downloadViewModel.getProcessingDownloads(listAdapter.getCheckedItemsOrNull())
+                                    }
+                                    val save: (Any) -> Unit = {
+                                        lifecycleScope.launch {
+                                            withContext(Dispatchers.IO) { items.forEach { downloadViewModel.updateDownload(it) } }
+                                            listAdapter.refresh()
+                                        }
+                                    }
+
+                                    UiUtil.configureGallery(
+                                        sheetView,
+                                        requireActivity(),
+                                        items,
+                                        fileTypesSet = save,
+                                        bundleSet = save,
+                                        layoutSet = save,
+                                        writeMetadataClicked = save,
+                                        extraCommandsClicked = { returnValue ->
+                                            val callback = object : ExtraCommandsListener {
+                                                override fun onChangeExtraCommand(c: String) {
+                                                    items.forEach { it.extraCommands = c }
+                                                    save(c)
+                                                    returnValue(c)
+                                                    bottomSheet.dismiss()
+                                                }
+                                            }
+                                            AddExtraCommandsDialog(items.first(), callback).show(parentFragmentManager, "extraCommands")
+                                        }
+                                    )
+                                    bottomSheet.show()
+                                    val displayMetrics = DisplayMetrics()
+                                    requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
+                                    bottomSheet.behavior.peekHeight = displayMetrics.heightPixels
+                                    bottomSheet.window!!.setLayout(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT
+                                    )
+                                }
                                 DownloadType.audio -> {
                                     val bottomSheet = BottomSheetDialog(requireContext())
                                     bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -1176,49 +1214,13 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
             var item = withContext(Dispatchers.IO){
                 downloadViewModel.getItemByID(id)
             }
-
             val bottomSheet = BottomSheetDialog(requireContext())
             bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
             bottomSheet.setContentView(R.layout.download_type_sheet)
-
-            // BUTTON ----------------------------------
-            val audio = bottomSheet.findViewById<TextView>(R.id.audio)
-            val video = bottomSheet.findViewById<TextView>(R.id.video)
-            val command = bottomSheet.findViewById<TextView>(R.id.command)
-
-            withContext(Dispatchers.IO){
-                val nr = commandTemplateViewModel.getTotalNumber()
-                if(nr == 0){
-                    command!!.visibility = View.GONE
-                }else{
-                    command!!.visibility = View.VISIBLE
-                }
-            }
-
-            audio!!.setOnClickListener {
+            bindTypeSheet(bottomSheet, listOf(item.engine)) { type ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO){
-                        item = downloadViewModel.switchDownloadType(listOf(item), DownloadType.audio).first()
-                        downloadViewModel.updateDownload(item)
-                    }
-                    bottomSheet.cancel()
-                }
-            }
-
-            video!!.setOnClickListener {
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO){
-                        item = downloadViewModel.switchDownloadType(listOf(item), DownloadType.video).first()
-                        downloadViewModel.updateDownload(item)
-                    }
-                    bottomSheet.cancel()
-                }
-            }
-
-            command!!.setOnClickListener {
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO){
-                        item = downloadViewModel.switchDownloadType(listOf(item), DownloadType.command).first()
+                        item = downloadViewModel.switchDownloadType(listOf(item), type).first()
                         downloadViewModel.updateDownload(item)
                     }
                     bottomSheet.cancel()
@@ -1243,10 +1245,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                 downloadViewModel.getItemByID(id)
             }
 
-            if (parentFragmentManager.findFragmentByTag("configureDownloadSingleSheet") == null){
-                val bottomSheet = ConfigureDownloadBottomSheetDialog(downloadItem, this@DownloadMultipleBottomSheetDialog)
-                bottomSheet.show(parentFragmentManager, "configureDownloadSingleSheet")
-            }
+            ConfigureDownloadBottomSheetDialog.showFor(downloadItem, this@DownloadMultipleBottomSheetDialog, parentFragmentManager)
         }
     }
 
@@ -1453,11 +1452,31 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                     }else {
                         setContainerText("")
                     }
-                    containerBtn.isVisible = haveSameContainer.first && haveSameType.first && haveSameType.second != DownloadType.command
+                    containerBtn.isVisible = haveSameContainer.first && haveSameType.first &&
+                        haveSameType.second != DownloadType.command && haveSameType.second != DownloadType.gallery
                 }
             }
         }
     }
 
+    /**
+     * Shows the rows of download_type_sheet that every one of [engines] can download,
+     * the command row only when each of them has a template to start from.
+     */
+    /** Shows the types every one of [engines] can download; false when they share none. */
+    private suspend fun bindTypeSheet(bottomSheet: BottomSheetDialog, engines: List<Engine>, picked: (DownloadType) -> Unit): Boolean {
+        val rows = mapOf(
+            DownloadType.audio to R.id.audio,
+            DownloadType.video to R.id.video,
+            DownloadType.command to R.id.command,
+            DownloadType.gallery to R.id.gallery
+        )
+        val hasTemplates = withContext(Dispatchers.IO) { engines.all { commandTemplateViewModel.getTotalNumber(it) > 0 } }
+        return rows.map { (type, id) ->
+            bottomSheet.findViewById<TextView>(id)!!.apply {
+                isVisible = engines.all { type in it.downloadTypes } && (type != DownloadType.command || hasTemplates)
+                setOnClickListener { picked(type) }
+            }.isVisible
+        }.any { it }
+    }
 }
-

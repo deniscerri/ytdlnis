@@ -37,6 +37,7 @@ import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.WorkerEventBus
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import kotlin.collections.addAll
 import kotlin.random.Random
+import com.deniscerri.ytdl.work.engine.DownloadEngine
 
 class DownloadWorker(
     private val context: Context,
@@ -98,6 +100,7 @@ class DownloadWorker(
         val logRepo = LogRepository(dbManager.logDao)
         val resultRepo = ResultRepository(dbManager.resultDao, commandTemplateDao, context)
         val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
+        val galleryDlUtil = GalleryDlUtil(context)
         val handler = Handler(Looper.getMainLooper())
         val alarmScheduler = AlarmScheduler(context)
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -212,7 +215,8 @@ class DownloadWorker(
                             }
                         }
 
-                        val request = ytdlpUtil.buildYTDLRequest(downloadItem)
+                        val engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
+                        val request = engine.buildRequest(downloadItem)
 
                         // DISABLED BECAUSE YT_DLP CONSIDERS DOWNLOAD FAILURE IF -U PART FAILS, ytdlnis #1043
     //                    val updateYTDLP = sharedPreferences.getBoolean("update_ytdlp_while_downloading", false)
@@ -247,14 +251,15 @@ class DownloadWorker(
                         val targetDir = File(FileUtil.formatPath(downloadItem.downloadPath))
                         val cacheDownloads = sharedPreferences.getBoolean("cache_downloads", true)
                         val writtenPath = downloadItem.type == DownloadType.command && downloadItem.format.format_note.contains("-P ")
-                        val writeDirectly = writtenPath || (!cacheDownloads && targetDir.canWrite())
+                        val writeDirectly = engine.canWriteDirectly && (writtenPath || (!cacheDownloads && targetDir.canWrite()))
 
 
-                        val commandString = ytdlpUtil.parseYTDLRequestString(request)
+                        val commandString = engine.describe(request)
                         val initialLogDetails = "Downloading:\n" +
                                 "Title: ${downloadItem.title}\n" +
                                 "URL: ${downloadItem.url}\n" +
                                 "Type: ${downloadItem.type}\n" +
+                                "Engine: ${downloadItem.engine.name}\n" +
                                 "Command:\n$commandString \n\n"
                         val logString = StringBuilder(initialLogDetails)
                         val logItem = LogItem(
@@ -275,15 +280,10 @@ class DownloadWorker(
 
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
-                            RuntimeManager.getInstance().execute(
-                                request = request,
-                                processId = downloadItem.id.toString(),
-                                redirectErrorStream = true,
-                                usingCacheDir = true
-                            ) { progress, _, line ->
+                            engine.execute(downloadItem, request) { progress, line ->
                                 WorkerEventBus.post(
                                     WorkerProgress(
-                                        progress.toInt(),
+                                        progress,
                                         line,
                                         downloadItem.id,
                                         downloadItem.logID
@@ -292,7 +292,7 @@ class DownloadWorker(
                                 val title: String = downloadItem.title.ifEmpty { downloadItem.url }
                                 notificationUtil.updateDownloadNotification(
                                     downloadItem.id.toInt(),
-                                    line, progress.toInt(), 0, title,
+                                    line, progress, 0, title,
                                     NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
                                 )
                                 CoroutineScope(Dispatchers.IO).launch {
@@ -407,7 +407,7 @@ class DownloadWorker(
                                     add("txt")
                                 }
                                 finalPaths = finalPaths.filter { path ->
-                                    !nonMediaExtensions.any {
+                                    engine.keepsImageFiles || !nonMediaExtensions.any {
                                         path.endsWith(it)
                                     }
                                 }.distinct().toMutableList()
@@ -418,7 +418,7 @@ class DownloadWorker(
                                 val moveFailed = finalPaths.isEmpty() && tempFileDir.walk().any { f ->
                                     f.isFile && f.length() > 0 &&
                                         !f.name.matches("(^config.*.\\.txt\$)|(rList)|(.*.part-Frag.*)|(.*.live_chat)|(.*.ytdl)".toRegex()) &&
-                                        nonMediaExtensions.none { ext -> f.name.endsWith(ext) }
+                                        (engine.keepsImageFiles || nonMediaExtensions.none { ext -> f.name.endsWith(ext) })
                                 }
                                 if (moveFailed) {
                                     val message = "Could not move the downloaded file to ${FileUtil.formatPath(downloadLocation)}. It was kept in the app cache.\n${moveError?.message ?: ""}".trim()
@@ -489,7 +489,8 @@ class DownloadWorker(
                                                 downloadItem.format,
                                                 downloadItem.format.filesize,
                                                 downloadItem.id,
-                                                commandString
+                                                commandString,
+                                                downloadItem.engine
                                             )
                                             historyDao.insert(historyItem)
                                         }

@@ -106,6 +106,13 @@
                             android:layout_height="wrap_content"
                             android:text="@string/command"/>
 
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/gallery_chip"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gallery"/>
+
                     </com.google.android.material.chip.ChipGroup>
 
                 </LinearLayout>

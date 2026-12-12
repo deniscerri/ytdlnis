@@ -64,7 +64,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
     private lateinit var freeSpace : TextView
     private lateinit var genericAudioFormats: MutableList<Format>
 
-    lateinit var downloadItem : DownloadItem
+    override lateinit var downloadItem : DownloadItem
     lateinit var title : TextInputLayout
     lateinit var author : TextInputLayout
     lateinit var preferences: SharedPreferences

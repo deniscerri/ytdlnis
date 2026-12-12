@@ -143,8 +143,7 @@ class DownloadsAlreadyExistDialog : BottomSheetDialogFragment(), AlreadyExistsAd
                 adapter.notifyItemChanged(position)
             }
         }
-        val bottomSheet = ConfigureDownloadBottomSheetDialog(alreadyExistsItem.downloadItem, onItemUpdated)
-        bottomSheet.show(requireActivity().supportFragmentManager, "configureDownloadSingleSheet")
+        ConfigureDownloadBottomSheetDialog.showFor(alreadyExistsItem.downloadItem, onItemUpdated, requireActivity().supportFragmentManager)
     }
 
     override fun onDeleteItem(alreadyExistsItem: AlreadyExistsItem, position: Int) {

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -23,11 +24,14 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
+import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.util.DragSelectTouchListener
 import com.deniscerri.ytdl.util.Extensions.loadThumbnail
 import com.deniscerri.ytdl.util.Extensions.popup
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -117,7 +121,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
 
             // THUMBNAIL ----------------------------------
             val hideThumb = sharedPreferences.getStringSet("hide_thumbnails", emptySet())!!.contains("downloads")
-            uiHandler.post { thumbnail.loadThumbnail(hideThumb, item.thumb) }
+            uiHandler.post { thumbnail.loadThumbnail(hideThumb, item.thumbSource()) }
 
             // TITLE  ----------------------------------
             val itemTitle = card.findViewById<TextView>(R.id.downloads_title)
@@ -132,7 +136,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             author.text = item.author
 
             val length = card.findViewById<TextView>(R.id.length)
-            length.text = if(item.downloadPath.size == 1) item.duration else ""
+            length.text = item.lengthText()
 
 
             // TIME DOWNLOADED  ----------------------------------
@@ -159,15 +163,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorPrimaryContainer, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
             }
 
-            if (item.type == DownloadType.audio) {
-                if (filesPresent) btn.setImageResource(R.drawable.ic_music_downloaded) else {
-                    btn.setImageResource(R.drawable.ic_music)
-                }
-            } else if (item.type == DownloadType.video) {
-                if (filesPresent) btn.setImageResource(R.drawable.ic_video_downloaded) else btn.setImageResource(R.drawable.ic_video)
-            }else{
-                if (filesPresent) btn.setImageResource(R.drawable.ic_terminal) else btn.setImageResource(R.drawable.baseline_code_off_24)
-            }
+            btn.setImageResource(UiUtil.historyIcon(item.type, filesPresent))
             if (btn.hasOnClickListeners()) btn.setOnClickListener(null)
             btn.isClickable = filesPresent
 
@@ -199,7 +195,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
 
             // THUMBNAIL ----------------------------------
             val hideThumb = sharedPreferences.getStringSet("hide_thumbnails", emptySet())!!.contains("downloads")
-            uiHandler.post { thumbnail.loadThumbnail(hideThumb, item.thumb) }
+            uiHandler.post { thumbnail.loadThumbnail(hideThumb, item.thumbSource()) }
 
             // TITLE  ----------------------------------
             val itemTitle = card.findViewById<TextView>(R.id.title)
@@ -210,7 +206,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             itemTitle.text = title
 
             val length = card.findViewById<TextView>(R.id.duration)
-            length.text = if(item.downloadPath.size == 1) item.duration else ""
+            length.text = item.lengthText()
             length.isVisible = length.text.isNotBlank()
 
             val author = card.findViewById<TextView>(R.id.download_type)
@@ -247,15 +243,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorSurface, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
             }
 
-            if (item.type == DownloadType.audio) {
-                if (filesPresent) btn.setIconResource(R.drawable.ic_music_downloaded) else {
-                    btn.setIconResource(R.drawable.ic_music)
-                }
-            } else if (item.type == DownloadType.video) {
-                if (filesPresent) btn.setIconResource(R.drawable.ic_video_downloaded) else btn.setIconResource(R.drawable.ic_video)
-            }else{
-                if (filesPresent) btn.setIconResource(R.drawable.ic_terminal) else btn.setIconResource(R.drawable.baseline_code_off_24)
-            }
+            btn.setIconResource(UiUtil.historyIcon(item.type, filesPresent))
             if (btn.hasOnClickListeners()) btn.setOnClickListener(null)
             btn.isClickable = filesPresent
 
@@ -371,5 +359,21 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
                 return oldItem.time == newItem.time
             }
         }
+    }
+
+    private fun HistoryItem.thumbSource(): String {
+        if (engine != Engine.gallerydl) return thumb
+        // files are listed in the order they finished; gallery-dl numbers names, so the smallest is the first page
+        val image = downloadPath.filter { p ->
+            GalleryDlOptions.EXTENSIONS[GalleryDlOptions.TYPE_IMAGE]!!.any { p.lowercase().endsWith(".$it") } &&
+                (p.startsWith("content://") || File(p).exists())
+        }.minOrNull() ?: return thumb
+        return if (image.startsWith("content://")) image else Uri.fromFile(File(image)).toString()
+    }
+
+    private fun HistoryItem.lengthText(): String = when {
+        downloadPath.size == 1 -> duration
+        engine == Engine.gallerydl -> activity.getString(R.string.gallery_files, downloadPath.size)
+        else -> ""
     }
 }

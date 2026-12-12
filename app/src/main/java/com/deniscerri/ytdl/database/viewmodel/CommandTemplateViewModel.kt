@@ -10,6 +10,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import com.deniscerri.ytdl.database.DBManager
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.CommandTemplateExport
 import com.deniscerri.ytdl.database.models.TemplateShortcut
@@ -77,16 +78,16 @@ class CommandTemplateViewModel(private val application: Application) : AndroidVi
         return repository.getItem(itemId)
     }
 
-    fun getAll(): List<CommandTemplate> {
-        return repository.getAll()
+    fun getAll(engine: Engine = Engine.ytdlp): List<CommandTemplate> {
+        return repository.getAllFor(engine)
     }
 
     fun getAllShortcuts() : List<TemplateShortcut> {
         return repository.getAllShortCuts()
     }
 
-    fun getTotalNumber(): Int {
-        return repository.getTotalNumber()
+    fun getTotalNumber(engine: Engine = Engine.ytdlp): Int {
+        return repository.getTotalNumber(engine)
     }
 
     fun getTotalShortcutNumber(): Int {

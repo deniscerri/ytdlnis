@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import kotlinx.parcelize.Parcelize
 
 @Entity(tableName = "downloads")
@@ -51,5 +52,13 @@ data class DownloadItem(
     @ColumnInfo(defaultValue = "0")
     var queueOrder: Int = 0,
     @ColumnInfo(defaultValue = "0")
-    var mergeCuts: Boolean = false
-) : Parcelable
+    var mergeCuts: Boolean = false,
+    @ColumnInfo(defaultValue = "ytdlp")
+    var engine: Engine = Engine.ytdlp,
+    /** Settings only [engine] understands, null when it has none. */
+    var engineOptions: EngineOptions? = null
+) : Parcelable {
+    /** The gallery-dl settings, created on first use so edits always land in [engineOptions]. */
+    val galleryOptions: GalleryDlOptions
+        get() = engineOptions as? GalleryDlOptions ?: GalleryDlOptions().also { engineOptions = it }
+}

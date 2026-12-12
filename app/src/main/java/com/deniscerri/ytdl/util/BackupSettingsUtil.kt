@@ -64,7 +64,8 @@ object BackupSettingsUtil {
 
         val data = RestoreAppDataItem(
             settings = section("settings", R.string.settings, BackupSettingsItem::class.java),
-            searchResults = section("searchResults", R.string.search_results, ResultItem::class.java) { it.id = 0L },
+            // older backups have no engineData field, and Gson leaves it null instead of the Kotlin default
+            searchResults = section("searchResults", R.string.search_results, ResultItem::class.java) { it.id = 0L; it.engineData = it.engineData.orEmpty() },
             downloads = section("downloads", R.string.downloads, HistoryItem::class.java) { it.id = 0L },
             queued = section("queued", R.string.queue, DownloadItem::class.java) { it.id = 0L },
             scheduled = section("scheduled", R.string.scheduled, DownloadItem::class.java) { it.id = 0L },

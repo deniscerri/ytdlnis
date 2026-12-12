@@ -22,6 +22,7 @@ import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.extractors.GoogleApiUtil
 import com.deniscerri.ytdl.util.extractors.YoutubeApiUtil
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.newpipe.NewPipeUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.util.extractors.DeArrowUtil
@@ -47,10 +48,15 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
     }
 
     val YTDLNIS_SEARCH = "YTDLNIS_SEARCH"
+    // groups for a link both engines support, shown as Video / Gallery chips on home
+    val YTDLNIS_VIDEO = "YTDLNIS_VIDEO"
+    val YTDLNIS_GALLERY = "YTDLNIS_GALLERY"
+    val placeholderPlaylistTitles get() = listOf(YTDLNIS_SEARCH, YTDLNIS_VIDEO, YTDLNIS_GALLERY)
     var itemCount = MutableStateFlow(-1)
 
     private val youtubeApiUtil = YoutubeApiUtil(context)
     private val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
+    private val galleryDlUtil = GalleryDlUtil(context)
     private var newPipeUtil = NewPipeUtil(context)
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -60,7 +66,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         YOUTUBE_PLAYLIST,
         YOUTUBE_CHANNEL,
         SEARCH_QUERY,
-        YT_DLP
+        OTHER_URL
     }
 
     private fun isUsingNewPipeExtractorDataFetching() = sharedPreferences.getString("youtube_data_fetching_extractor", "YT_DLP") == "NEWPIPE"
@@ -334,6 +340,39 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         return itemsToReturn
     }
 
+    /** Routes a non-youtube link to yt-dlp, gallery-dl or both, depending on which one has an extractor for it. */
+    private suspend fun getFromURL(inputQuery: String, resetResults: Boolean, addToResults: Boolean, singleItem: Boolean) : List<ResultItem> {
+        val support = galleryDlUtil.supports(inputQuery)
+        if (!support.gallerydl) return getFromYTDLP(inputQuery, resetResults, addToResults, singleItem)
+
+        if (resetResults) deleteAll()
+        val both = support.ytdlp
+        // with both engines a failure of one is fine as long as the other one found something
+        val galleryRes = runCatching { galleryDlUtil.getResults(inputQuery) }
+        val gallery = galleryRes.getOrElse { if (!both) throw it else emptyList() }
+        gallery.filter { it.playlistTitle.isBlank() }.forEach { it.playlistTitle = if (both) YTDLNIS_GALLERY else YTDLNIS_SEARCH }
+        if (addToResults && gallery.isNotEmpty()) {
+            resultDao.insertMultiple(gallery).forEachIndexed { i, id -> gallery[i].id = id }
+        }
+
+        val video = if (!both) emptyList() else runCatching {
+            getFromYTDLP(inputQuery, false, addToResults, singleItem).onEach {
+                if (it.playlistTitle == YTDLNIS_SEARCH) {
+                    it.playlistTitle = YTDLNIS_VIDEO
+                    if (addToResults) resultDao.update(it)
+                }
+            }
+        }.getOrElse { ytdlpError ->
+            if (gallery.isNotEmpty()) return@getOrElse emptyList()
+            // neither found anything: show both reasons, the gallery-dl one is often the useful one (e.g. a login wall)
+            val galleryError = galleryRes.exceptionOrNull()?.message ?: throw ytdlpError
+            throw Exception("gallery-dl: $galleryError\n\nyt-dlp: ${ytdlpError.message}")
+        }
+
+        if (resetResults) itemCount.value = gallery.size + video.size
+        return gallery + video
+    }
+
     suspend fun getFormats(url: String, source : String? = null, ignoreInfoJson: Boolean = false) : List<Format> {
         val formatSource = source ?: sharedPreferences.getString("formats_source", "yt-dlp")
         val res = if (url.isYoutubeURL()) {
@@ -495,8 +534,8 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             SourceType.SEARCH_QUERY -> {
                 search(inputQuery, resetResults, addToResults)
             }
-            SourceType.YT_DLP -> {
-                getFromYTDLP(inputQuery, resetResults, addToResults, singleItem)
+            SourceType.OTHER_URL -> {
+                getFromURL(inputQuery, resetResults, addToResults, singleItem)
             }
         }
 
@@ -514,7 +553,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
                 type = SourceType.YOUTUBE_WATCHVIDEOS
             }
         } else if (Patterns.WEB_URL.matcher(inputQuery).matches()) {
-            type = SourceType.YT_DLP
+            type = SourceType.OTHER_URL
         }
         return type
     }
@@ -528,7 +567,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
                 if (downloadItem.title.isEmpty()) applyDeArrowTitleIfEnabled(info)
                 if (downloadItem.title.isEmpty()) downloadItem.title = info.title
                 if (downloadItem.author.isEmpty()) downloadItem.author = info.author
-                if (downloadItem.playlistTitle.isEmpty() || (downloadItem.playlistTitle.isNotBlank() && downloadItem.playlistTitle != YTDLNIS_SEARCH)   ) downloadItem.playlistTitle = info.playlistTitle
+                if (downloadItem.playlistTitle.isEmpty() || (downloadItem.playlistTitle.isNotBlank() && downloadItem.playlistTitle !in placeholderPlaylistTitles)   ) downloadItem.playlistTitle = info.playlistTitle
                 downloadItem.duration = info.duration
                 downloadItem.website = info.website
                 if (downloadItem.thumb.isEmpty()) downloadItem.thumb = info.thumb

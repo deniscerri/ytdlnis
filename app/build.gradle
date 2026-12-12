@@ -208,6 +208,8 @@ dependencies {
     implementation 'androidx.compose.ui:ui-android:1.10.1'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     testImplementation "junit:junit:4.13.2"
+    // android.jar only has org.json stubs, the gallery-dl parser tests need the real one
+    testImplementation "org.json:json:20250517"
     androidTestImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"

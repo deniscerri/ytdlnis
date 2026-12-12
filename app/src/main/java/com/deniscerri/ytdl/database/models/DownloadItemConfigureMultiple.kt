@@ -21,5 +21,6 @@ data class DownloadItemConfigureMultiple(
     @ColumnInfo(defaultValue = "Queued")
     var status: String,
     var type: DownloadType,
-    var incognito: Boolean = false
+    var incognito: Boolean = false,
+    var engineOptions: EngineOptions? = null
 )

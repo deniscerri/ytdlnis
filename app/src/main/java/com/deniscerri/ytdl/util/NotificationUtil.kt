@@ -248,19 +248,7 @@ class NotificationUtil(var context: Context) {
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_FINISHED_CHANNEL_ID)
 
-        val iconType = when(downloadType){
-            DownloadType.audio -> {
-                R.drawable.ic_music
-            }
-            DownloadType.video -> {
-                R.drawable.ic_video
-            }
-            DownloadType.command -> {
-                R.drawable.ic_terminal
-            }
-
-            else -> R.drawable.ic_launcher_foreground_large
-        }
+        val iconType = downloadType.icon
 
         val contentText = StringBuilder("$title")
 

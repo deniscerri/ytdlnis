@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.edit
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
@@ -84,116 +85,29 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
         }
 
 
-        var commandTemplateNr = 0
-        lifecycleScope.launch{
-            withContext(Dispatchers.IO){
-                commandTemplateNr = commandTemplateViewModel.getTotalNumber()
-                if(commandTemplateNr <= 0){
-                    (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.isClickable = true
-                    (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.alpha = 0.3f
-                }
-            }
-        }
-
-        //check if the item has formats and its audio-only
-        val isAudioOnly = currentDownloadItem.allFormats.isNotEmpty() && currentDownloadItem.allFormats.none { !it.format_note.contains("audio") }
-        if (isAudioOnly){
-            (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.isClickable = true
-            (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.alpha = 0.3f
-        }
-
-
-        val fragmentManager = parentFragmentManager
         fragmentAdapter = DownloadFragmentAdapter(
-            fragmentManager,
+            parentFragmentManager,
             lifecycle,
             null,
             currentDownloadItem,
             isIncognito = incognito
         )
-
-
-        viewPager2.adapter = fragmentAdapter
         viewPager2.isSaveFromParentEnabled = false
-
-        view.post {
-            when(currentDownloadItem.type) {
-                DownloadType.audio -> {
-                    tabLayout.selectTab(tabLayout.getTabAt(0))
-                    viewPager2.setCurrentItem(0, false)
-                }
-                DownloadType.video -> {
-                    if (isAudioOnly){
-                        tabLayout.getTabAt(0)!!.select()
-                        viewPager2.setCurrentItem(0, false)
-                        Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
-                    }else{
-                        tabLayout.getTabAt(1)!!.select()
-                        viewPager2.setCurrentItem(1, false)
-                    }
-                }
-                else -> {
-                    tabLayout.selectTab(tabLayout.getTabAt(2))
-                    viewPager2.postDelayed( {
-                        viewPager2.setCurrentItem(2, false)
-                    }, 200)
-                }
-            }
-        }
-
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                if (tab!!.position == 2 && commandTemplateNr == 0){
-                    tabLayout.selectTab(tabLayout.getTabAt(1))
-                    val s = Snackbar.make(view, getString(R.string.add_template_first), Snackbar.LENGTH_LONG)
-                    val snackbarView: View = s.view
-                    val snackTextView = snackbarView.findViewById<View>(com.google.android.material.R.id.snackbar_text) as TextView
-                    snackTextView.maxLines = 9999999
-                    s.setAction(R.string.new_template){
-                        UiUtil.showCommandTemplateCreationOrUpdatingSheet(
-                            item = null, context = requireActivity(), lifeCycle = this@ConfigureDownloadBottomSheetDialog, commandTemplateViewModel = commandTemplateViewModel,
-                            newTemplate = {
-                                commandTemplateNr = 1
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.isClickable = true
-                                (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.alpha = 1f
-                                tabLayout.selectTab(tabLayout.getTabAt(2))
-                            },
-                            dismissed = {}
-                        )
-                    }
-                    s.show()
-                }else if (tab.position == 1 && isAudioOnly){
-                    tabLayout.selectTab(tabLayout.getTabAt(0))
-                    Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
-                }else{
-                    viewPager2.setCurrentItem(tab.position, false)
-                }
-            }
-
-            override fun onTabUnselected(tab: TabLayout.Tab?) {
-            }
-
-            override fun onTabReselected(tab: TabLayout.Tab?) {
-            }
-        })
-
-        viewPager2.registerOnPageChangeCallback(object: ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                tabLayout.selectTab(tabLayout.getTabAt(position))
-                runCatching {
-                    sharedPreferences.edit(commit = true) {
-                        putString("last_used_download_type",
-                            listOf(DownloadType.audio, DownloadType.video, DownloadType.command)[position].toString())
-                    }
-                    fragmentAdapter.updateWhenSwitching(viewPager2.currentItem)
-                }
-            }
-        })
-
+        fragmentAdapter.attach(this, view, tabLayout, viewPager2, commandTemplateViewModel)
+        fragmentAdapter.audioOnly = currentDownloadItem.allFormats.isNotEmpty() && currentDownloadItem.allFormats.none { !it.format_note.contains("audio") }
         viewPager2.setPageTransformer(BackgroundToForegroundPageTransformer())
+        lifecycleScope.launch {
+            fragmentAdapter.commandTemplates = withContext(Dispatchers.IO) { commandTemplateViewModel.getTotalNumber(fragmentAdapter.engine) }
+            fragmentAdapter.refreshDimming()
+            fragmentAdapter.select(currentDownloadItem.type)
+        }
 
         val ok = view.findViewById<Button>(R.id.bottom_sheet_ok)
         ok!!.setOnClickListener {
+            fragmentAdapter.cannotDownloadReason(viewPager2.currentItem)?.let {
+                Snackbar.make(view, it, Snackbar.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val item = getDownloadItem()
             onDownloadItemUpdateListener.onDownloadItemUpdate(item)
             dismiss()
@@ -227,9 +141,7 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
 
     }
 
-    private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem{
-        return fragmentAdapter.getDownloadItem(selectedTabPosition)
-    }
+    private fun getDownloadItem() : DownloadItem = fragmentAdapter.getDownloadItem(viewPager2.currentItem)
 
 
     interface OnDownloadItemUpdateListener {
@@ -251,12 +163,18 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
     private fun cleanUp(){
         kotlin.runCatching {
             parentFragmentManager.beginTransaction().remove(parentFragmentManager.findFragmentByTag("configureDownloadSingleSheet")!!).commit()
-            for (i in 0 until viewPager2.adapter?.itemCount!!){
-                if (parentFragmentManager.findFragmentByTag("f${i}") != null){
-                    parentFragmentManager.beginTransaction().remove(parentFragmentManager.findFragmentByTag("f$i")!!).commit()
-                }
-            }
+            parentFragmentManager.beginTransaction().apply {
+                fragmentAdapter.fragments.filter { it.isAdded }.forEach { remove(it) }
+            }.commit()
         }
     }
 
+
+    companion object {
+        /** Edits a queued or processing item, unless the sheet is already open. */
+        fun showFor(item: DownloadItem, listener: OnDownloadItemUpdateListener, fragmentManager: FragmentManager) {
+            if (fragmentManager.findFragmentByTag("configureDownloadSingleSheet") != null) return
+            ConfigureDownloadBottomSheetDialog(item, listener).show(fragmentManager, "configureDownloadSingleSheet")
+        }
+    }
 }

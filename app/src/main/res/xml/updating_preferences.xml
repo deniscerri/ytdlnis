@@ -12,6 +12,19 @@
             app:title="@string/ytdlp" />
 
         <Preference
+            app:icon="@drawable/ic_update"
+            app:key="gallery_dl_version"
+            app:title="@string/gallerydl" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="true"
+            app:icon="@drawable/ic_update"
+            app:key="auto_update_gallerydl"
+            app:summary="@string/auto_update_gallerydl_summary"
+            app:title="@string/auto_update_gallerydl" />
+
+        <Preference
             android:icon="@drawable/ic_update_app"
             app:key="app_update_screen"
             app:title="@string/app" />

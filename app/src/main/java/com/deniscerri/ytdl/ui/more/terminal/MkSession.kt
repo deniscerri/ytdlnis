@@ -154,6 +154,23 @@ object MkSession {
                 )
             }
 
+            if (pythonBin.exists()) {
+                val galleryDlExtraArgs = StringBuilder()
+                if (preferences.getBoolean("use_cookies", false)){
+                    FileUtil.getCookieFile(context){
+                        galleryDlExtraArgs.append(" --cookies \"${it}\"")
+                    }
+                }
+
+                rcBuilder.append(
+                    shellFunction(
+                        "gallery-dl",
+                        "\"${pythonBin.absolutePath}\" -m gallery_dl$galleryDlExtraArgs",
+                        runtimeManager.galleryDlEnv()
+                    )
+                )
+            }
+
             val currentSystemPath = System.getenv("PATH") ?: "/system/bin"
             // Shell functions above only exist in this interactive shell; children like
             // `yt-dlp --exec` spawn /system/bin/sh and need the tools on PATH instead.
@@ -173,6 +190,7 @@ object MkSession {
                 add("pip")
                 if (nodeBin.exists()) add("npm")
                 if (pythonBin.exists() && ytdlpBin != null && ytdlpBin.exists()) add("yt-dlp")
+                if (pythonBin.exists()) add("gallery-dl")
             }
 
             val writeYTDLPTerminal = preferences.getBoolean("write_ytdlp_terminal", true)

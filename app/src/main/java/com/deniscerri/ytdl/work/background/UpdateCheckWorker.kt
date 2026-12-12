@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.core.GalleryDlUpdater
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.core.packages.PackageBase
 import com.deniscerri.ytdl.util.FileUtil
@@ -68,6 +69,8 @@ class UpdateCheckWorker(
             }
         }
 
+
+
         if (types.contains("ytdlp")) {
             val res = updateUtil.updateYTDL()
             when (res.status) {
@@ -81,6 +84,10 @@ class UpdateCheckWorker(
             }
         }
 
+        if (types.contains("gallerydl")) {
+            runCatching { GalleryDlUpdater.update(context) }
+        }
+
         return Result.success()
     }
 
@@ -89,7 +96,7 @@ class UpdateCheckWorker(
         const val WORK_NAME = "ytdlnis_update_check"
         const val PREF_ENABLED = "background_update_check"
         const val PREF_TYPES = "background_update_check_types"
-        val DEFAULT_TYPES = setOf("app", "packages", "ytdlp")
+        val DEFAULT_TYPES = setOf("app", "packages", "ytdlp", "gallerydl")
 
         /** Schedules the worker when the user has it enabled, cancels it otherwise. */
         fun sync(context: Context) {

@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
+import com.deniscerri.ytdl.work.engine.DownloadEngine
 
 
 class YTDLPViewModel(private val application: Application) : AndroidViewModel(application) {
@@ -20,8 +22,8 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
     }
 
     fun parseYTDLRequestString(item: DownloadItem) : String {
-        val req = ytdlpUtil.buildYTDLRequest(item)
-        return ytdlpUtil.parseYTDLRequestString(req)
+        val engine = DownloadEngine.of(item, ytdlpUtil, GalleryDlUtil(application))
+        return engine.describe(engine.buildRequest(item))
     }
 
     suspend fun getMetadata(item: DownloadItem) : Map<String, String> {

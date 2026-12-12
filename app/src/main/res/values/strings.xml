@@ -667,6 +667,7 @@
     <string name="channel_master">Master</string>
     <string name="channel_beta">Beta</string>
     <string name="ytdlp" translatable="false">yt-dlp</string>
+    <string name="gallerydl" translatable="false">gallery-dl</string>
     <string name="temporary_files">Temporary files</string>
     <string name="temporary_files_description">Working files held by the app. Temporary configurations and other yt-dlp related data.</string>
     <string name="unfinished_downloads">Unfinished downloads</string>
@@ -778,4 +779,34 @@
     <string name="metadata_enable_tag">Write this tag</string>
     <string name="use_downloaded_package">Use downloaded version</string>
     <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
+    <string name="gallery">Gallery</string>
+    <string name="gallery_files">%1$d files</string>
+    <string name="gallery_files_unknown">Files are listed when the download starts</string>
+    <string name="gallery_range">Range</string>
+    <string name="gallery_images">Images</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_animated">Animated</string>
+    <string name="gallery_folder_layout">Folders</string>
+    <string name="gallery_layout_default">By site and author</string>
+    <string name="gallery_layout_flat">All in one folder</string>
+    <string name="gallery_layout_post">One folder per post</string>
+    <string name="gallery_bundle">Bundle</string>
+    <string name="gallery_bundle_none">Separate files</string>
+    <string name="gallery_bundle_zip">ZIP archive</string>
+    <string name="gallery_bundle_cbz">CBZ comic archive</string>
+    <string name="gallery_directory">Gallery directory</string>
+    <string name="gallery_settings_summary">Folders, bundling, file types</string>
+    <string name="gallery_default_file_types">File types</string>
+    <string name="gallery_default_file_types_summary">Which files to download by default. None selected downloads everything</string>
+    <string name="gallery_write_metadata">Write metadata</string>
+    <string name="gallery_write_metadata_summary">Save a JSON file with each image\'s details next to it</string>
+    <string name="gallery_dl_not_installed">Not downloaded yet. Tap to download</string>
+    <string name="gallery_more">+%1$d</string>
+    <string name="adjust_gallery">Adjust gallery</string>
+    <string name="downloader">Downloader</string>
+    <string name="auto_update_gallerydl">Auto-update gallery-dl</string>
+    <string name="auto_update_gallerydl_summary">gallery-dl downloads image galleries. Sites change often, so keep it updated. The data comes from PyPI.</string>
+    <string name="gallery_select_files">Select at least one file</string>
+    <string name="select_files">Select files</string>
+    <string name="gallery_selected_of">%1$d of %2$s selected</string>
 </resources>

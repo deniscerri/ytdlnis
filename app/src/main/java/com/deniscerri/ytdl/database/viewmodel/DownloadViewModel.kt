@@ -25,15 +25,19 @@ import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.dao.DownloadDao
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.AudioPreferences
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.models.Format
+import com.deniscerri.ytdl.database.models.GalleryDlData
+import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.VideoPreferences
+import com.deniscerri.ytdl.database.models.parseData
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.repository.HistoryRepository
 import com.deniscerri.ytdl.database.repository.ResultRepository
@@ -117,6 +121,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
 
     private var extraCommandsForAudio: List<CommandTemplate> = listOf()
     private var extraCommandsForVideo: List<CommandTemplate> = listOf()
+    private var extraCommandsForGallery: List<CommandTemplate> = listOf()
 
     private val dao: DownloadDao
     private val historyRepository: HistoryRepository
@@ -164,6 +169,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             if (sharedPreferences.getBoolean("use_extra_commands", false)){
                 extraCommandsForAudio = commandTemplateDao.getAllTemplatesAsExtraCommandsForAudio()
                 extraCommandsForVideo = commandTemplateDao.getAllTemplatesAsExtraCommandsForVideo()
+                extraCommandsForGallery = commandTemplateDao.getAllTemplatesAsExtraCommandsForGallery()
             }
         }
 
@@ -272,8 +278,10 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val videoEmbedThumb = sharedPreferences.getBoolean("video_embed_thumbnail", false)
         val cropThumb = sharedPreferences.getBoolean("crop_thumbnail", false)
 
+        val engine = resultItem.engine
         var type = getDownloadType(givenType, resultItem.url)
-        if(type == DownloadType.command && commandTemplateDao.getTotalNumber() == 0) type = DownloadType.video
+        if (type !in engine.downloadTypes) type = engine.defaultType
+        if (type == DownloadType.command && commandTemplateDao.getTotalNumber(engine) == 0) type = engine.defaultType
 
         var customFileNameTemplate = when(type) {
             DownloadType.audio -> sharedPreferences.getString("file_name_template_audio", "%(uploader).30B - %(title).170B")!!
@@ -285,6 +293,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val downloadPath = when(type){
             DownloadType.audio -> sharedPreferences.getString("music_path", FileUtil.getDefaultAudioPath())
             DownloadType.video -> sharedPreferences.getString("video_path",  FileUtil.getDefaultVideoPath())
+            DownloadType.gallery -> sharedPreferences.getString("gallery_path", FileUtil.getDefaultGalleryPath())
             else -> sharedPreferences.getString("command_path", FileUtil.getDefaultCommandPath())
         }
 
@@ -326,6 +335,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val extraCommands = when(type){
             DownloadType.audio -> extraCommandsForAudio
             DownloadType.video -> extraCommandsForVideo
+            DownloadType.gallery -> extraCommandsForGallery
             else -> listOf()
         }.filter {
             it.urlRegex.isEmpty() || it.urlRegex.any { u ->
@@ -340,13 +350,13 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             resultItem.thumb,
             resultItem.duration,
             type,
-            getFormat(resultItem.formats, type, resultItem.url),
+            getFormat(resultItem.formats, type, resultItem.url, engine = engine),
             container!!,
             "",
             resultItem.formats.toMutableList(),
             downloadPath!!, resultItem.website,
             "",
-            if (resultItem.playlistTitle == resultRepository.YTDLNIS_SEARCH) "" else resultItem.playlistTitle,
+            if (resultItem.playlistTitle in resultRepository.placeholderPlaylistTitles) "" else resultItem.playlistTitle,
             audioPreferences,
             videoPreferences,
             extraCommands,
@@ -358,9 +368,22 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             playlistURL = resultItem.playlistURL,
             playlistIndex = resultItem.playlistIndex,
             incognito = sharedPreferences.getBoolean("incognito", false),
-            availableSubtitles = resultItem.availableSubtitles
+            availableSubtitles = resultItem.availableSubtitles,
+            engine = engine,
+            engineOptions = if (engine != Engine.gallerydl) null else defaultGalleryOptions().apply {
+                // only a complete file list gives a real count; a truncated preview leaves progress open-ended
+                expectedFiles = (resultItem.parseData() as? GalleryDlData)?.takeIf { !it.truncated }?.files
+                    ?.count { fileTypes.isEmpty() || it.type in fileTypes } ?: 0
+            }
         )
     }
+
+    private fun defaultGalleryOptions() = GalleryDlOptions(
+        layout = sharedPreferences.getString("gallery_layout", GalleryDlOptions.LAYOUT_DEFAULT)!!,
+        bundle = sharedPreferences.getString("gallery_bundle", "")!!,
+        fileTypes = sharedPreferences.getStringSet("gallery_file_types", emptySet())!!.toList(),
+        writeMetadata = sharedPreferences.getBoolean("gallery_write_metadata", false)
+    )
 
     fun createResultItemFromDownload(downloadItem: DownloadItem) : ResultItem {
         return ResultItem(
@@ -377,7 +400,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             arrayListOf(),
             downloadItem.playlistURL,
             downloadItem.playlistIndex,
-            System.currentTimeMillis()
+            System.currentTimeMillis(),
+            engine = downloadItem.engine
         )
     }
 
@@ -396,7 +420,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             arrayListOf(),
             "",
             null,
-            System.currentTimeMillis()
+            System.currentTimeMillis(),
+            engine = downloadItem.engine
         )
 
     }
@@ -423,7 +448,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     fun switchDownloadType(list: List<DownloadItem>, type: DownloadType) : List<DownloadItem>{
 
         list.forEach {
-            val format = getFormat(it.allFormats, type, it.url)
+            if (type !in it.engine.downloadTypes) return@forEach
+            val format = getFormat(it.allFormats, type, it.url, engine = it.engine)
             it.format = format
 
             var updatedDownloadPath = ""
@@ -441,6 +467,9 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
                 DownloadType.command -> {
                     updatedDownloadPath = sharedPreferences.getString("command_path", FileUtil.getDefaultCommandPath())!!
                     container = ""
+                }
+                DownloadType.gallery -> {
+                    updatedDownloadPath = sharedPreferences.getString("gallery_path", FileUtil.getDefaultGalleryPath())!!
                 }
                 else -> {
                     updatedDownloadPath = ""
@@ -486,6 +515,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             DownloadType.audio -> FileUtil.getDefaultAudioPath()
             DownloadType.video -> FileUtil.getDefaultVideoPath()
             DownloadType.command -> FileUtil.getDefaultCommandPath()
+            DownloadType.gallery -> FileUtil.getDefaultGalleryPath()
             else -> ""
         }
 
@@ -495,6 +525,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val extraCommands = when (historyItem.type) {
             DownloadType.audio -> extraCommandsForAudio
             DownloadType.video -> extraCommandsForVideo
+            DownloadType.gallery -> extraCommandsForGallery
             else -> listOf()
         }.filter {
             it.urlRegex.isEmpty() || it.urlRegex.any { u ->
@@ -525,7 +556,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             removeAudio = removeAudio,
             alsoDownloadAsAudio = alsoDownloadAudio)
         var path = defaultPath
-        historyItem.downloadPath.first().apply {
+        // gallery-dl nests files in folders of its own, so their parent is not where the download started
+        if (historyItem.type != DownloadType.gallery) historyItem.downloadPath.first().apply {
             File(this).parent?.apply {
                 if (File(this).exists()){
                     path = this
@@ -556,15 +588,19 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             DownloadRepository.Status.Queued.toString(),
             0,
             null,
-            incognito = sharedPreferences.getBoolean("incognito", false)
+            incognito = sharedPreferences.getBoolean("incognito", false),
+            engine = historyItem.engine,
+            engineOptions = if (historyItem.engine == Engine.gallerydl) defaultGalleryOptions() else null
         )
 
     }
 
 
     //pass for video download for audio format sorter, so that it wont apply certain preferences that should be only for audio downloads
-    fun getFormat(formats: List<Format>, type: DownloadType, url: String? = null, forVideoDownload: Boolean = false, downloadItemContext: DownloadItem? = null) : Format {
+    fun getFormat(formats: List<Format>, type: DownloadType, url: String? = null, forVideoDownload: Boolean = false, downloadItemContext: DownloadItem? = null, engine: Engine = Engine.ytdlp) : Format {
         when(type) {
+            // gallery-dl picks files, not formats
+            DownloadType.gallery -> return Format()
             DownloadType.audio -> {
                 return cloneFormat (
                     try {
@@ -592,7 +628,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
                 )
             }
             else -> {
-                val preferredCommandTemplates = commandTemplateDao.getPreferredCommandTemplates()
+                val preferredCommandTemplates = commandTemplateDao.getPreferredCommandTemplates(engine)
                 var template : CommandTemplate? = null
                 if (url != null) {
                     template = preferredCommandTemplates.firstOrNull { it.urlRegex.isEmpty() || it.urlRegex.any { u ->
@@ -601,13 +637,13 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
                 }
 
                 if (template == null) {
-                    template = commandTemplateDao.getFirst()
+                    template = commandTemplateDao.getFirst(engine)
                 }
                 return generateCommandFormat(
                     template ?: CommandTemplate(
                         0,
                         "",
-                        sharedPreferences.getString("lastCommandTemplateUsed", "") ?: "",
+                        sharedPreferences.getString(engine.lastCommandKey, "") ?: "",
                         useAsExtraCommand = false,
                         useAsExtraCommandAudio = false,
                         useAsExtraCommandVideo = false,
@@ -1064,6 +1100,13 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         )
 
     }
+
+    fun getProcessingEngines(selectedItems: List<Long>?) : List<Engine> {
+        return if (selectedItems.isNullOrEmpty()) dao.getProcessingDownloadEngines() else dao.getProcessingDownloadEnginesByIDs(selectedItems)
+    }
+
+    /** The downloader shared by the selected (or all) processing items, null when they mix both. */
+    fun getProcessingEngine(selectedItems: List<Long>?) : Engine? = getProcessingEngines(selectedItems).singleOrNull()
 
     suspend fun updateProcessingType(selectedItems: List<Long>?, newType: DownloadType) {
         val processing = if (selectedItems.isNullOrEmpty()) {
