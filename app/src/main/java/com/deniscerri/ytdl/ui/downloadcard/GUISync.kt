@@ -8,6 +8,8 @@ import com.deniscerri.ytdl.database.models.ResultItem
 interface GUISync {
     /** The item as the page's controls currently describe it. */
     val downloadItem: DownloadItem
+    /** Whether [downloadItem] exists yet: pages build it in the background once their view is created. */
+    val isReady: Boolean
     fun updateTitleAuthor(t: String, a: String)
     fun updateUI(res: ResultItem?)
     /** Why the item can't be queued as it stands, or null when it can. */

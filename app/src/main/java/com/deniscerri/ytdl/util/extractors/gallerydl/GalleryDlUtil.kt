@@ -71,7 +71,11 @@ class GalleryDlUtil(private val context: Context) {
         // like yt-dlp, files land in the item's cache folder first and the worker moves them to the download path
         val outDir = File(FileUtil.getCacheDownloadsPath(context), item.id.toString())
         val o = item.galleryOptions
-        val request = YTDLRequest(item.url)
+        val request = when {
+            item.url.isBlank() -> YTDLRequest(listOf())
+            item.url.endsWith(".txt") -> YTDLRequest(listOf()).addOption("-i", item.url)
+            else -> YTDLRequest(item.url)
+        }
         // shared storage refuses : ? * etc. in file names (folders pass), so the move out of the cache would fail
         request.addOption("-o", "path-restrict=windows")
 
@@ -97,6 +101,9 @@ class GalleryDlUtil(private val context: Context) {
             request.addOption("--download-archive", FileUtil.getGalleryDlArchivePath(context))
         }
         if (o.writeMetadata) request.addOption("--write-metadata")
+        if (prefs.getBoolean("no_part", false)) request.addOption("--no-part")
+        // yt-dlp's --mtime (the Last-Modified time) is what gallery-dl does by default, so only turning it off needs a flag
+        if (!prefs.getBoolean("mtime", false)) request.addOption("--no-mtime")
         addNetworkOptions(request)
         if (item.extraCommands.isNotBlank()) request.addCommands(splitArgs(item.extraCommands))
         return request

@@ -65,6 +65,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
     private lateinit var genericAudioFormats: MutableList<Format>
 
     override lateinit var downloadItem : DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
     lateinit var title : TextInputLayout
     lateinit var author : TextInputLayout
     lateinit var preferences: SharedPreferences

@@ -82,6 +82,8 @@ class DownloadFragmentAdapter (
     fun getDownloadItem(position: Int): DownloadItem =
         (fragments[position] as GUISync).downloadItem.apply { incognito = isIncognito }
 
+    fun isReady(position: Int) = (fragments[position] as GUISync).isReady
+
     fun cannotDownloadReason(position: Int): Int? = (fragments[position] as GUISync).cannotDownloadReason()
 
     /** Title, author and the chosen audio format follow the user between the audio and video tabs. */

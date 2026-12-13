@@ -128,8 +128,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        val downloadItem = getDownloadItem()
         downloadCardViewModel.setResultItem(result)
+        if (!fragmentAdapter.isReady(viewPager2.currentItem)) return
+        val downloadItem = getDownloadItem()
         downloadCardViewModel.setDownloadItem(downloadItem)
         arguments?.putSerializable("type", downloadItem.type)
     }
@@ -562,6 +563,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     /** Shows why the current page can't be queued yet; true when it can't. */
     private fun blockedByPage(): Boolean {
+        if (!fragmentAdapter.isReady(viewPager2.currentItem)) return true
         val reason = fragmentAdapter.cannotDownloadReason(viewPager2.currentItem) ?: return false
         Snackbar.make(view, reason, Snackbar.LENGTH_SHORT).show()
         return true

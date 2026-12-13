@@ -37,7 +37,6 @@ import com.deniscerri.ytdl.core.GalleryDlUpdater
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.enums.DownloadType
-import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
@@ -420,7 +419,7 @@ class MainActivity : BaseActivity() {
                             downloadType = downloadViewModel.getDownloadType(null, path)
                         }
 
-                        downloadCardViewModel.setResultItem(downloadViewModel.createEmptyResultItem(path, Engine.ytdlp))
+                        downloadCardViewModel.setResultItem(downloadViewModel.createEmptyResultItem(path))
                         downloadCardViewModel.setDownloadItem(null)
                         bundle.putSerializable("type", downloadType)
                         navController.navigate(R.id.downloadBottomSheetDialog, bundle)

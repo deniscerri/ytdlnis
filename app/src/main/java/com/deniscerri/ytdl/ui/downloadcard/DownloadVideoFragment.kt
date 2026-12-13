@@ -73,6 +73,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     private lateinit var genericAudioFormats: MutableList<Format>
 
     override lateinit var downloadItem: DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
 
     private var disabledCutClicked: Boolean = false
     private var disabledCropClicked: Boolean = false

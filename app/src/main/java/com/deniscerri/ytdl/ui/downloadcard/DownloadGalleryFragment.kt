@@ -40,6 +40,7 @@ class DownloadGalleryFragment(
     private val currentDownloadItem: DownloadItem? = null
 ) : Fragment(), GUISync {
     override lateinit var downloadItem: DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
     private lateinit var downloadViewModel: DownloadViewModel
 
     private var files: List<GalleryFile> = listOf()

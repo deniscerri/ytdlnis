@@ -56,6 +56,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
     private lateinit var shownFields: List<String>
 
     override lateinit var downloadItem: DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
     private val engine = resultItem?.engine ?: currentDownloadItem?.engine ?: Engine.ytdlp
 
     @SuppressLint("RestrictedApi")
@@ -96,7 +97,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
             preferences.edit().putString(engine.lastCommandKey, downloadItem.format.format_note).apply()
 
             if (!Patterns.WEB_URL.matcher(downloadItem.url).matches() && downloadItem.url.endsWith(".txt")){
-                downloadItem.format = downloadViewModel.generateCommandFormat(CommandTemplate(0,"txt", "-a \"${downloadItem.url}\"", useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false))
+                downloadItem.format = downloadViewModel.generateCommandFormat(CommandTemplate(0,"txt", "${if (engine == Engine.gallerydl) "-i" else "-a"} \"${downloadItem.url}\"", useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false))
                 downloadItem.url = ""
             }
 
