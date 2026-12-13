@@ -33,7 +33,6 @@ import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.GalleryDlData
-import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.VideoPreferences
@@ -48,6 +47,7 @@ import com.deniscerri.ytdl.util.Extensions.toListString
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.NotificationUtil
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.DownloadQueueUtil
@@ -80,6 +80,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     private val formatUtil = FormatUtil(application)
     private val notificationUtil = NotificationUtil(application)
     private val ytdlpUtil: YTDLPUtil
+    private val galleryDlUtil by lazy { GalleryDlUtil(application) }
     private val resources : Resources
 
     val allDownloads : Flow<PagingData<DownloadItem>>
@@ -356,7 +357,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             resultItem.formats.toMutableList(),
             downloadPath!!, resultItem.website,
             "",
-            if (resultItem.playlistTitle in resultRepository.placeholderPlaylistTitles) "" else resultItem.playlistTitle,
+            if (resultItem.playlistTitle == resultRepository.YTDLNIS_SEARCH) "" else resultItem.playlistTitle,
             audioPreferences,
             videoPreferences,
             extraCommands,
@@ -370,20 +371,13 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             incognito = sharedPreferences.getBoolean("incognito", false),
             availableSubtitles = resultItem.availableSubtitles,
             engine = engine,
-            engineOptions = if (engine != Engine.gallerydl) null else defaultGalleryOptions().apply {
+            engineOptions = if (engine != Engine.gallerydl) null else galleryDlUtil.defaultOptions().apply {
                 // only a complete file list gives a real count; a truncated preview leaves progress open-ended
                 expectedFiles = (resultItem.parseData() as? GalleryDlData)?.takeIf { !it.truncated }?.files
                     ?.count { fileTypes.isEmpty() || it.type in fileTypes } ?: 0
             }
         )
     }
-
-    private fun defaultGalleryOptions() = GalleryDlOptions(
-        layout = sharedPreferences.getString("gallery_layout", GalleryDlOptions.LAYOUT_DEFAULT)!!,
-        bundle = sharedPreferences.getString("gallery_bundle", "")!!,
-        fileTypes = sharedPreferences.getStringSet("gallery_file_types", emptySet())!!.toList(),
-        writeMetadata = sharedPreferences.getBoolean("gallery_write_metadata", false)
-    )
 
     fun createResultItemFromDownload(downloadItem: DownloadItem) : ResultItem {
         return ResultItem(
@@ -426,7 +420,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
 
     }
 
-    fun createEmptyResultItem(url: String) : ResultItem {
+    fun createEmptyResultItem(url: String, engine: Engine = Engine.preferred(sharedPreferences)) : ResultItem {
         return ResultItem(
             0,
             url,
@@ -441,8 +435,20 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             arrayListOf(),
             "",
             null,
-            System.currentTimeMillis()
+            System.currentTimeMillis(),
+            engine = engine
         )
+    }
+
+    /** An empty result for a link downloaded without fetching its data, on the preferred engine when it has an extractor for the link. */
+    fun createUnfetchedResultItem(url: String) : ResultItem {
+        val support = resultRepository.getEngineSupport(url)
+        val engine = when {
+            !support.gallerydl -> Engine.ytdlp
+            !support.ytdlp -> Engine.gallerydl
+            else -> Engine.preferred(sharedPreferences)
+        }
+        return createEmptyResultItem(url, engine)
     }
 
     fun switchDownloadType(list: List<DownloadItem>, type: DownloadType) : List<DownloadItem>{
@@ -590,7 +596,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             null,
             incognito = sharedPreferences.getBoolean("incognito", false),
             engine = historyItem.engine,
-            engineOptions = if (historyItem.engine == Engine.gallerydl) defaultGalleryOptions() else null
+            engineOptions = if (historyItem.engine == Engine.gallerydl) galleryDlUtil.defaultOptions() else null
         )
 
     }

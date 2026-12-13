@@ -131,10 +131,13 @@ class DownloadGalleryFragment(
         )
     }
 
-    /** Uses the files from the result, or fetches them when the card was opened on a queued item. */
+    /**
+     * Uses the files from the result, or fetches them when the card was opened on a queued item.
+     * An unfetched card waits for Update instead, which fills in the whole card and not only this grid.
+     */
     private suspend fun loadFiles() {
         var data = resultItem?.parseData() as? GalleryDlData
-        if (data == null || data.files.isEmpty()) {
+        if ((data == null || data.files.isEmpty()) && currentDownloadItem != null) {
             view?.findViewById<TextView>(R.id.gallery_files_summary)?.text = getString(R.string.loading)
             val url = downloadItem.url
             data = withContext(Dispatchers.IO) { runCatching { GalleryDlUtil(requireContext()).getFiles(url) }.getOrNull() }

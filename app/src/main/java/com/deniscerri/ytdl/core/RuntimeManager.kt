@@ -482,10 +482,11 @@ object RuntimeManager {
         processId: String? = null,
         redirectErrorStream: Boolean = false,
         usingCacheDir: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
         callback: ((Float, Long, String) -> Unit)? = null
     ) : ExecuteResponse {
         val fullCommand = buildYTDLCommand(request, usingCacheDir)
-        return executeImpl(fullCommand, processId, redirectErrorStream, callback = callback)
+        return executeImpl(fullCommand, processId, redirectErrorStream, onErrLine = onErrLine, callback = callback)
     }
 
     fun galleryDlWheel(appContext: Context): File =
@@ -499,11 +500,12 @@ object RuntimeManager {
         request: YTDLRequest,
         processId: String? = null,
         redirectErrorStream: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
         callback: ((Float, Long, String) -> Unit)? = null
     ) : ExecuteResponse {
         assertInit()
         val fullCommand = listOf(pythonLocation.executable.absolutePath, "-m", "gallery_dl") + request.buildCommand()
-        return executeImpl(fullCommand, processId, redirectErrorStream, extraEnv = galleryDlEnv(), callback = callback)
+        return executeImpl(fullCommand, processId, redirectErrorStream, extraEnv = galleryDlEnv(), onErrLine = onErrLine, callback = callback)
     }
 
     /** Runs a short python script with gallery-dl importable, e.g. the url support check. */
@@ -590,6 +592,7 @@ object RuntimeManager {
         redirectErrorStream: Boolean = false,
         executeDirectory: File? = null,
         extraEnv: Map<String, String> = emptyMap(),
+        onErrLine: ((String) -> Unit)? = null,
         callback: ((Float, Long, String) -> Unit)? = null
     ) : ExecuteResponse {
 
@@ -619,7 +622,7 @@ object RuntimeManager {
 
         return try {
             val stdOutProcessor = StreamProcessExtractor(outBuffer, process.inputStream, callback)
-            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream)
+            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream, onErrLine)
 
             stdOutProcessor.join()
             stdErrProcessor.join()

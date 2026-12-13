@@ -24,6 +24,7 @@ import com.deniscerri.ytdl.database.models.PackageItem
 import com.deniscerri.ytdl.util.UpdateUtil
 import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.Format
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.SearchHistoryItem
 import com.deniscerri.ytdl.database.repository.ResultRepository
@@ -87,6 +88,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     ))
 
 
+    val searchStatus: StateFlow<String?> get() = repository.searchStatus
     val updatingData: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateResultData: MutableStateFlow<List<ResultItem?>?> = MutableStateFlow(null)
     private var updateResultDataJob : Job? = null
@@ -232,6 +234,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         if (!homeRecommendations.isNullOrBlank() && !emptyCustomRecommendations){
             try {
                 uiState.update {it.copy(processing = true)}
+                repository.searchStatus.value = null
                 repository.getHomeRecommendations()
                 uiState.update {it.copy(processing = false)}
             } catch (e: CancellationException) {
@@ -260,6 +263,13 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         getHomeRecommendations()
     }
 
+    fun getEngineSupport(url: String) = repository.getEngineSupport(url)
+
+    fun stopProcessing() {
+        cancelParsingQueries()
+        homeRecommendationsJob?.cancel()
+    }
+
     fun cancelParsingQueries(){
         parsingQueries?.cancel()
         synchronized(parsingQueriesJobList) {
@@ -279,13 +289,16 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         updateItemCount: Boolean = true,
         trackFailures: Boolean = false,
         showErrorDialog: Boolean = true,
+        firstEngine: Engine? = null,
         onResult: (list: List<ResultItem?>) -> Unit
     ) {
         if (inputQueries.size > 1 && updateItemCount){
             repository.itemCount.value = inputQueries.size
         }
         uiState.update {it.copy(processing = true, errorMessage = null)}
+        repository.searchStatus.value = null
         var failedCount = 0
+        var doneCount = 0
 
         val res = mutableListOf<ResultItem?>()
         val requestSemaphore = Semaphore(10)
@@ -296,7 +309,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                     launch(Dispatchers.IO) {
                         requestSemaphore.withPermit {
                             try {
-                                val results = repository.getResultsFromSource(inputQuery, resetResults)
+                                val results = repository.getResultsFromSource(inputQuery, resetResults, firstEngine = firstEngine)
                                 if (trackFailures && results.isEmpty() && inputQuery.isURL()) {
                                     throw Exception(getApplication<App>().getString(R.string.no_results))
                                 }
@@ -312,6 +325,11 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                                 // with multiple queries the failures are collected instead of showing a dialog for each one
                                 if (showErrorDialog && (!trackFailures || inputQueries.size == 1)) {
                                     uiState.update { it.copy(processing = false, errorMessage = e.message.toString()) }
+                                }
+                            } finally {
+                                if (inputQueries.size > 1) {
+                                    val done = synchronized(res) { ++doneCount }
+                                    repository.searchStatus.value = getApplication<App>().getString(R.string.status_links_done, done, inputQueries.size)
                                 }
                             }
                         }
@@ -462,7 +480,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         updateResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 updatingData.value = true
-                parseQueriesImpl(listOf(res.url)) { result ->
+                // the card's engine goes first, so a switch made in the card survives the fetch
+                parseQueriesImpl(listOf(res.url), firstEngine = res.engine) { result ->
                     if (isActive) {
                         updateResultData.value = result
                     }

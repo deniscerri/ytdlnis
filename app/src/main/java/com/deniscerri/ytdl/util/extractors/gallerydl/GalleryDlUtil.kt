@@ -24,45 +24,48 @@ class GalleryDlUtil(private val context: Context) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
     private val commandTemplateDao by lazy { DBManager.getInstance(context).commandTemplateDao }
 
-    data class Support(val ytdlp: Boolean, val gallerydl: Boolean)
-
-    /**
-     * Asks both libraries offline (url regexes only, no network) which one has an extractor for the url.
-     * yt-dlp's Generic extractor matches everything, so it is left out of the check.
-     */
-    fun supports(url: String): Support {
-        val res = runCatching { RuntimeManager.executePythonScript(SUPPORTS_SCRIPT, listOf(url)) }.getOrNull()
-            ?: return Support(ytdlp = true, gallerydl = false)
-        val json = runCatching { JSONObject(res.out.lines().last { it.isNotBlank() }) }.getOrNull()
-            ?: return Support(ytdlp = true, gallerydl = false)
-        return Support(
-            ytdlp = json.getJSONArray("ytdlp").optBoolean(0),
-            gallerydl = json.getJSONArray("gallerydl").optBoolean(0)
-        )
-    }
-
     /**
      * One ResultItem for the files directly under [url], plus one per child page (e.g. each post of a profile).
      * Child pages carry no file list yet; it is fetched when their card opens.
      */
-    /** [firstFile] > 1 fetches the next page of a gallery's files for the preview grid. */
-    fun getResults(url: String, firstFile: Int = 1): List<ResultItem> {
+    /**
+     * [firstFile] > 1 fetches the next page of a gallery's files for the preview grid.
+     * [onLog] gets gallery-dl's log lines (e.g. the requests it makes) while it runs.
+     */
+    suspend fun getResults(url: String, firstFile: Int = 1, onLog: ((String) -> Unit)? = null): List<ResultItem> {
         val request = YTDLRequest(url)
             .addOption("-j")
             .addOption("--range", "$firstFile-${firstFile + PREVIEW_LIMIT}")
+        if (onLog != null) request.addOption("-v")
         addNetworkOptions(request)
         commandTemplateDao.getAllTemplatesAsDataFetchingExtraCommands(Engine.gallerydl).matchingUrl(url).forEach {
             request.addCommands(splitArgs(it.content))
         }
-        val out = RuntimeManager.executeGalleryDl(request).out
+        val out = RuntimeManager.runKillable { processId ->
+            RuntimeManager.executeGalleryDl(request, processId, onErrLine = onLog)
+        }.out
         val start = out.indexOf('[')
         if (start < 0) return emptyList()
         return parseResults(url, JSONArray(out.substring(start)), firstFile)
     }
 
-    /** The files of the gallery at [url] from [firstFile] on, one preview page at a time. */
-    fun getFiles(url: String, firstFile: Int = 1): GalleryDlData? =
+    suspend fun getFiles(url: String, firstFile: Int = 1): GalleryDlData? =
         getResults(url, firstFile).firstOrNull { it.url == url }?.parseData() as? GalleryDlData
+
+    fun defaultOptions() = GalleryDlOptions(
+        layout = prefs.getString("gallery_layout", GalleryDlOptions.LAYOUT_DEFAULT)!!,
+        bundle = prefs.getString("gallery_bundle", "")!!,
+        fileTypes = prefs.getStringSet("gallery_file_types", emptySet())!!.toList(),
+        writeMetadata = prefs.getBoolean("gallery_write_metadata", false)
+    )
+
+    fun switchToGalleryDl(item: DownloadItem) {
+        item.engine = Engine.gallerydl
+        item.type = DownloadType.gallery
+        item.engineOptions = defaultOptions()
+        item.downloadPath = prefs.getString("gallery_path", FileUtil.getDefaultGalleryPath())!!
+        item.extraCommands = commandTemplateDao.getAllTemplatesAsExtraCommandsForGallery().matchingUrl(item.url).joinToString(" ") { it.content }
+    }
 
     fun buildRequest(item: DownloadItem): YTDLRequest {
         // like yt-dlp, files land in the item's cache folder first and the worker moves them to the download path
@@ -114,24 +117,6 @@ class GalleryDlUtil(private val context: Context) {
         private const val MSG_DIRECTORY = 2
         private const val MSG_URL = 3
         private const val MSG_QUEUE = 6
-
-        val SUPPORTS_SCRIPT = """
-import sys, json
-urls = sys.argv[1:]
-out = {"gallerydl": [False] * len(urls), "ytdlp": [False] * len(urls)}
-try:
-    from gallery_dl import extractor
-    out["gallerydl"] = [extractor.find(u) is not None for u in urls]
-except Exception:
-    pass
-try:
-    from yt_dlp.extractor import gen_extractor_classes
-    ies = [ie for ie in gen_extractor_classes() if ie.ie_key() != "Generic"]
-    out["ytdlp"] = [any(ie.suitable(u) for ie in ies) for u in urls]
-except Exception:
-    pass
-print(json.dumps(out))
-""".trimIndent()
 
         fun filterExpression(types: List<String>): String? {
             if (types.isEmpty() || types.containsAll(GalleryDlOptions.FILE_TYPES)) return null

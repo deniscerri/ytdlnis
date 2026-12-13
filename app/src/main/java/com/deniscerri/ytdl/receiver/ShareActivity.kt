@@ -29,7 +29,6 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
-import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
@@ -181,28 +180,22 @@ class ShareActivity : BaseActivity() {
             val background = intent.getBooleanExtra("BACKGROUND", ai.metaData?.getBoolean("quick_run_background", false) == true)
 
             lifecycleScope.launch {
-                val result: ResultItem
-                val existingResults = withContext(Dispatchers.IO){
+                val existing = withContext(Dispatchers.IO){
                     resultViewModel.getAllByURL(inputQuery)
-                }
+                }.singleOrNull()
+                if (existing == null) resultViewModel.deleteAll()
 
-                if (existingResults.isEmpty() || existingResults.size > 1) {
-                    resultViewModel.deleteAll()
-                    result = downloadViewModel.createEmptyResultItem(inputQuery)
-                }else{
-                    result = existingResults.first()
-                }
-
-                val downloadType = DownloadType.valueOf(type ?: downloadViewModel.getDownloadType(url = result.url).toString())
+                val downloadType = DownloadType.valueOf(type ?: downloadViewModel.getDownloadType(url = inputQuery).toString())
                 if (sharedPreferences.getBoolean("download_card", true) && !background){
-
-                    downloadCardViewModel.setResultItem(result)
+                    downloadCardViewModel.setResultItem(existing ?: downloadViewModel.createEmptyResultItem(inputQuery))
                     downloadCardViewModel.setDownloadItem(null)
                     val bundle = Bundle()
                     bundle.putSerializable("type", downloadType)
                     navController.setGraph(R.navigation.share_nav_graph, bundle)
                 }else{
                     Toast.makeText(this@ShareActivity, "${getString(R.string.downloading)} $inputQuery", Toast.LENGTH_SHORT).show()
+                    // without a card nobody can switch engines, so pick the one with an extractor for the link
+                    val result = existing ?: withContext(Dispatchers.IO) { downloadViewModel.createUnfetchedResultItem(inputQuery) }
 
                     lifecycleScope.launch(Dispatchers.IO){
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(

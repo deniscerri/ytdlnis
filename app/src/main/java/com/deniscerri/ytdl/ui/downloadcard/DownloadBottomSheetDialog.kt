@@ -15,7 +15,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +31,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
+import com.deniscerri.ytdl.database.repository.ResultRepository
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.ResultItem
@@ -76,6 +77,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var commandTemplateViewModel : CommandTemplateViewModel
     private lateinit var sharedPreferences : SharedPreferences
     private lateinit var updateItem : Button
+    private lateinit var unfetchedActions : View
+    private lateinit var switchEngineBtn : Button
+    /** Which engines have an extractor for the link, asked once per card. */
+    private var engineSupport: ResultRepository.EngineSupport? = null
     private lateinit var view: View
     private lateinit var shimmerLoading :ShimmerFrameLayout
     private lateinit var title : View
@@ -150,6 +155,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         tabLayout = view.findViewById(R.id.download_tablayout)
         viewPager2 = view.findViewById(R.id.download_viewpager)
         updateItem = view.findViewById(R.id.update_item)
+        unfetchedActions = view.findViewById(R.id.unfetched_actions)
+        switchEngineBtn = view.findViewById(R.id.switch_engine)
+        updateItem.setOnClickListener {
+            showUnfetchedActions(false)
+            initUpdateData()
+        }
+        switchEngineBtn.setOnClickListener { switchEngine() }
         viewPager2.isUserInputEnabled = sharedPreferences.getBoolean("swipe_gestures_download_card", true)
 
 
@@ -162,7 +174,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         fun cancelLoadingData() {
             lifecycleScope.launch {
                 resultViewModel.cancelUpdateItemData()
-                (updateItem.parent as LinearLayout).visibility = View.VISIBLE
+                showUnfetchedActions(true)
             }
         }
 
@@ -206,7 +218,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 fragmentAdapter.types.indices.filter { it != fragmentAdapter.positionOf(DownloadType.command) }.forEach {
                     fragmentAdapter.tabView(it)?.apply { isClickable = false; alpha = 0.3f }
                 }
-                (updateItem.parent as LinearLayout).visibility = View.GONE
+                showUnfetchedActions(false)
             }
         }
 
@@ -345,19 +357,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
 
             //if auto-update after the card is open is off
-            if (result.title.isEmpty() && currentDownloadItem == null && sharedPreferences.getBoolean("quick_download", false)) {
-                (updateItem.parent as LinearLayout).visibility = View.VISIBLE
-                updateItem.setOnClickListener {
-                    (updateItem.parent as LinearLayout).visibility = View.GONE
-                    initUpdateData()
-                }
-            }else{
-                (updateItem.parent as LinearLayout).visibility = View.GONE
-            }
+            showUnfetchedActions(result.title.isEmpty() && currentDownloadItem == null && sharedPreferences.getBoolean("quick_download", false))
 
         }else{
             link.visibility = View.GONE
-            (updateItem.parent as LinearLayout).visibility = View.GONE
+            showUnfetchedActions(false)
         }
 
         val incognitoBtn = view.findViewById<Button>(R.id.bottomsheet_incognito)
@@ -422,7 +426,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         shimmerLoadingSubtitle.visibility = View.VISIBLE
                         shimmerLoading.startShimmer()
                         shimmerLoadingSubtitle.startShimmer()
-                        (updateItem.parent as LinearLayout).visibility = View.GONE
+                        showUnfetchedActions(false)
                         downloadBtn.isEnabled = false
                         scheduleBtn.isEnabled = false
                     }else{
@@ -592,6 +596,32 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             fragmentManager?.registerFragmentLifecycleCallbacks(fragmentLifecycleCallback, true)
             viewPager2.setCurrentItem(0, true)
         }
+    }
+
+    private fun showUnfetchedActions(show: Boolean) {
+        unfetchedActions.isVisible = show
+        if (show) showEngineSwitch()
+    }
+
+    private fun showEngineSwitch() {
+        lifecycleScope.launch {
+            val support = engineSupport ?: withContext(Dispatchers.IO) {
+                resultViewModel.getEngineSupport(result.url)
+            }.also { engineSupport = it }
+            val other = otherEngine()
+            switchEngineBtn.text = getString(R.string.use_engine, getString(other.label))
+            switchEngineBtn.isVisible = if (other == Engine.gallerydl) support.gallerydl else support.ytdlp
+        }
+    }
+
+    private fun otherEngine() = if (fragmentAdapter.engine == Engine.ytdlp) Engine.gallerydl else Engine.ytdlp
+
+    /** Rebuilds the tabs for the other engine; a later Update then fetches with that engine first. */
+    private fun switchEngine() {
+        result.engine = otherEngine()
+        fragmentAdapter.setResultItem(result)
+        fragmentAdapter.select(downloadViewModel.getDownloadType(url = result.url))
+        showEngineSwitch()
     }
 
     private fun initUpdateData() {

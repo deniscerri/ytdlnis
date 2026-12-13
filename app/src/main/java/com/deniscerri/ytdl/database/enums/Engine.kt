@@ -1,5 +1,6 @@
 package com.deniscerri.ytdl.database.enums
 
+import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import com.deniscerri.ytdl.R
 
@@ -17,5 +18,10 @@ enum class Engine(
     val hasResultDetails: Boolean
 ) {
     ytdlp(R.string.ytdlp, listOf(DownloadType.audio, DownloadType.video, DownloadType.command), DownloadType.video, "lastCommandTemplateUsed", true),
-    gallerydl(R.string.gallerydl, listOf(DownloadType.gallery, DownloadType.command), DownloadType.gallery, "lastGalleryDlCommandUsed", false)
+    gallerydl(R.string.gallerydl, listOf(DownloadType.gallery, DownloadType.command), DownloadType.gallery, "lastGalleryDlCommandUsed", false);
+
+    companion object {
+        fun preferred(prefs: SharedPreferences): Engine =
+            entries.firstOrNull { it.name == prefs.getString("preferred_download_engine", ytdlp.name) } ?: ytdlp
+    }
 }

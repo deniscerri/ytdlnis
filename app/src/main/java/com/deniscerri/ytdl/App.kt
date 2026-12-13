@@ -108,12 +108,14 @@ class App : Application() {
     }
 
     private fun initPicasso() {
+        // hosts like Wikimedia answer 403 to okhttp's generic User-Agent, which blanks gallery previews
+        val userAgent = "YTDLnis/${BuildConfig.VERSION_NAME} (https://github.com/deniscerri/ytdlnis)"
         val client = OkHttpClient.Builder()
             .cache(Cache(File(cacheDir, "picasso-cache"), 50L * 1024 * 1024))
-            // pixiv's image host answers 403 without a pixiv Referer, which blanks gallery previews
             .addInterceptor { chain ->
-                val req = chain.request()
-                chain.proceed(if (req.url.host.endsWith("pximg.net")) req.newBuilder().header("Referer", "https://www.pixiv.net/").build() else req)
+                val req = chain.request().newBuilder().header("User-Agent", userAgent)
+                if (chain.request().url.host.endsWith("pximg.net")) req.header("Referer", "https://www.pixiv.net/")
+                chain.proceed(req.build())
             }
             .build()
         runCatching { Picasso.setSingletonInstance(Picasso.Builder(this).downloader(OkHttp3Downloader(client)).build()) }

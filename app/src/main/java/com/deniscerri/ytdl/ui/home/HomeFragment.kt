@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ImageSpan
@@ -27,8 +28,10 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.widget.Chronometer
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -110,6 +113,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var downloadAllFab: ExtendedFloatingActionButton? = null
     private var clipboardFab: ExtendedFloatingActionButton? = null
     private var homeFabs: LinearLayout? = null
+    private var searchStatus: View? = null
     private var notificationUtil: NotificationUtil? = null
     private var downloadQueue: ArrayList<ResultItem>? = null
 
@@ -184,6 +188,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         downloadSelectedFab = homeFabs!!.findViewById(R.id.download_selected_fab)
         downloadAllFab = homeFabs!!.findViewById(R.id.download_all_fab)
         clipboardFab = homeFabs!!.findViewById(R.id.copied_url_fab)
+        searchStatus = homeFabs!!.findViewById(R.id.search_status)
+        searchStatus!!.findViewById<View>(R.id.search_status_stop).setOnClickListener { resultViewModel.stopProcessing() }
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
@@ -316,6 +322,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         lifecycleScope.launch {
+            launch {
+                val line = searchStatus!!.findViewById<TextView>(R.id.search_status_line)
+                val previous = searchStatus!!.findViewById<TextView>(R.id.search_status_previous)
+                resultViewModel.searchStatus.collect { status ->
+                    previous.text = if (status == null || line.text == getString(R.string.loading)) "" else line.text
+                    previous.isVisible = previous.text.isNotEmpty()
+                    line.text = status ?: getString(R.string.loading)
+                }
+            }
             launch{
                 resultViewModel.uiState.collectLatest { res ->
                     if (res.errorMessage != null){
@@ -340,6 +355,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         resultViewModel.uiState.update {it.copy(errorMessage  = null) }
                     }
 
+                    showSearchStatus(res.processing)
                     loadingItems = res.processing
                     progressBar.isVisible = loadingItems && totalCount > 0
                     if (res.processing){
@@ -471,6 +487,20 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    private fun showSearchStatus(show: Boolean) {
+        val strip = searchStatus ?: return
+        if (show == strip.isVisible) return
+        strip.isVisible = show
+        strip.findViewById<Chronometer>(R.id.search_status_time).apply {
+            if (show) {
+                base = SystemClock.elapsedRealtime()
+                start()
+            } else {
+                stop()
+            }
+        }
+    }
+
     private fun initMenu() {
         val queriesConstraint = requireView().findViewById<ConstraintLayout>(R.id.queries_constraint)
         val queriesInitStartBtn = queriesConstraint.findViewById<MaterialButton>(R.id.init_search_query)
@@ -762,15 +792,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if(sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command"){
                 if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()){
                     if (sharedPreferences!!.getBoolean("download_card", true)) {
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first())
                         withContext(Dispatchers.Main){
                             showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                                resultItem = result,
                                 type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                             )
                         }
                     } else {
+                        // without a card nobody can switch engines, so pick the one with an extractor for the link
+                        val result = downloadViewModel.createUnfetchedResultItem(queryList.first())
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            result = result,
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                         )
                         downloadViewModel.queueDownloads(listOf(downloadItem))
@@ -1231,11 +1264,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         for (t in playlistTitles) {
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, playlistNameFilterChipGroup, false) as Chip
-            tmp.text = when (t) {
-                resultViewModel.repository.YTDLNIS_VIDEO -> getString(R.string.video)
-                resultViewModel.repository.YTDLNIS_GALLERY -> getString(R.string.gallery)
-                else -> t
-            }
+            tmp.text = t
             tmp.tag = t
             tmp.setOnClickListener {
                 resultViewModel.setPlaylistFilter(t)

@@ -24,6 +24,7 @@ import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.LogItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
@@ -215,8 +216,8 @@ class DownloadWorker(
                             }
                         }
 
-                        val engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
-                        val request = engine.buildRequest(downloadItem)
+                        var engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
+                        var request = engine.buildRequest(downloadItem)
 
                         // DISABLED BECAUSE YT_DLP CONSIDERS DOWNLOAD FAILURE IF -U PART FAILS, ytdlnis #1043
     //                    val updateYTDLP = sharedPreferences.getBoolean("update_ytdlp_while_downloading", false)
@@ -241,7 +242,7 @@ class DownloadWorker(
                         tempFileDir.delete()
                         tempFileDir.mkdirs()
 
-                        val downloadLocation = downloadItem.downloadPath
+                        var downloadLocation = downloadItem.downloadPath
                         val keepCache = sharedPreferences.getBoolean("keep_cache", false)
                         val logDownloads = sharedPreferences.getBoolean(
                             "log_downloads",
@@ -251,11 +252,11 @@ class DownloadWorker(
                         val targetDir = File(FileUtil.formatPath(downloadItem.downloadPath))
                         val cacheDownloads = sharedPreferences.getBoolean("cache_downloads", true)
                         val writtenPath = downloadItem.type == DownloadType.command && downloadItem.format.format_note.contains("-P ")
-                        val writeDirectly = engine.canWriteDirectly && (writtenPath || (!cacheDownloads && targetDir.canWrite()))
+                        var writeDirectly = engine.canWriteDirectly && (writtenPath || (!cacheDownloads && targetDir.canWrite()))
 
 
-                        val commandString = engine.describe(request)
-                        val initialLogDetails = "Downloading:\n" +
+                        var commandString = engine.describe(request)
+                        var initialLogDetails = "Downloading:\n" +
                                 "Title: ${downloadItem.title}\n" +
                                 "URL: ${downloadItem.url}\n" +
                                 "Type: ${downloadItem.type}\n" +
@@ -278,29 +279,58 @@ class DownloadWorker(
                             dao.update(downloadItem)
                         }
 
+                        val onProgress: (Int, String) -> Unit = { progress, line ->
+                            WorkerEventBus.post(
+                                WorkerProgress(
+                                    progress,
+                                    line,
+                                    downloadItem.id,
+                                    downloadItem.logID
+                                )
+                            )
+                            val title: String = downloadItem.title.ifEmpty { downloadItem.url }
+                            notificationUtil.updateDownloadNotification(
+                                downloadItem.id.toInt(),
+                                line, progress, 0, title,
+                                NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
+                            )
+                            // appended in order here, so a fallback can carry the first attempt's output over
+                            logString.append("$line\n")
+                            if (logDownloads) {
+                                CoroutineScope(Dispatchers.IO).launch {
+                                    logRepo.update(line, logItem.id)
+                                }
+                            }
+                        }
+
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
-                            engine.execute(downloadItem, request) { progress, line ->
-                                WorkerEventBus.post(
-                                    WorkerProgress(
-                                        progress,
-                                        line,
-                                        downloadItem.id,
-                                        downloadItem.logID
-                                    )
-                                )
-                                val title: String = downloadItem.title.ifEmpty { downloadItem.url }
-                                notificationUtil.updateDownloadNotification(
-                                    downloadItem.id.toInt(),
-                                    line, progress, 0, title,
-                                    NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
-                                )
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    if (logDownloads) {
-                                        logRepo.update(line, logItem.id)
-                                    }
-                                    logString.append("$line\n")
-                                }
+                            try {
+                                engine.execute(downloadItem, request, onProgress)
+                            } catch (e: Exception) {
+
+                                val canFallBack = downloadItem.engine == Engine.ytdlp && downloadItem.type != DownloadType.command &&
+                                    e !is RuntimeManager.CanceledException && !this@DownloadWorker.isStopped &&
+                                    resultRepo.getEngineSupport(downloadItem.url).gallerydl
+                                if (!canFallBack) throw e
+
+                                FileUtil.deleteConfigFiles(request)
+                                tempFileDir.deleteRecursively()
+                                tempFileDir.mkdirs()
+                                galleryDlUtil.switchToGalleryDl(downloadItem)
+                                downloadLocation = downloadItem.downloadPath
+                                dao.update(downloadItem)
+                                engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
+                                request = engine.buildRequest(downloadItem)
+                                writeDirectly = writeDirectly && engine.canWriteDirectly
+                                commandString = engine.describe(request)
+
+                                onProgress(0, "\nyt-dlp failed, trying again with gallery-dl\n" +
+                                    "Engine: ${downloadItem.engine.name}\n" +
+                                    "Command:\n$commandString \n")
+                                // the final log replaces the streamed one, so it has to keep the yt-dlp attempt too
+                                initialLogDetails = logString.toString()
+                                engine.execute(downloadItem, request, onProgress)
                             }
                         }.onSuccess {
                             notificationUtil.clearNotificationThrottleState(downloadItem.id.toInt())

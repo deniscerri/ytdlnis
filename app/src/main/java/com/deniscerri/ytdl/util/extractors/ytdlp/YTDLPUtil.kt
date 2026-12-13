@@ -13,6 +13,7 @@ import com.afollestad.materialdialogs.utils.MDUtil.getStringArray
 import com.anggrayudi.storage.extension.count
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.RuntimeManager
+import com.deniscerri.ytdl.core.models.ExecuteException
 import com.deniscerri.ytdl.core.models.YTDLRequest
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.enums.DownloadType
@@ -130,7 +131,12 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     }
 
     @SuppressLint("RestrictedApi")
-    suspend fun getFromYTDL(query: String, singleItem: Boolean = false, resultsGenerated: suspend (pagedResults: List<ResultItem>) -> Unit): List<ResultItem> {
+    suspend fun getFromYTDL(
+        query: String,
+        singleItem: Boolean = false,
+        onLog: ((String) -> Unit)? = null,
+        resultsGenerated: suspend (pagedResults: List<ResultItem>) -> Unit
+    ): List<ResultItem> {
         val searchEngine = sharedPreferences.getString("search_engine", "ytsearch")
 
         val request : YTDLRequest
@@ -168,6 +174,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         request.addOption("--lazy-playlist")
         request.addOption(if (singleItem) "-J" else "-j")
         request.applyDefaultOptionsForFetchingData(if (query.isURL()) query else null)
+        // with --quiet, --verbose sends the progress lines to stderr, so stdout still holds only the json
+        if (onLog != null) request.addOption("--verbose")
         val usePlaylistOriginalURL = sharedPreferences.getBoolean("use_original_url_playlist", false)
 
         val finalResults = mutableListOf<ResultItem>()
@@ -175,7 +183,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         // callbacks run on the stdout reader thread inside runBlocking, which doesn't see the caller being cancelled
         val callerJob = currentCoroutineContext().job
         RuntimeManager.getInstance().runKillable { processId ->
-        RuntimeManager.getInstance().execute(request, processId) { progress, _, line ->
+        try {
+        RuntimeManager.getInstance().execute(request, processId, onErrLine = onLog) { progress, _, line ->
             if (!callerJob.isActive) return@execute
             runCatching {
                 val generatedResults = parseYTDLPListResults(listOf(line))
@@ -202,6 +211,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     }
                 }
             }
+        }
+        } catch (e: ExecuteException) {
+            if (onLog == null) throw e
+            // verbose stderr also holds the progress lines and a traceback; the error is what --quiet alone would leave
+            throw ExecuteException(e.message.orEmpty().lines().filter { it.startsWith("ERROR:") }.joinToString("\n").ifBlank { e.message })
         }
         }
 
