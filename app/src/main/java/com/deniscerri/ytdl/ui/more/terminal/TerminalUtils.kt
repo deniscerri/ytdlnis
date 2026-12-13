@@ -28,6 +28,24 @@ object TerminalUtils {
 
     fun getBackgroundColor(context: Context): Int = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurface, Color.BLACK)
 
+    fun applyPalette(colors: IntArray, textColor: Int, backgroundColor: Int) {
+        colors[256] = textColor
+        colors[257] = backgroundColor
+        colors[258] = textColor
+        if (ColorUtils.calculateLuminance(backgroundColor) < 0.5) return
+        LIGHT_ANSI_COLORS.copyInto(colors)
+        colors[7] = textColor
+        colors[15] = textColor
+    }
+
+    // black, red, green, yellow, blue, magenta, cyan, white, then their bright variants; at least 4:1 on white
+    private val LIGHT_ANSI_COLORS = intArrayOf(
+        0xFF000000.toInt(), 0xFFC62828.toInt(), 0xFF2E7D32.toInt(), 0xFF8D6E00.toInt(),
+        0xFF1565C0.toInt(), 0xFF8E24AA.toInt(), 0xFF00796B.toInt(), 0xFF000000.toInt(),
+        0xFF616161.toInt(), 0xFFD32F2F.toInt(), 0xFF388E3C.toInt(), 0xFF9E7700.toInt(),
+        0xFF1976D2.toInt(), 0xFF9C27B0.toInt(), 0xFF00897B.toInt(), 0xFF000000.toInt()
+    )
+
     fun getComposeColor(): androidx.compose.ui.graphics.Color =
         androidx.compose.ui.graphics.Color.White
 
