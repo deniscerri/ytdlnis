@@ -53,6 +53,9 @@ interface ResultDao {
         return insertMultiple(items.filter { getResultByURL(it.url) == null })
     }
 
+    @Query("SELECT url FROM results")
+    fun getUrls() : List<String>
+
     @Query("SELECT * FROM results WHERE id IN (:ids)")
     fun getAllByIDs(ids: List<Long>) : List<ResultItem>
 

@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.viewmodel.CommandTemplateViewModel
 import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
@@ -106,34 +107,26 @@ class AddExtraCommandsDialog(private val item: DownloadItem? = null, private val
             imm.showSoftInput(text, 0)
         }, 300)
 
-        var templateCount = 0
-        var shortcutCount = 0
-        lifecycleScope.launch {
-            templateCount = withContext(Dispatchers.IO){
-                commandTemplateViewModel.getTotalNumber()
-            }
-            templates.isEnabled = templateCount != 0
-
-            shortcutCount = withContext(Dispatchers.IO){
-                commandTemplateViewModel.getTotalShortcutNumber()
-            }
-            shortcuts.isEnabled = shortcutCount != 0
-
+        val engine = item?.engine ?: Engine.ytdlp
+        fun insert(content: String) {
+            text.text.insert(text.selectionStart.coerceAtLeast(0), "$content ")
+            text.postDelayed({
+                text.requestFocus()
+                imm.showSoftInput(text, 0)
+            }, 200)
         }
 
         templates.setOnClickListener {
-            if (templateCount == 0){
-                Toast.makeText(context, getString(R.string.add_template_first), Toast.LENGTH_SHORT).show()
-            }else{
-                lifecycleScope.launch {
-                    UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel){ templates ->
-                        templates.forEach {
-                            text.text.insert(text.selectionStart, "${it.content} ")
-                        }
-                        text.postDelayed({
-                            text.requestFocus()
-                            imm.showSoftInput(text, 0)
-                        }, 200)
+            lifecycleScope.launch {
+                val count = withContext(Dispatchers.IO) { commandTemplateViewModel.getTotalNumber(engine) }
+                if (count == 0) {
+                    UiUtil.showCommandTemplateCreationOrUpdatingSheet(
+                        item = null, context = requireActivity(), lifeCycle = viewLifecycleOwner, commandTemplateViewModel = commandTemplateViewModel,
+                        newTemplate = { insert(it.content) }, dismissed = {}, defaultEngine = engine
+                    )
+                } else {
+                    UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel, engine = engine) { picked ->
+                        picked.forEach { insert(it.content) }
                     }
                 }
             }
@@ -141,12 +134,13 @@ class AddExtraCommandsDialog(private val item: DownloadItem? = null, private val
 
         shortcuts.setOnClickListener {
             lifecycleScope.launch {
-                if (shortcutCount > 0){
+                val count = withContext(Dispatchers.IO) { commandTemplateViewModel.getTotalShortcutNumber() }
+                if (count == 0) {
+                    UiUtil.showShortcutsSheet(requireActivity(), viewLifecycleOwner, commandTemplateViewModel)
+                } else {
                     UiUtil.showShortcuts(requireActivity(), commandTemplateViewModel,
-                        itemSelected = {sh ->
-                            text.setText("${text.text} $sh")
-                        },
-                        itemRemoved = {removed ->
+                        itemSelected = { sh -> text.setText("${text.text} $sh") },
+                        itemRemoved = { removed ->
                             text.setText(text.text.replace("(${Regex.escape(removed)})(?!.*\\1)".toRegex(), ""))
                             text.setSelection(text.text.length)
                         })

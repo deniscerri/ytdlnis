@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.TemplateShortcut
 import kotlinx.coroutines.flow.Flow
@@ -35,17 +36,22 @@ interface CommandTemplateDao {
 
     @Query("SELECT * FROM commandTemplates ORDER BY id DESC")
     fun getAllTemplatesFlow() : Flow<List<CommandTemplate>>
-    @Query("SELECT content FROM commandTemplates WHERE useAsExtraCommand is 1")
-    fun getAllTemplatesAsExtraCommands() : List<String>
+    @Query("SELECT * FROM commandTemplates WHERE engine = :engine ORDER BY id DESC")
+    fun getAllTemplatesFor(engine: Engine) : List<CommandTemplate>
 
-    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommandDataFetching is 1")
-    fun getAllTemplatesAsDataFetchingExtraCommands() : List<CommandTemplate>
+    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommandDataFetching is 1 AND engine = :engine")
+    fun getAllTemplatesAsDataFetchingExtraCommands(engine: Engine) : List<CommandTemplate>
 
-    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommand is 1 AND useAsExtraCommandAudio = 1")
+    // the yt-dlp lookups below skip gallery-dl templates: their arguments mean nothing to yt-dlp
+
+    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommand is 1 AND useAsExtraCommandAudio = 1 AND engine = 'ytdlp'")
     fun getAllTemplatesAsExtraCommandsForAudio() : List<CommandTemplate>
 
-    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommand is 1 AND useAsExtraCommandVideo = 1")
+    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommand is 1 AND useAsExtraCommandVideo = 1 AND engine = 'ytdlp'")
     fun getAllTemplatesAsExtraCommandsForVideo() : List<CommandTemplate>
+
+    @Query("SELECT * FROM commandTemplates WHERE useAsExtraCommand is 1 AND engine = 'gallerydl'")
+    fun getAllTemplatesAsExtraCommandsForGallery() : List<CommandTemplate>
 
     @Query("SELECT * FROM templateShortcuts ORDER BY id DESC")
     fun getAllShortcutsFlow() : Flow<List<TemplateShortcut>>
@@ -53,8 +59,8 @@ interface CommandTemplateDao {
     @Query("SELECT * FROM templateShortcuts ORDER BY id DESC")
     fun getAllShortcuts() : List<TemplateShortcut>
 
-    @Query("SELECT COUNT(id) FROM commandTemplates")
-    fun getTotalNumber() : Int
+    @Query("SELECT COUNT(id) FROM commandTemplates WHERE engine = :engine")
+    fun getTotalNumber(engine: Engine = Engine.ytdlp) : Int
 
     @Query("SELECT COUNT(id) FROM templateShortcuts")
     fun getTotalShortcutNumber() : Int
@@ -65,11 +71,11 @@ interface CommandTemplateDao {
     @Query("SELECT * FROM commandTemplates WHERE content=:content LIMIT 1")
     fun getTemplateByContent(content: String) : CommandTemplate?
 
-    @Query("SELECT * FROM commandTemplates ORDER BY id DESC LIMIT 1")
-    fun getFirst() : CommandTemplate?
+    @Query("SELECT * FROM commandTemplates WHERE engine = :engine ORDER BY id DESC LIMIT 1")
+    fun getFirst(engine: Engine) : CommandTemplate?
 
-    @Query("SELECT * FROM commandTemplates WHERE preferredCommandTemplate is 1")
-    fun getPreferredCommandTemplates() : List<CommandTemplate>
+    @Query("SELECT * FROM commandTemplates WHERE preferredCommandTemplate is 1 AND engine = :engine")
+    fun getPreferredCommandTemplates(engine: Engine) : List<CommandTemplate>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(item: CommandTemplate)

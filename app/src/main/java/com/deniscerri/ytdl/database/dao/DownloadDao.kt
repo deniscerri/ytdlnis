@@ -9,6 +9,7 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
@@ -69,6 +70,12 @@ interface DownloadDao {
     @Query("SELECT DISTINCT type from downloads where status = 'Processing' and id in (:ids)")
     fun getProcessingDownloadTypesByIDs(ids: List<Long>) : List<String>
 
+    @Query("SELECT DISTINCT engine from downloads where status = 'Processing'")
+    fun getProcessingDownloadEngines() : List<Engine>
+
+    @Query("SELECT DISTINCT engine from downloads where status = 'Processing' and id in (:ids)")
+    fun getProcessingDownloadEnginesByIDs(ids: List<Long>) : List<Engine>
+
     @Query("""
         SELECT DISTINCT container from downloads where status = 'Processing'
         """)
@@ -118,6 +125,9 @@ interface DownloadDao {
 
     @Query("UPDATE downloads SET status='Queued', downloadStartTime = -1 where status in ('Paused', 'QueuedPaused')")
     suspend fun resetPausedToQueued()
+
+    @Query("UPDATE downloads SET status='Queued' WHERE status='Active'")
+    suspend fun resetActiveToQueued()
 
     @Query("SELECT id FROM downloads WHERE status in('Active','Queued', 'QueuedPaused', 'Paused')")
     fun getActiveAndQueuedDownloadIDs() : List<Long>

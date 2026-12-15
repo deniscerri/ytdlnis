@@ -1,5 +1,11 @@
 package com.deniscerri.ytdl.ui.home
 
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil.Companion.isSearchPost
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import com.deniscerri.ytdl.database.enums.Engine
+import androidx.core.content.edit
+import com.deniscerri.ytdl.ui.more.settings.updating.setUpOptions
+import com.google.android.material.button.MaterialButtonToggleGroup
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ClipboardManager
@@ -13,6 +19,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ImageSpan
@@ -27,8 +34,10 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.widget.Chronometer
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -110,6 +119,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var downloadAllFab: ExtendedFloatingActionButton? = null
     private var clipboardFab: ExtendedFloatingActionButton? = null
     private var homeFabs: LinearLayout? = null
+    private var searchStatus: View? = null
     private var notificationUtil: NotificationUtil? = null
     private var downloadQueue: ArrayList<ResultItem>? = null
 
@@ -130,6 +140,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var searchBar: SearchBar? = null
     private var searchView: SearchView? = null
     private var providersChipGroup: ChipGroup? = null
+    private var searchEngine = Engine.ytdlp
     private var chipGroupDivider: View? = null
     private var queriesChipGroup: ChipGroup? = null
     private var recyclerView: RecyclerView? = null
@@ -184,6 +195,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         downloadSelectedFab = homeFabs!!.findViewById(R.id.download_selected_fab)
         downloadAllFab = homeFabs!!.findViewById(R.id.download_all_fab)
         clipboardFab = homeFabs!!.findViewById(R.id.copied_url_fab)
+        searchStatus = homeFabs!!.findViewById(R.id.search_status)
+        searchStatus!!.findViewById<View>(R.id.search_status_stop).setOnClickListener { resultViewModel.stopProcessing() }
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
@@ -195,8 +208,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 requireActivity()
             )
         recyclerView = view.findViewById(R.id.recyclerViewHome)
-        recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        setResultsLayout(staggered = false)
         recyclerView?.adapter = homeAdapter
+        recyclerView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 0 && !rv.canScrollVertically(1)) resultViewModel.loadMore()
+            }
+        })
         recyclerView?.let { DragSelectTouchListener.attach(it) }
         recyclerView?.enableFastScroll()
 
@@ -263,6 +281,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             resultViewModel.firstResult.collectLatest {
                 firstResult = it
+                setResultsLayout(staggered = it?.isSearchPost() == true)
             }
         }
 
@@ -316,6 +335,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         lifecycleScope.launch {
+            launch {
+                val line = searchStatus!!.findViewById<TextView>(R.id.search_status_line)
+                val previous = searchStatus!!.findViewById<TextView>(R.id.search_status_previous)
+                resultViewModel.searchStatus.collect { status ->
+                    previous.text = if (status == null || line.text == getString(R.string.loading)) "" else line.text
+                    previous.isVisible = previous.text.isNotEmpty()
+                    line.text = status ?: getString(R.string.loading)
+                }
+            }
             launch{
                 resultViewModel.uiState.collectLatest { res ->
                     if (res.errorMessage != null){
@@ -340,6 +368,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         resultViewModel.uiState.update {it.copy(errorMessage  = null) }
                     }
 
+                    showSearchStatus(res.processing)
                     loadingItems = res.processing
                     progressBar.isVisible = loadingItems && totalCount > 0
                     if (res.processing){
@@ -471,45 +500,38 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    private fun showSearchStatus(show: Boolean) {
+        val strip = searchStatus ?: return
+        if (show == strip.isVisible) return
+        strip.isVisible = show
+        strip.findViewById<Chronometer>(R.id.search_status_time).apply {
+            if (show) {
+                base = SystemClock.elapsedRealtime()
+                start()
+            } else {
+                stop()
+            }
+        }
+    }
+
     private fun initMenu() {
         val queriesConstraint = requireView().findViewById<ConstraintLayout>(R.id.queries_constraint)
         val queriesInitStartBtn = queriesConstraint.findViewById<MaterialButton>(R.id.init_search_query)
         val isRightToLeft = resources.getBoolean(R.bool.is_right_to_left)
 
         providersChipGroup = searchView!!.findViewById(R.id.providers)
-        val providers = resources.getStringArray(R.array.search_engines)
-        val providersValues = resources.getStringArray(R.array.search_engines_values).toMutableList()
-
-        for(i in providersValues.indices){
-            val provider = providers[i]
-            val providerValue = providersValues[i]
-            val tmp = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
-            tmp.text = provider
-            tmp.id = i
-            tmp.tag = providersValues[i]
-
-            tmp.setOnClickListener {
-                val editor = sharedPreferences?.edit()
-                editor?.putString("search_engine", providerValue)
-                editor?.apply()
-
-            }
-
-            providersChipGroup?.addView(tmp)
-        }
+        val engineToggle = searchView!!.findViewById<MaterialButtonToggleGroup>(R.id.search_engine_toggle)
 
         chipGroupDivider = requireView().findViewById(R.id.chipGroupDivider)
 
         searchView!!.addTransitionListener { _, _, newState ->
             if (newState == SearchView.TransitionState.SHOWN) {
-                val currentProvider = sharedPreferences?.getString("search_engine", "ytsearch")
-                providersChipGroup?.children?.forEach {
-                    val tmp = providersChipGroup?.findViewById<Chip>(it.id)
-                    if (tmp?.tag?.equals(currentProvider) == true) {
-                        tmp.isChecked = true
-                        return@forEach
-                    }
+                searchEngine = Engine.preferred(sharedPreferences!!)
+                engineToggle.setUpOptions(Engine.entries.map { it.name to getString(it.label) }, { searchEngine.name }) {
+                    searchEngine = Engine.valueOf(it)
+                    showSearchProviders()
                 }
+                showSearchProviders()
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
                     providersChipGroup?.visibility = GONE
@@ -726,6 +748,32 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     }
 
+    private fun showSearchProviders() {
+        val gallery = searchEngine == Engine.gallerydl
+        val names = resources.getStringArray(if (gallery) R.array.gallery_search_engines else R.array.search_engines)
+        val values = resources.getStringArray(if (gallery) R.array.gallery_search_engines_values else R.array.search_engines_values)
+        val key = if (gallery) "gallery_search_engine" else "search_engine"
+        val current = sharedPreferences!!.getString(key, values.first())
+        providersChipGroup!!.removeAllViews()
+        values.forEachIndexed { i, value ->
+            val chip = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
+            chip.text = names[i]
+            chip.id = i
+            chip.tag = value
+            chip.isChecked = value == current
+            chip.setOnClickListener { sharedPreferences!!.edit { putString(key, value) } }
+            providersChipGroup!!.addView(chip)
+        }
+    }
+
+    private fun setResultsLayout(staggered: Boolean) {
+        val rv = recyclerView ?: return
+        if (if (staggered) rv.layoutManager is StaggeredGridLayoutManager else rv.layoutManager is GridLayoutManager) return
+        val columns = resources.getInteger(R.integer.grid_size)
+        rv.layoutManager = if (staggered) StaggeredGridLayoutManager(columns * HomeAdapter.TILES_PER_CARD, StaggeredGridLayoutManager.VERTICAL)
+            else GridLayoutManager(context, columns)
+    }
+
     private fun initSearch(searchView: SearchView){
 
         queryList = mutableListOf()
@@ -762,25 +810,27 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if(sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command"){
                 if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()){
                     if (sharedPreferences!!.getBoolean("download_card", true)) {
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first(), searchEngine)
                         withContext(Dispatchers.Main){
                             showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                                resultItem = result,
                                 type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                             )
                         }
                     } else {
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first(), searchEngine)
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            result = result,
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                         )
                         downloadViewModel.queueDownloads(listOf(downloadItem))
                     }
 
                 }else{
-                    resultViewModel.parseQueries(queryList){}
+                    resultViewModel.parseQueries(queryList, searchEngine){}
                 }
             }else{
-                resultViewModel.parseQueries(queryList){}
+                resultViewModel.parseQueries(queryList, searchEngine){}
             }
         }
     }
@@ -919,7 +969,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         disableUpdateData = true
                     )
                 }
-            } else {
+            } else withContext(Dispatchers.IO) {
                 val downloadItem = downloadViewModel.createDownloadItemFromResult(
                     result = downloadViewModel.createEmptyResultItem(url),
                     givenType = type
@@ -973,6 +1023,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     override fun onCardDetailsClick(item: ResultItem) {
+        if (!item.engine.hasResultDetails) {
+            showSingleDownloadSheet(item, item.engine.defaultType)
+            return
+        }
         if (parentFragmentManager.findFragmentByTag("resultDetails") == null){
             val bundle = Bundle()
             bundle.putParcelable("result", item)

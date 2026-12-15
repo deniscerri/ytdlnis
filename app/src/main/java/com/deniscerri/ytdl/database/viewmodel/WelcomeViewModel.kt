@@ -11,6 +11,7 @@ class WelcomeViewModel : ViewModel() {
     var restoredSettings = false
     var updateApp = true
     var autoUpdateYtdlp = true
+    var autoUpdateGalleryDl = true
     var backgroundUpdateCheck = true
     var backgroundUpdateTypes = UpdateCheckWorker.DEFAULT_TYPES.toMutableSet()
 

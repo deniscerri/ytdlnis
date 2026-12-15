@@ -34,6 +34,8 @@ class DragSelectTouchListener private constructor(private val recyclerView: Recy
     private var current = RecyclerView.NO_POSITION
     // read on the first move, the card's long click may run after our long press callback
     private var anchorSelected: Boolean? = null
+    // the anchor's state when our long press fired, to tell when its own long click has run
+    private var anchorBefore = false
     // state of each item before the drag touched it, so moving back restores it
     private val original = mutableMapOf<Int, Boolean>()
     private var lastX = 0f
@@ -52,6 +54,7 @@ class DragSelectTouchListener private constructor(private val recyclerView: Recy
             anchor = position
             current = position
             anchorSelected = null
+            anchorBefore = (recyclerView.adapter as Selectable).isItemSelected(position)
             original.clear()
             lastX = e.x
             lastY = e.y
@@ -83,6 +86,8 @@ class DragSelectTouchListener private constructor(private val recyclerView: Recy
                 stop()
                 false
             }
+            // taking the touch cancels the card's own long click, so the finger still on it waits for that to toggle it
+            MotionEvent.ACTION_MOVE -> positionAt(e.x, e.y) != anchor || (recyclerView.adapter as Selectable).isItemSelected(anchor) != anchorBefore
             else -> true
         }
     }

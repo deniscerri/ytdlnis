@@ -453,35 +453,16 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
             sortSheet.show()
         }
 
-        //format
-        val audio = fragmentView.findViewById<Chip>(R.id.audio_chip)
-        audio.setOnClickListener {
-            if (audio.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.audio.toString())
-                audio.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                audio.isChecked = false
-            }
-        }
-        val video = fragmentView.findViewById<Chip>(R.id.video_chip)
-        video.setOnClickListener {
-            if (video.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.video.toString())
-                video.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                video.isChecked = false
-            }
-        }
-        val command = fragmentView.findViewById<Chip>(R.id.command_chip)
-        command.setOnClickListener {
-            if (command.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.command.toString())
-                command.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                command.isChecked = false
+        //format: the chip group allows one type at a time, unchecking shows all again
+        mapOf(
+            R.id.audio_chip to DownloadType.audio,
+            R.id.video_chip to DownloadType.video,
+            R.id.command_chip to DownloadType.command,
+            R.id.gallery_chip to DownloadType.gallery
+        ).forEach { (id, type) ->
+            val chip = fragmentView.findViewById<Chip>(id)
+            chip.setOnClickListener {
+                historyViewModel.setTypeFilter(if (chip.isChecked) type.toString() else "")
             }
         }
 

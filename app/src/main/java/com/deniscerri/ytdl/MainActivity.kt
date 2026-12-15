@@ -33,6 +33,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.ui.setupWithNavController
 import androidx.preference.PreferenceManager
 import com.anggrayudi.storage.file.getAbsolutePath
+import com.deniscerri.ytdl.core.GalleryDlUpdater
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.enums.DownloadType
@@ -521,6 +522,12 @@ class MainActivity : BaseActivity() {
                         }
                     }
                 } catch (err: Exception) {}
+            }
+        }
+
+        if (preferences.getBoolean("auto_update_gallerydl", true)) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { GalleryDlUpdater.update(this@MainActivity) }
             }
         }
     }
