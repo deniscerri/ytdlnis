@@ -194,10 +194,10 @@ class ShareActivity : BaseActivity() {
                     navController.setGraph(R.navigation.share_nav_graph, bundle)
                 }else{
                     Toast.makeText(this@ShareActivity, "${getString(R.string.downloading)} $inputQuery", Toast.LENGTH_SHORT).show()
-                    // without a card nobody can switch engines, so pick the one with an extractor for the link
-                    val result = existing ?: withContext(Dispatchers.IO) { downloadViewModel.createUnfetchedResultItem(inputQuery) }
+                    val result = existing ?: downloadViewModel.createEmptyResultItem(inputQuery)
 
-                    lifecycleScope.launch(Dispatchers.IO){
+                    // queue before finishing: finish() cancels lifecycleScope, which would drop a download still being queued
+                    withContext(Dispatchers.IO) {
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
                             result = result,
                             givenType = downloadType)

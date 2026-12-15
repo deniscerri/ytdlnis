@@ -59,14 +59,6 @@ class GalleryDlUtil(private val context: Context) {
         writeMetadata = prefs.getBoolean("gallery_write_metadata", false)
     )
 
-    fun switchToGalleryDl(item: DownloadItem) {
-        item.engine = Engine.gallerydl
-        item.type = DownloadType.gallery
-        item.engineOptions = defaultOptions()
-        item.downloadPath = prefs.getString("gallery_path", FileUtil.getDefaultGalleryPath())!!
-        item.extraCommands = commandTemplateDao.getAllTemplatesAsExtraCommandsForGallery().matchingUrl(item.url).joinToString(" ") { it.content }
-    }
-
     fun buildRequest(item: DownloadItem): YTDLRequest {
         // like yt-dlp, files land in the item's cache folder first and the worker moves them to the download path
         val outDir = File(FileUtil.getCacheDownloadsPath(context), item.id.toString())

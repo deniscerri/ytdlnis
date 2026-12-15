@@ -800,8 +800,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             )
                         }
                     } else {
-                        // without a card nobody can switch engines, so pick the one with an extractor for the link
-                        val result = downloadViewModel.createUnfetchedResultItem(queryList.first())
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first())
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
                             result = result,
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
@@ -952,7 +951,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         disableUpdateData = true
                     )
                 }
-            } else {
+            } else withContext(Dispatchers.IO) {
                 val downloadItem = downloadViewModel.createDownloadItemFromResult(
                     result = downloadViewModel.createEmptyResultItem(url),
                     givenType = type

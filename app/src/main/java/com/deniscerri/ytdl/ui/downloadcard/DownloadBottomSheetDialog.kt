@@ -612,7 +612,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }.also { engineSupport = it }
             val other = otherEngine()
             switchEngineBtn.text = getString(R.string.use_engine, getString(other.label))
-            switchEngineBtn.isVisible = if (other == Engine.gallerydl) support.gallerydl else support.ytdlp
+            switchEngineBtn.isVisible = support.supports(other)
         }
     }
 

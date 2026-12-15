@@ -35,6 +35,7 @@ import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.Extensions.fixYtdlpPath
 import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
+import com.deniscerri.ytdl.util.DownloadItemUtil
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.WorkerEventBus
@@ -104,6 +105,7 @@ class DownloadWorker(
         val resultRepo = ResultRepository(dbManager.resultDao, commandTemplateDao, context)
         val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
         val galleryDlUtil = GalleryDlUtil(context)
+        val downloadItemUtil = DownloadItemUtil(context)
         val handler = Handler(Looper.getMainLooper())
         val alarmScheduler = AlarmScheduler(context)
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -186,7 +188,8 @@ class DownloadWorker(
                 items.take(concurrentDownloads).filter {  it.id !in running }
             }
 
-            eligibleDownloads.forEach{downloadItem ->
+            eligibleDownloads.forEach{ queuedItem ->
+                var downloadItem = queuedItem
                 priorityItemIDs.remove(downloadItem.id)
 
                 val notification = notificationUtil.createDownloadServiceNotification(openDownloadQueue, downloadItem.title.ifEmpty { downloadItem.url })
@@ -311,15 +314,17 @@ class DownloadWorker(
                                 engine.execute(downloadItem, request, onProgress)
                             } catch (e: Exception) {
 
-                                val canFallBack = downloadItem.engine == Engine.ytdlp && downloadItem.type != DownloadType.command &&
+                                val failedEngine = downloadItem.engine
+                                val otherEngine = Engine.entries.first { it != failedEngine }
+                                val canFallBack = downloadItem.type != DownloadType.command &&
                                     e !is RuntimeManager.CanceledException && !this@DownloadWorker.isStopped &&
-                                    resultRepo.getEngineSupport(downloadItem.url).gallerydl
+                                    resultRepo.getEngineSupport(downloadItem.url).supports(otherEngine)
                                 if (!canFallBack) throw e
 
                                 FileUtil.deleteConfigFiles(request)
                                 tempFileDir.deleteRecursively()
                                 tempFileDir.mkdirs()
-                                galleryDlUtil.switchToGalleryDl(downloadItem)
+                                downloadItem = downloadItemUtil.switchEngine(downloadItem, otherEngine)
                                 downloadLocation = downloadItem.downloadPath
                                 dao.update(downloadItem)
                                 engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
@@ -327,10 +332,10 @@ class DownloadWorker(
                                 writeDirectly = writeDirectly && engine.canWriteDirectly
                                 commandString = engine.describe(request)
 
-                                onProgress(0, "\nyt-dlp failed, trying again with gallery-dl\n" +
+                                onProgress(0, "\n${resources.getString(failedEngine.label)} failed, trying again with ${resources.getString(otherEngine.label)}\n" +
                                     "Engine: ${downloadItem.engine.name}\n" +
                                     "Command:\n$commandString \n")
-                                // the final log replaces the streamed one, so it has to keep the yt-dlp attempt too
+                                // the final log replaces the streamed one, so it has to keep the first attempt too
                                 initialLogDetails = logString.toString()
                                 engine.execute(downloadItem, request, onProgress)
                             }

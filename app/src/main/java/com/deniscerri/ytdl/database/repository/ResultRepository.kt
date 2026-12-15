@@ -68,9 +68,10 @@ except Exception:
     pass
 print(json.dumps(out))
 """.trimIndent()
+
+        const val YTDLNIS_SEARCH = "YTDLNIS_SEARCH"
     }
 
-    val YTDLNIS_SEARCH = "YTDLNIS_SEARCH"
     var itemCount = MutableStateFlow(-1)
     val searchStatus = MutableStateFlow<String?>(null)
 
@@ -94,7 +95,9 @@ print(json.dumps(out))
         searchStatus.value = line
     }
 
-    data class EngineSupport(val ytdlp: Boolean, val gallerydl: Boolean)
+    data class EngineSupport(val ytdlp: Boolean, val gallerydl: Boolean) {
+        fun supports(engine: Engine) = if (engine == Engine.gallerydl) gallerydl else ytdlp
+    }
 
     fun getEngineSupport(url: String): EngineSupport {
         val res = runCatching { RuntimeManager.executePythonScript(ENGINE_SUPPORT_SCRIPT, listOf(url)) }.getOrNull()
