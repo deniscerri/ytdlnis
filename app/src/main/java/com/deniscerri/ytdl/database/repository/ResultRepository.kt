@@ -52,8 +52,11 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         private val deArrowJobs = mutableListOf<Job>()
 
         private val ENGINE_SUPPORT_SCRIPT = """
-import sys, json
+import sys, json, re
+from urllib.parse import urlparse
 urls = sys.argv[1:]
+# direct media links are left to yt-dlp's generic extractor, the only one that takes them
+media = re.compile(r"\.(m3u8|mpd|mp4|m4v|webm|mkv|mov|mp3|m4a|ogg|opus|flac|wav)$", re.I)
 out = {"gallerydl": [False] * len(urls), "ytdlp": [False] * len(urls)}
 try:
     from gallery_dl import extractor
@@ -63,7 +66,7 @@ except Exception:
 try:
     from yt_dlp.extractor import gen_extractor_classes
     ies = [ie for ie in gen_extractor_classes() if ie.ie_key() != "Generic"]
-    out["ytdlp"] = [any(ie.suitable(u) for ie in ies) for u in urls]
+    out["ytdlp"] = [any(ie.suitable(u) for ie in ies) or bool(media.search(urlparse(u).path)) for u in urls]
 except Exception:
     pass
 print(json.dumps(out))
@@ -78,6 +81,8 @@ print(json.dumps(out))
     private val youtubeApiUtil = YoutubeApiUtil(context)
     private val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
     private val galleryDlUtil = GalleryDlUtil(context)
+    /** The gallery-dl search shown and the file its next page starts at; null when there is none to load. */
+    private var gallerySearch: Pair<String, Int>? = null
     private var newPipeUtil = NewPipeUtil(context)
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -175,7 +180,9 @@ print(json.dumps(out))
     suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean, engine: Engine = Engine.preferred(sharedPreferences)) : List<ResultItem>{
         if (engine == Engine.gallerydl) {
             searchStatus.value = context.getString(R.string.status_fetching_with, context.getString(engine.label))
-            return getFromGalleryDl(GalleryDlUtil.searchUrl(sharedPreferences.getString("gallery_search_engine", null), inputQuery), resetResults, addToResults)
+            return getFromGalleryDl(inputQuery, resetResults, addToResults, searchFrom = 1).also {
+                if (resetResults && it.isNotEmpty()) gallerySearch = inputQuery to 1 + GalleryDlUtil.PREVIEW_LIMIT
+            }
         }
         if (resetResults) deleteAll()
         val res = when(sharedPreferences.getString("search_engine", "ytsearch")) {
@@ -421,9 +428,22 @@ print(json.dumps(out))
         }
     }
 
-    private suspend fun getFromGalleryDl(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem> {
+    fun canLoadMore() = gallerySearch != null
+
+    suspend fun loadMore() {
+        val (query, nextFile) = gallerySearch ?: return
+        // a failed or empty page ends the search, so reaching the end again does not repeat it
+        gallerySearch = null
+        val results = getFromGalleryDl(query, resetResults = false, addToResults = true, searchFrom = nextFile)
+        if (results.isNotEmpty()) gallerySearch = query to nextFile + GalleryDlUtil.PREVIEW_LIMIT
+    }
+
+    private suspend fun getFromGalleryDl(inputQuery: String, resetResults: Boolean, addToResults: Boolean, searchFrom: Int? = null) : List<ResultItem> {
         if (resetResults) deleteAll()
-        val results = galleryDlUtil.getResults(inputQuery, onLog = ::logSearchStatus)
+        var results = if (searchFrom != null) galleryDlUtil.search(sharedPreferences.getString("gallery_search_engine", null), inputQuery, searchFrom, ::logSearchStatus)
+            else galleryDlUtil.getResults(inputQuery, onLog = ::logSearchStatus)
+        // pages overlap by a file, and a post can span two pages
+        if (!resetResults && searchFrom != null) resultDao.getUrls().toSet().let { shown -> results = results.filter { it.url !in shown } }
         results.filter { it.playlistTitle.isBlank() }.forEach { it.playlistTitle = YTDLNIS_SEARCH }
         if (addToResults) {
             resultDao.insertMultiple(results).forEachIndexed { i, id -> results[i].id = id }
@@ -499,6 +519,7 @@ print(json.dumps(out))
     }
 
     suspend fun deleteAll(){
+        gallerySearch = null
         itemCount.value = 0
         cancelDeArrowLookups()
         resultDao.deleteAll()

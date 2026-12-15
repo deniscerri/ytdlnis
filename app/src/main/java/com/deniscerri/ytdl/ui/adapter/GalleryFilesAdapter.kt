@@ -64,7 +64,7 @@ class GalleryFilesAdapter(
         ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.gallery_grid_item, parent, false))
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.contains(SELECTION)) bindSelection(holder, files[position].num in selected, animate = true)
+        if (payloads.contains(SELECTION)) showSelection(holder.check, holder.image, files[position].num in selected, animate = true)
         else onBindViewHolder(holder, position)
     }
 
@@ -81,28 +81,12 @@ class GalleryFilesAdapter(
             val rest = files.size - (previewTiles!! - 1)
             holder.more.text = holder.itemView.context.getString(R.string.gallery_more, rest) + if (truncated) "+" else ""
         }
-        bindSelection(holder, f.num in selected && !moreTile, animate = false)
+        showSelection(holder.check, holder.image, f.num in selected && !moreTile, animate = false)
         // video urls are not images; some sites also refuse hotlinked previews, so a blank tile is expected there
         if (f.type == GalleryDlOptions.TYPE_IMAGE) Picasso.get().load(f.url).fit().centerCrop().into(holder.image)
         else holder.image.setImageDrawable(null)
         holder.card.setOnClickListener {
             if (moreTile) onMore() else onToggle(f.num, f.num !in selected)
-        }
-    }
-
-    private fun bindSelection(holder: ViewHolder, isSelected: Boolean, animate: Boolean) {
-        holder.check.setImageResource(if (isSelected) R.drawable.ic_check_circle else R.drawable.ic_radio_unchecked)
-        holder.check.imageTintList = if (isSelected) ColorStateList.valueOf(MaterialColors.getColor(holder.check, R.attr.colorPrimary)) else null
-        // a disc behind the circle keeps it readable on any image: white under the filled check, a dim one under the empty ring
-        holder.check.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(if (isSelected) Color.WHITE else UNSELECTED_DISC)
-        }
-        val scale = if (isSelected) SELECTED_SCALE else 1f
-        if (animate) holder.image.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
-        else {
-            holder.image.scaleX = scale
-            holder.image.scaleY = scale
         }
     }
 
@@ -113,6 +97,23 @@ class GalleryFilesAdapter(
     }
 
     companion object {
+        /** The check circle of a picked or unpicked image, which shrinks inside its tile when picked. Also used by the home search grid. */
+        fun showSelection(check: ImageView, image: View, isSelected: Boolean, animate: Boolean) {
+            check.setImageResource(if (isSelected) R.drawable.ic_check_circle else R.drawable.ic_radio_unchecked)
+            check.imageTintList = if (isSelected) ColorStateList.valueOf(MaterialColors.getColor(check, R.attr.colorPrimary)) else null
+            // a disc behind the circle keeps it readable on any image: white under the filled check, a dim one under the empty ring
+            check.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (isSelected) Color.WHITE else UNSELECTED_DISC)
+            }
+            val scale = if (isSelected) SELECTED_SCALE else 1f
+            if (animate) image.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
+            else {
+                image.scaleX = scale
+                image.scaleY = scale
+            }
+        }
+
         private const val SELECTION = "selection"
         private const val SELECTED_SCALE = 0.84f
         private const val UNSELECTED_DISC = 0x40000000

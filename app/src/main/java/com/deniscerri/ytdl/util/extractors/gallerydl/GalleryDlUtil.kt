@@ -1,5 +1,6 @@
 package com.deniscerri.ytdl.util.extractors.gallerydl
 
+import com.deniscerri.ytdl.database.repository.ResultRepository
 import android.content.Context
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.core.RuntimeManager
@@ -33,7 +34,18 @@ class GalleryDlUtil(private val context: Context) {
      * [firstFile] > 1 fetches the next page of a gallery's files for the preview grid.
      * [onLog] gets gallery-dl's log lines (e.g. the requests it makes) while it runs.
      */
-    suspend fun getResults(url: String, firstFile: Int = 1, onLog: ((String) -> Unit)? = null): List<ResultItem> {
+    suspend fun getResults(url: String, firstFile: Int = 1, onLog: ((String) -> Unit)? = null): List<ResultItem> =
+        fetch(url, firstFile, onLog)?.let { parseResults(url, it, firstFile) } ?: emptyList()
+
+    /** Searches [engine]'s site (a gallery_search_engine value) for [query], one result per post, from the one holding [firstFile]. */
+    suspend fun search(engine: String?, query: String, firstFile: Int = 1, onLog: ((String) -> Unit)? = null): List<ResultItem> {
+        val site = searchSite(engine)
+        val url = site.url(query)
+        return fetch(url, firstFile, onLog)?.let { parsePosts(url, it, site) } ?: emptyList()
+    }
+
+    /** gallery-dl's -j messages for [url]'s files from [firstFile] on, null when it printed none. */
+    private suspend fun fetch(url: String, firstFile: Int, onLog: ((String) -> Unit)?): JSONArray? {
         val request = YTDLRequest(url)
             .addOption("-j")
             .addOption("--range", "$firstFile-${firstFile + PREVIEW_LIMIT}")
@@ -47,8 +59,8 @@ class GalleryDlUtil(private val context: Context) {
             RuntimeManager.executeGalleryDl(request, processId, onErrLine = onLog) { _, _, line -> out.append(line).append('\n') }
         }
         val start = out.indexOf("[")
-        if (start < 0) return emptyList()
-        return parseResults(url, JSONArray(out.substring(start)), firstFile)
+        if (start < 0) return null
+        return JSONArray(out.substring(start))
     }
 
     suspend fun getFiles(url: String, firstFile: Int = 1): GalleryDlData? =
@@ -127,20 +139,62 @@ class GalleryDlUtil(private val context: Context) {
         private const val MSG_URL = 3
         private const val MSG_QUEUE = 6
 
-        private val SEARCH_URLS = linkedMapOf(
-            "pinterest" to "https://www.pinterest.com/search/pins/?q=%s",
-            "tumblr" to "https://www.tumblr.com/search/%s",
-            "deviantart" to "https://www.deviantart.com/search?q=%s",
-            "wallhaven" to "https://wallhaven.cc/search?q=%s",
-            "flickr" to "https://www.flickr.com/search/?text=%s",
-            "artstation" to "https://www.artstation.com/search?query=%s",
-            "tenor" to "https://tenor.com/search/%s",
-            "safebooru" to "https://safebooru.org/index.php?page=post&s=list&tags=%s"
+        /**
+         * [postUrl] gives a post's own page from its metadata, so the result downloads all its files; null links its first file.
+         * [cover] gives a picture for a post without images, e.g. a video.
+         */
+        class SearchSite(private val template: String, val cover: (JSONObject) -> String? = { null }, val postUrl: (JSONObject) -> String? = { null }) {
+            fun url(query: String) = template.format(URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20"))
+        }
+
+        private fun JSONObject.text(key: String) = optString(key).takeIf { it.isNotBlank() && it != "null" }
+
+        private val SEARCH_SITES = linkedMapOf(
+            // logged out searches hide the pin ids
+            "pinterest" to SearchSite("https://www.pinterest.com/search/pins/?q=%s",
+                cover = { it.optJSONObject("images")?.optJSONObject("474x")?.text("url") }),
+            "tumblr" to SearchSite("https://www.tumblr.com/search/%s") { it.text("post_url") },
+            "deviantart" to SearchSite("https://www.deviantart.com/search?q=%s") { it.text("url") },
+            "wallhaven" to SearchSite("https://wallhaven.cc/search?q=%s") { kw -> kw.text("id")?.let { "https://wallhaven.cc/w/$it" } },
+            "flickr" to SearchSite("https://www.flickr.com/search/?text=%s") { kw ->
+                val owner = kw.optJSONObject("owner")?.text("nsid")
+                kw.text("id")?.takeIf { owner != null }?.let { "https://www.flickr.com/photos/$owner/$it" }
+            },
+            "artstation" to SearchSite("https://www.artstation.com/search?query=%s") { it.text("permalink") },
+            "tenor" to SearchSite("https://tenor.com/search/%s") { it.text("itemurl") },
+            "safebooru" to SearchSite("https://safebooru.org/index.php?page=post&s=list&tags=%s") { kw ->
+                kw.text("id")?.let { "https://safebooru.org/index.php?page=post&s=view&id=$it" }
+            }
         )
 
-        /** The search page of [engine] for [query]; an unknown engine falls back to the first one. */
-        fun searchUrl(engine: String?, query: String): String =
-            (SEARCH_URLS[engine] ?: SEARCH_URLS.values.first()).format(URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20"))
+        /** A post of a search, which [parsePosts] links to the search page; a collection's children have its title instead. */
+        fun ResultItem.isSearchPost() = engine == Engine.gallerydl && playlistTitle == ResultRepository.YTDLNIS_SEARCH && !playlistURL.isNullOrBlank()
+
+        /** By gallery_search_engine value; an unknown one falls back to the first site. */
+        fun searchSite(engine: String?) = SEARCH_SITES[engine] ?: SEARCH_SITES.values.first()
+
+        /**
+         * One result per post of a search, as gallery-dl starts each post with a directory message.
+         * Without any post (e.g. the search failed) the messages are read as one gallery, which reports the errors.
+         */
+        fun parsePosts(searchUrl: String, messages: JSONArray, site: SearchSite): List<ResultItem> {
+            val posts = mutableListOf<JSONArray>()
+            for (i in 0 until messages.length()) {
+                val m = messages.optJSONArray(i) ?: continue
+                if (m.optInt(0) == MSG_DIRECTORY || posts.isEmpty()) posts.add(JSONArray())
+                posts.last().put(m)
+            }
+            val results = posts.flatMap { post ->
+                val file = (0 until post.length()).map { post.getJSONArray(it) }.firstOrNull { it.optInt(0) == MSG_URL }
+                    ?: return@flatMap emptyList()
+                val kw = file.optJSONObject(file.length() - 1) ?: JSONObject()
+                // a "ytdl:" stream needs youtube-dl inside gallery-dl, which is not bundled; the plain link falls back to yt-dlp
+                parseResults(site.postUrl(kw) ?: file.optString(1).removePrefix("ytdl:"), post).map {
+                    it.copy(playlistURL = searchUrl, thumb = it.thumb.ifBlank { site.cover(kw).orEmpty() })
+                }
+            }
+            return results.ifEmpty { parseResults(searchUrl, messages) }
+        }
 
         fun filterExpression(types: List<String>): String? {
             if (types.isEmpty() || types.containsAll(GalleryDlOptions.FILE_TYPES)) return null
@@ -251,7 +305,7 @@ class GalleryDlUtil(private val context: Context) {
         )
 
         private fun title(kw: JSONObject): String {
-            val text = listOf("title", "description", "content", "caption", "filename")
+            val text = listOf("title", "description", "content", "caption", "auto_alt_text", "filename")
                 .map { kw.optString(it).trim() }
                 .firstOrNull { it.isNotBlank() && it != "null" }
             return text?.lineSequence()?.first()?.take(120)

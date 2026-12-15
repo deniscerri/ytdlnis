@@ -1,5 +1,7 @@
 package com.deniscerri.ytdl.ui.home
 
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil.Companion.isSearchPost
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.deniscerri.ytdl.database.enums.Engine
 import androidx.core.content.edit
 import com.deniscerri.ytdl.ui.more.settings.updating.setUpOptions
@@ -206,8 +208,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 requireActivity()
             )
         recyclerView = view.findViewById(R.id.recyclerViewHome)
-        recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        setResultsLayout(staggered = false)
         recyclerView?.adapter = homeAdapter
+        recyclerView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 0 && !rv.canScrollVertically(1)) resultViewModel.loadMore()
+            }
+        })
         recyclerView?.let { DragSelectTouchListener.attach(it) }
         recyclerView?.enableFastScroll()
 
@@ -274,6 +281,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             resultViewModel.firstResult.collectLatest {
                 firstResult = it
+                setResultsLayout(staggered = it?.isSearchPost() == true)
             }
         }
 
@@ -756,6 +764,14 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             chip.setOnClickListener { sharedPreferences!!.edit { putString(key, value) } }
             providersChipGroup!!.addView(chip)
         }
+    }
+
+    private fun setResultsLayout(staggered: Boolean) {
+        val rv = recyclerView ?: return
+        if (if (staggered) rv.layoutManager is StaggeredGridLayoutManager else rv.layoutManager is GridLayoutManager) return
+        val columns = resources.getInteger(R.integer.grid_size)
+        rv.layoutManager = if (staggered) StaggeredGridLayoutManager(columns * HomeAdapter.TILES_PER_CARD, StaggeredGridLayoutManager.VERTICAL)
+            else GridLayoutManager(context, columns)
     }
 
     private fun initSearch(searchView: SearchView){

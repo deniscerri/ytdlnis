@@ -3,7 +3,9 @@ package com.deniscerri.ytdl
 import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.GalleryDlData
 import com.deniscerri.ytdl.database.models.GalleryDlOptions
+import com.deniscerri.ytdl.database.models.parseData
 import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil.Companion.SearchSite
 import com.deniscerri.ytdl.work.engine.GalleryDlEngine
 import com.google.gson.Gson
 import org.json.JSONArray
@@ -15,12 +17,39 @@ import org.junit.Test
 class GalleryDlUtilTest {
 
     @Test
-    fun searchUrlEncodesTheQueryAndFallsBackToTheFirstEngine() {
+    fun searchUrlEncodesTheQueryAndFallsBackToTheFirstSite() {
         // spaces as %20: every curated site reads it, while some treat + literally in paths (tumblr, tenor)
-        assertEquals("https://wallhaven.cc/search?q=black%20cat%20%26%20dog", GalleryDlUtil.searchUrl("wallhaven", " black cat & dog "))
-        assertEquals("https://www.tumblr.com/search/black%20cat", GalleryDlUtil.searchUrl("tumblr", "black cat"))
-        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchUrl("gone", "cat"))
-        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchUrl(null, "cat"))
+        assertEquals("https://wallhaven.cc/search?q=black%20cat%20%26%20dog", GalleryDlUtil.searchSite("wallhaven").url(" black cat & dog "))
+        assertEquals("https://www.tumblr.com/search/black%20cat", GalleryDlUtil.searchSite("tumblr").url("black cat"))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite("gone").url("cat"))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite(null).url("cat"))
+    }
+
+    @Test
+    fun splitsASearchIntoOneResultPerPost() {
+        // shape of a real wallhaven search: a directory message before each post's files
+        val json = JSONArray("""
+            [[2, {"category":"wallhaven","id":"aa"}], [3, "https://w/aa.jpg", {"category":"wallhaven","id":"aa","extension":"jpg"}],
+             [2, {"category":"wallhaven","id":"bb"}], [3, "https://w/bb1.jpg", {"category":"wallhaven","id":"bb","extension":"jpg"}],
+                                                      [3, "https://w/bb2.png", {"category":"wallhaven","id":"bb","extension":"png"}]]
+        """)
+        val results = GalleryDlUtil.parsePosts("https://search", json, GalleryDlUtil.searchSite("wallhaven"))
+        assertEquals(listOf("https://wallhaven.cc/w/aa", "https://wallhaven.cc/w/bb"), results.map { it.url })
+        assertEquals(listOf(1, 2), (results[1].parseData() as GalleryDlData).files.map { it.num })
+
+        // without a post page the result links its file
+        assertEquals("https://w/aa.jpg", GalleryDlUtil.parsePosts("https://search", json, SearchSite("%s")).first().url)
+
+        // a video post: its stream without the youtube-dl prefix, and the site's cover as its picture
+        val video = JSONArray("""[[2, {"category":"pinterest"}], [3, "ytdl:https://v/a.m3u8", {"category":"pinterest","extension":"mp4","cover":"https://i/a.jpg"}]]""")
+        val post = GalleryDlUtil.parsePosts("https://search", video, SearchSite("%s", cover = { it.optString("cover") })).single()
+        assertEquals("https://v/a.m3u8", post.url)
+        assertEquals("https://i/a.jpg", post.thumb)
+    }
+
+    @Test(expected = Exception::class)
+    fun aFailedSearchReportsItsError() {
+        GalleryDlUtil.parsePosts("https://search", JSONArray("""[[-1, {"error":"HttpError","message":"429"}]]"""), SearchSite("%s"))
     }
 
     @Test

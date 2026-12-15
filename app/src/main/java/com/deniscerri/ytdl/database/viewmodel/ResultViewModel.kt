@@ -265,6 +265,21 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     fun getEngineSupport(url: String) = repository.getEngineSupport(url)
 
+    fun loadMore() {
+        if (uiState.value.processing || !repository.canLoadMore()) return
+        uiState.update { it.copy(processing = true, errorMessage = null) }
+        parsingQueries = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.loadMore()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiState.update { it.copy(errorMessage = e.message.toString()) }
+            } finally {
+                uiState.update { it.copy(processing = false) }
+            }
+        }
+    }
+
     fun stopProcessing() {
         cancelParsingQueries()
         homeRecommendationsJob?.cancel()
