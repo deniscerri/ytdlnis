@@ -156,7 +156,6 @@
     <string name="preferred_download_engine">Preferred download engine</string>
     <string name="use_engine">Use %1$s</string>
     <string name="status_fetching_with">Fetching with %1$s</string>
-    <string name="status_checking_support">Checking which engines support the link</string>
     <string name="status_failed_trying">%1$s failed, trying %2$s</string>
     <string name="status_nothing_trying">%1$s found nothing, trying %2$s</string>
     <string name="status_links_done">%1$d of %2$d links done</string>
@@ -233,6 +232,7 @@
     <string name="video_recommendations_summary">Get recommended videos on the home screen</string>
     <string name="preferred_search_engine">Preferred search engine</string>
     <string name="preferred_search_engine_summary">The search engine to use for in-app searches</string>
+    <string name="preferred_gallery_search_engine">Preferred gallery-dl search engine</string>
     <string name="format_filtering_hint">All items must be of the same type to use this option</string>
     <string name="preferred_home_screen">Preferred home screen</string>
     <string name="undo">Undo</string>

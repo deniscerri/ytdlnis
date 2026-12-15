@@ -172,7 +172,11 @@ print(json.dumps(out))
         return ytdlpUtil.getMuxedStreamUrl(url)
     }
 
-    suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
+    suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean, engine: Engine = Engine.preferred(sharedPreferences)) : List<ResultItem>{
+        if (engine == Engine.gallerydl) {
+            searchStatus.value = context.getString(R.string.status_fetching_with, context.getString(engine.label))
+            return getFromGalleryDl(GalleryDlUtil.searchUrl(sharedPreferences.getString("gallery_search_engine", null), inputQuery), resetResults, addToResults)
+        }
         if (resetResults) deleteAll()
         val res = when(sharedPreferences.getString("search_engine", "ytsearch")) {
             "ytsearch" -> newPipeUtil.search(inputQuery)
@@ -388,11 +392,8 @@ print(json.dumps(out))
         // the engine that gave up before this one, and whether it failed rather than found nothing
         var previous: Pair<Engine, Boolean>? = null
         for (engine in order) {
-            if (engine == Engine.gallerydl) {
-                logSearchStatus(context.getString(R.string.status_checking_support))
-                if (!getEngineSupport(inputQuery).gallerydl) continue
-            }
-            logSearchStatus(previous?.let { (prev, failed) ->
+            // the app's own message, not a tool line, so it skips the logSearchStatus filter
+            searchStatus.value = (previous?.let { (prev, failed) ->
                 context.getString(if (failed) R.string.status_failed_trying else R.string.status_nothing_trying,
                     context.getString(prev.label), context.getString(engine.label))
             } ?: context.getString(R.string.status_fetching_with, context.getString(engine.label)))
@@ -590,7 +591,7 @@ print(json.dumps(out))
                 }
             }
             SourceType.SEARCH_QUERY -> {
-                search(inputQuery, resetResults, addToResults)
+                search(inputQuery, resetResults, addToResults, firstEngine ?: Engine.preferred(sharedPreferences))
             }
             SourceType.OTHER_URL -> {
                 getFromURL(inputQuery, resetResults, addToResults, singleItem, firstEngine ?: Engine.preferred(sharedPreferences))

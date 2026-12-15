@@ -16,6 +16,15 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/search_engine_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_marginTop="5dp"
+                app:selectionRequired="false"
+                app:singleSelection="true" />
+
             <HorizontalScrollView
                 android:layout_width="wrap_content"
                 android:scrollbars="none"

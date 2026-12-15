@@ -15,6 +15,15 @@ import org.junit.Test
 class GalleryDlUtilTest {
 
     @Test
+    fun searchUrlEncodesTheQueryAndFallsBackToTheFirstEngine() {
+        // spaces as %20: every curated site reads it, while some treat + literally in paths (tumblr, tenor)
+        assertEquals("https://wallhaven.cc/search?q=black%20cat%20%26%20dog", GalleryDlUtil.searchUrl("wallhaven", " black cat & dog "))
+        assertEquals("https://www.tumblr.com/search/black%20cat", GalleryDlUtil.searchUrl("tumblr", "black cat"))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchUrl("gone", "cat"))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchUrl(null, "cat"))
+    }
+
+    @Test
     fun parsesFilesIntoOneResult() {
         // shape of real `gallery-dl -j` output: [2, dir-meta], [3, url, file-meta]
         val json = JSONArray("""

@@ -55,7 +55,7 @@ class UpdateChannelPreference @JvmOverloads constructor(
         holder.isDividerAllowedBelow = false
 
         val group = holder.findViewById(R.id.channel_group) as MaterialButtonToggleGroup
-        group.setUpChannels(channels, { selectedChannel }) { value ->
+        group.setUpOptions(channels, { selectedChannel }) { value ->
             // the group already shows the new selection, no need to rebind
             selected = value
             onChannelSelected?.invoke(value)
@@ -64,12 +64,12 @@ class UpdateChannelPreference @JvmOverloads constructor(
 }
 
 /**
- * Fills a [MaterialButtonToggleGroup] with one outlined button per channel. Shared by the update settings
- * and the welcome screen so both look the same.
+ * Fills a [MaterialButtonToggleGroup] with one outlined button per option, e.g. the update channels
+ * (shared by the update settings and the welcome screen) or the home search's engine.
  * @param channels pairs of (value, label)
  * @param selected the value currently active, which may not be one of the options (a custom source)
  */
-fun MaterialButtonToggleGroup.setUpChannels(
+fun MaterialButtonToggleGroup.setUpOptions(
     channels: List<Pair<String, String>>,
     selected: () -> String?,
     onSelected: (String) -> Unit

@@ -199,6 +199,29 @@
         <item>netsearch</item>
     </array>
 
+    <!-- gallery-dl search pages, see GalleryDlUtil.searchUrl -->
+    <array name="gallery_search_engines">
+        <item>Pinterest</item>
+        <item>Tumblr</item>
+        <item>DeviantArt</item>
+        <item>Wallhaven</item>
+        <item>Flickr</item>
+        <item>ArtStation</item>
+        <item>Tenor</item>
+        <item>Safebooru</item>
+    </array>
+
+    <array name="gallery_search_engines_values">
+        <item>pinterest</item>
+        <item>tumblr</item>
+        <item>deviantart</item>
+        <item>wallhaven</item>
+        <item>flickr</item>
+        <item>artstation</item>
+        <item>tenor</item>
+        <item>safebooru</item>
+    </array>
+
     <array name="start_destination">
         <item>@string/home</item>
         <item>@string/downloads</item>

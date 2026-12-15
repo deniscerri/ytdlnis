@@ -355,12 +355,13 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         }
     }
 
-    suspend fun parseQueries(inputQueries: List<String>, onResult: (list: List<ResultItem?>) -> Unit) {
+    /** [firstEngine] searches text and is tried first on links, instead of the preferred download engine. */
+    suspend fun parseQueries(inputQueries: List<String>, firstEngine: Engine? = null, onResult: (list: List<ResultItem?>) -> Unit) {
         if (parsingQueries == null || parsingQueries?.isCancelled == true || parsingQueries?.isCompleted == true) {
             // a new search starts a new list of failures
             clearFailedQueries()
             parsingQueries = viewModelScope.launch(Dispatchers.IO) {
-                parseQueriesImpl(inputQueries, trackFailures = true) {
+                parseQueriesImpl(inputQueries, trackFailures = true, firstEngine = firstEngine) {
                     onResult(it)
                 }
             }

@@ -19,6 +19,7 @@ import com.deniscerri.ytdl.util.FileUtil
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URLEncoder
 
 class GalleryDlUtil(private val context: Context) {
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -41,10 +42,11 @@ class GalleryDlUtil(private val context: Context) {
         commandTemplateDao.getAllTemplatesAsDataFetchingExtraCommands(Engine.gallerydl).matchingUrl(url).forEach {
             request.addCommands(splitArgs(it.content))
         }
-        val out = RuntimeManager.runKillable { processId ->
-            RuntimeManager.executeGalleryDl(request, processId, onErrLine = onLog)
-        }.out
-        val start = out.indexOf('[')
+        val out = StringBuilder()
+        RuntimeManager.runKillable { processId ->
+            RuntimeManager.executeGalleryDl(request, processId, onErrLine = onLog) { _, _, line -> out.append(line).append('\n') }
+        }
+        val start = out.indexOf("[")
         if (start < 0) return emptyList()
         return parseResults(url, JSONArray(out.substring(start)), firstFile)
     }
@@ -124,6 +126,21 @@ class GalleryDlUtil(private val context: Context) {
         private const val MSG_DIRECTORY = 2
         private const val MSG_URL = 3
         private const val MSG_QUEUE = 6
+
+        private val SEARCH_URLS = linkedMapOf(
+            "pinterest" to "https://www.pinterest.com/search/pins/?q=%s",
+            "tumblr" to "https://www.tumblr.com/search/%s",
+            "deviantart" to "https://www.deviantart.com/search?q=%s",
+            "wallhaven" to "https://wallhaven.cc/search?q=%s",
+            "flickr" to "https://www.flickr.com/search/?text=%s",
+            "artstation" to "https://www.artstation.com/search?query=%s",
+            "tenor" to "https://tenor.com/search/%s",
+            "safebooru" to "https://safebooru.org/index.php?page=post&s=list&tags=%s"
+        )
+
+        /** The search page of [engine] for [query]; an unknown engine falls back to the first one. */
+        fun searchUrl(engine: String?, query: String): String =
+            (SEARCH_URLS[engine] ?: SEARCH_URLS.values.first()).format(URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20"))
 
         fun filterExpression(types: List<String>): String? {
             if (types.isEmpty() || types.containsAll(GalleryDlOptions.FILE_TYPES)) return null

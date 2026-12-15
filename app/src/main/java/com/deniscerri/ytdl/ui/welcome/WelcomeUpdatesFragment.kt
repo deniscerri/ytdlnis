@@ -13,7 +13,7 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.viewmodel.WelcomeViewModel
-import com.deniscerri.ytdl.ui.more.settings.updating.setUpChannels
+import com.deniscerri.ytdl.ui.more.settings.updating.setUpOptions
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -129,7 +129,7 @@ class WelcomeUpdatesFragment : Fragment(R.layout.fragment_welcome_updates) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
         // a custom source leaves the group without a selection, same as in the settings
-        channelGroup.setUpChannels(builtInValues.zip(titles), { viewModel.ytdlpSource }) { value ->
+        channelGroup.setUpOptions(builtInValues.zip(titles), { viewModel.ytdlpSource }) { value ->
             viewModel.ytdlpSource = value
             viewModel.ytdlpSourceLabel = titles[builtInValues.indexOf(value)]
             updateCustomSummary()
