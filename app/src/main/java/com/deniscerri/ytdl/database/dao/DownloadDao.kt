@@ -126,6 +126,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET status='Queued', downloadStartTime = -1 where status in ('Paused', 'QueuedPaused')")
     suspend fun resetPausedToQueued()
 
+    @Query("UPDATE downloads SET status='Queued' WHERE status='Active'")
+    suspend fun resetActiveToQueued()
+
     @Query("SELECT id FROM downloads WHERE status in('Active','Queued', 'QueuedPaused', 'Paused')")
     fun getActiveAndQueuedDownloadIDs() : List<Long>
 

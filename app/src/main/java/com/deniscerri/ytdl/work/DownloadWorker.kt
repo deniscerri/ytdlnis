@@ -86,6 +86,8 @@ class DownloadWorker(
         val workManager = WorkManager.Companion.getInstance(context)
         if (workManager.isRunning("download") || isStopped) return Result.Failure()
 
+        DBManager.getInstance(context).downloadDao.resetActiveToQueued()
+
         setForegroundSafely()
 
         val parentContext = currentCoroutineContext()
