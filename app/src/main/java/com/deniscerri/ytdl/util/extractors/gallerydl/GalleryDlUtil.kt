@@ -112,6 +112,7 @@ class GalleryDlUtil(private val context: Context) {
     private fun addNetworkOptions(request: YTDLRequest) {
         if (prefs.getBoolean("use_cookies", false)) FileUtil.getCookieFile(context) { request.addOption("--cookies", it) }
         prefs.getString("proxy", "")?.takeIf { it.isNotBlank() }?.let { request.addOption("--proxy", it) }
+        if (prefs.getBoolean("force_ipv4", false)) request.addOption("-4")
         prefs.getString("limit_rate", "")?.takeIf { it.isNotBlank() }?.let { request.addOption("-r", it) }
         prefs.getString("retries", "")?.takeIf { it.isNotBlank() }?.let { request.addOption("-R", it) }
     }
