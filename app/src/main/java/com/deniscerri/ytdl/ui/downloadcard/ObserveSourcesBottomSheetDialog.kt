@@ -489,6 +489,16 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
 
                 val category = ObserveSourcesRepository.EveryCategory.entries[categoryAdapter.getPosition(everyCat.text.toString())]
 
+                // Editing a source must not reset the run counter: with
+                // "only new uploads" that re-baselines and permanently
+                // ignores uploads published since the last run. Only reset
+                // when the URL changed or the option was just enabled.
+                val urlChanged = currentItem != null &&
+                    currentItem!!.url != url.editText!!.text.toString()
+                val onlyNewJustEnabled = getOnlyNewUploads.isChecked &&
+                    currentItem?.getOnlyNewUploads != true
+                val resetBaseline = currentItem == null || urlChanged || onlyNewJustEnabled
+
                 val observeItem = ObserveSourcesItem(
                     id = currentItem?.id ?: 0,
                     name = title.editText!!.text.toString(),
@@ -516,12 +526,12 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
                     startsTime = startTime.tag as Long,
                     endsDate = ends,
                     endsAfterCount = endsAfterCount,
-                    runCount = 0,
+                    runCount = if (resetBaseline) 0 else currentItem!!.runCount,
                     getOnlyNewUploads = getOnlyNewUploads.isChecked,
                     syncWithSource = syncWithSource.isChecked,
                     retryMissingDownloads = retryMissingDownloads.isChecked,
-                    alreadyProcessedLinks = currentItem?.alreadyProcessedLinks ?: mutableListOf(),
-                    ignoredLinks = if (!getOnlyNewUploads.isChecked){
+                    alreadyProcessedLinks = if (urlChanged) mutableListOf() else currentItem?.alreadyProcessedLinks ?: mutableListOf(),
+                    ignoredLinks = if (!getOnlyNewUploads.isChecked || urlChanged){
                         mutableListOf()
                     }else{
                         currentItem?.ignoredLinks ?: mutableListOf()

@@ -175,16 +175,30 @@ class NewPipeUtil(context: Context) {
             val req = ChannelInfo.getInfo(ServiceList.YouTube, url)
             println(Gson().toJson(req))
             val items = mutableListOf<ResultItem>()
-            for (tab in req.tabs) {
-                if (listOf("videos", "shorts", "livestreams").contains(tab.contentFilters[0])) {
-                    val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
-                    val tmp = getChannelTabData(tab, tabInfo, req.name, "${url}/${tabInfo.url.split("/").last()}") {
-                        progress(it)
-                    }
-                    if (tmp.isFailure) continue
-                    else items.addAll(tmp.getOrNull()!!)
-                }
+            // Respect a tab suffix in the URL (e.g. /videos, /streams):
+            // fetching every tab downloads shorts/streams the user excluded.
+            val requestedTab = when (url.trimEnd('/').substringAfterLast('/').lowercase()) {
+                "videos" -> "videos"
+                "shorts" -> "shorts"
+                "streams", "live", "livestreams" -> "livestreams"
+                else -> null
             }
+            var anyTabSucceeded = false
+            for (tab in req.tabs) {
+                val filter = tab.contentFilters.firstOrNull() ?: continue
+                if (!listOf("videos", "shorts", "livestreams").contains(filter)) continue
+                if (requestedTab != null && filter != requestedTab) continue
+                val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
+                val tmp = getChannelTabData(tab, tabInfo, req.name, tabInfo.url) {
+                    progress(it)
+                }
+                if (tmp.isFailure) continue
+                anyTabSucceeded = true
+                items.addAll(tmp.getOrNull()!!)
+            }
+            // Signal failure so callers can fall back to yt-dlp instead of
+            // treating an empty result as "nothing new".
+            if (!anyTabSucceeded) return Result.failure(Throwable("No channel tab could be fetched"))
             return Result.success(items)
         }catch (e: Exception) {
             return Result.failure(e)

@@ -653,7 +653,7 @@ object Extensions {
         return youtubeUrlRegex.containsMatchIn(this)
     }
 
-    private val youtubeChannelUrlRegex = Regex("((^(https?)://)?(www.)?(m.)?youtu(.be)?(be.com))/@[a-zA-Z]+")
+    private val youtubeChannelUrlRegex = Regex("((^(https?)://)?(www.)?(m.)?youtu(.be)?(be.com))/(@[\\w.\\-]+|channel/[\\w\\-]+|c/[\\w.\\-]+|user/[\\w.\\-]+)")
 
     fun String.isYoutubeChannelURL() : Boolean {
         return youtubeChannelUrlRegex.containsMatchIn(this)

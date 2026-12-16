@@ -71,11 +71,20 @@ class ObserveSourceWorker(
         var finished = false
         try {
 
-            val list = runCatching {
+            val fetched = runCatching {
                 resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false)
-            }.onFailure {
-                Log.e("observe", it.toString())
-            }.getOrElse { listOf() }.reversed()
+            }
+            if (fetched.isFailure) {
+                // Do not count a failed fetch as a run: with "only new uploads"
+                // the first successful run must still establish the baseline,
+                // otherwise the whole back catalogue gets queued next time.
+                Log.e("observe", fetched.exceptionOrNull().toString())
+                if (item.status == ObserveSourcesRepository.SourceStatus.ACTIVE) {
+                    ObserveAlarmScheduler(context).schedule(item)
+                }
+                return Result.success()
+            }
+            val list = fetched.getOrThrow().distinctBy { it.url }.reversed()
 
             //delete downloaded items not present in source if sync is enabled
             if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
@@ -104,8 +113,10 @@ class ObserveSourceWorker(
                 val hasHistory = history.isNotEmpty()
                 val hasExistingFile = history.any { h -> h.downloadPath.any { path -> FileUtil.exists(path) }}
 
-                // First-run "only new uploads" — ONLY if truly new (no history exists)
-                if (item.getOnlyNewUploads && item.runCount == 0 && !hasHistory) {
+                // First-run "only new uploads": baseline everything that
+                // already exists, including items already in history.
+                if (item.getOnlyNewUploads && item.runCount == 0 &&
+                    !(item.retryMissingDownloads && !hasExistingFile)) {
                     item.ignoredLinks.add(result.url)
                     continue
                 }
