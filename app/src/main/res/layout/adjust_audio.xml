@@ -97,6 +97,15 @@
                 android:outlineProvider="none"
                 android:text="@string/split_by_chapters"/>
 
+            <com.google.android.material.chip.Chip
+                android:id="@+id/create_playlist_m3u"
+                style="@style/Widget.Material3.Chip.Filter.Elevated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                android:outlineProvider="none"
+                android:text="@string/create_playlist_m3u"/>
+
         </com.google.android.material.chip.ChipGroup>
 
     </HorizontalScrollView>

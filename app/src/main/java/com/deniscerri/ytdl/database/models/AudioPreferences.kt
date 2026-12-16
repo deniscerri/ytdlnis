@@ -8,6 +8,7 @@ data class AudioPreferences(
     var embedThumb: Boolean = true,
     var cropThumb: Boolean? = null,
     var splitByChapters: Boolean = false,
+    var createPlaylistM3u: Boolean = false,
     var sponsorBlockFilters: ArrayList<String> = arrayListOf(),
     var bitrate: String = "",
     var embedLyrics: Boolean = false,
