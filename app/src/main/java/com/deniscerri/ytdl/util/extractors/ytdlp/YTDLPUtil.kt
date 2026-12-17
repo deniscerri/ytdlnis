@@ -104,7 +104,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (proxy!!.isNotBlank()){
             addOption("--proxy", proxy)
         }
-        addOption("-P", FileUtil.getCachePath(context) + "/tmp")
+        addOption("-P", FileUtil.getCacheTmpPath(context))
 
         if (sharedPreferences.getBoolean("no_check_certificates", false)) {
             addOption("--no-check-certificates")
