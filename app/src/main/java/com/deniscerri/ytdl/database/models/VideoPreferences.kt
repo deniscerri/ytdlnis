@@ -8,7 +8,6 @@ data class VideoPreferences (
     var embedSubs: Boolean = true,
     var addChapters: Boolean = true,
     var splitByChapters: Boolean = false,
-    var createPlaylistM3u: Boolean = false,
     var sponsorBlockFilters: ArrayList<String> = arrayListOf(),
     var writeSubs: Boolean = false,
     var writeAutoSubs: Boolean = false,
@@ -24,5 +23,6 @@ data class VideoPreferences (
     var embedThumbnail: Boolean = false,
     var cropValues: String = "",
     /** ffmpeg tag name to value, see MetadataTag */
-    var metadataTags: HashMap<String, String> = hashMapOf()
+    var metadataTags: HashMap<String, String> = hashMapOf(),
+    var createPlaylistM3u: Boolean = false
 ) : Parcelable
