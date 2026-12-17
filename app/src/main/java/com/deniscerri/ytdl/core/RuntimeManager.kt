@@ -195,7 +195,9 @@ object RuntimeManager {
                     } else {
                         pythonLocation.ldDir.absolutePath + "/usr"
                     }
-                    TMPDIR = appContext.cacheDir.absolutePath
+                    // Temp/part files must follow the configured cache path (e.g. SD card),
+                    // not always internal storage (#1550).
+                    TMPDIR = File(FileUtil.getCachePath(appContext), "tmp").apply { mkdirs() }.absolutePath
 
                     NPM_CONFIG_PREFIX = File(appContext.filesDir, ".npm-global").absolutePath
                     NPM_CONFIG_CACHE = File(appContext.filesDir, ".npm-cache").absolutePath
