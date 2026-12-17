@@ -71,6 +71,7 @@
 
     <string-array name="audio_formats">
         <item>@string/best_quality</item>
+        <item>~256kbps</item>
         <item>~192kbps</item>
         <item>~160kbps</item>
         <item>~128kbps</item>
@@ -81,6 +82,7 @@
 
     <string-array name="audio_formats_values">
         <item>ba</item>
+        <item>256kbps_ytdlnisgeneric</item>
         <item>192kbps_ytdlnisgeneric</item>
         <item>160kbps_ytdlnisgeneric</item>
         <item>128kbps_ytdlnisgeneric</item>
