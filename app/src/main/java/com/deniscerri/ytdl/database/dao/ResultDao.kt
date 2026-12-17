@@ -5,8 +5,10 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.deniscerri.ytdl.database.models.ResultItem
 import kotlinx.coroutines.flow.Flow
 
@@ -18,11 +20,12 @@ interface ResultDao {
     @Query("SELECT * FROM results")
     fun getResultsFlow() : Flow<List<ResultItem>>
 
-    @Query("SELECT * FROM results WHERE playlistTitle LIKE '%' || :playlistT || '%' ORDER BY creationTime, id")
-    fun getPaginatedFilteredFlow(playlistT: String): PagingSource<Int, ResultItem>
+    // Filtered by playlist and ordered by the selected sort; see ResultSorting.
+    @RawQuery(observedEntities = [ResultItem::class])
+    fun getPaginatedFilteredSorted(query: SupportSQLiteQuery): PagingSource<Int, ResultItem>
 
-    @Query("SELECT id FROM results WHERE playlistTitle LIKE '%' || :playlistT || '%' ORDER BY creationTime, id")
-    fun getFilteredListIds(playlistT: String): List<Long>
+    @RawQuery(observedEntities = [ResultItem::class])
+    fun getFilteredListIdsSorted(query: SupportSQLiteQuery): List<Long>
 
     @Query("SELECT * FROM results WHERE playlistTitle LIKE '%' || :playlistName || '%' order by creationTime, id LIMIT 1")
     fun getFirstMatchingResult(playlistName: String) : ResultItem?
@@ -86,12 +89,6 @@ interface ResultDao {
 
     @Query("SELECT * FROM results where id=:id LIMIT 1")
     fun getResultByID(id: Long): ResultItem?
-
-    @Query("""SELECT * from results WHERE
-        (creationTime > (SELECT creationTime FROM results WHERE id = :item1) OR (creationTime = (SELECT creationTime FROM results WHERE id = :item1) AND id > :item1))
-        AND (creationTime < (SELECT creationTime FROM results WHERE id = :item2) OR (creationTime = (SELECT creationTime FROM results WHERE id = :item2) AND id < :item2))
-        ORDER BY creationTime, id""")
-    fun getResultsBetweenTwoItems(item1: Long, item2: Long) : List<ResultItem>
 
     @Query("UPDATE results SET creationTime = :creationTime where id = :id")
     fun updateCreationTime(id: Long, creationTime: Long)

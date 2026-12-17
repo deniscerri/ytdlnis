@@ -77,6 +77,8 @@
     <string name="remove_deleted">Remove deleted</string>
     <string name="remove_duplicates">Remove duplicates</string>
     <string name="sort_by">Sorting</string>
+    <string name="sort_results">Sort results</string>
+    <string name="relevance">Relevance</string>
     <item type="id" name="cancelDownload"/>
     <string name="trendingPlaylist" translatable="false">ytdlnis-TRENDING</string>
     <string name="remove_downloading">Cancel downloads</string>
