@@ -15,6 +15,9 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.DBManager
+import com.deniscerri.ytdl.database.ResultSortOrder
+import com.deniscerri.ytdl.database.ResultSortType
+import com.deniscerri.ytdl.database.ResultSorting
 import com.deniscerri.ytdl.database.dao.ResultDao
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.core.RuntimeManager
@@ -66,6 +69,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     val repository : ResultRepository
     private val searchHistoryRepository : SearchHistoryRepository
     val playlistFilter = MutableStateFlow("")
+    val sortType = MutableStateFlow(ResultSortType.RELEVANCE)
+    val sortOrder = MutableStateFlow(ResultSortOrder.ASC)
 
     var paginatedItems : Flow<PagingData<ResultItem>>
     var totalCount = MutableStateFlow(0)
@@ -169,19 +174,21 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                 initialValue = emptyList()
             )
 
-        val filters = listOf(dao.getResultsFlow(), playlistFilter)
+        val filters = listOf(dao.getResultsFlow(), playlistFilter, sortType, sortOrder)
         paginatedItems = combine(filters) { f ->
             val playlistF = f[1] as String
+            val sortT = f[2] as ResultSortType
+            val sortO = f[3] as ResultSortOrder
             var pager = Pager(
                 config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
                 pagingSourceFactory = {
-                    dao.getPaginatedFilteredFlow(playlistF)
+                    repository.getPaginatedSource(playlistF, sortT, sortO)
                 }
             ).flow
 
             withContext(Dispatchers.IO) {
                 firstResult.value = dao.getFirstMatchingResult(playlistF)
-                totalCount.value = repository.getFilteredIDs(playlistFilter.value).size
+                totalCount.value = repository.getFilteredIDs(playlistF, sortT, sortO).size
             }
 
             pager
@@ -193,6 +200,12 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     fun setPlaylistFilter(p: String){
         playlistFilter.value = p
+    }
+
+    fun setSorting(selected: ResultSortType){
+        val (type, order) = ResultSorting.nextSort(sortType.value, sortOrder.value, selected)
+        sortType.value = type
+        sortOrder.value = order
     }
 
     private fun resetPlaylistFilter() = viewModelScope.launch(Dispatchers.Main) {
@@ -503,8 +516,9 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         return res
     }
 
-    fun getResultsBetweenTwoItems(item1: Long, item2: Long) : List<ResultItem>{
-        return dao.getResultsBetweenTwoItems(item1, item2)
+    /** Ids displayed between two selected items, in the current sort order. */
+    fun getResultsBetweenTwoItems(item1: Long, item2: Long) : List<Long>{
+        return ResultSorting.idsBetween(getAllIds(), item1, item2)
     }
 
     fun getSearchSuggestions(searchQuery: String) : ArrayList<String> {
@@ -520,12 +534,12 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
     fun getItemIDsNotPresentIn(not: List<Long>) : List<Long> {
-        val ids = repository.getFilteredIDs(playlistFilter.value)
+        val ids = repository.getFilteredIDs(playlistFilter.value, sortType.value, sortOrder.value)
         return ids.filter { !not.contains(it) }
     }
 
     fun getAllIds() : List<Long> {
-        return repository.getFilteredIDs(playlistFilter.value)
+        return repository.getFilteredIDs(playlistFilter.value, sortType.value, sortOrder.value)
     }
 
     fun getURLs() : List<String> {
@@ -534,6 +548,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     private val reorderMutex = Mutex()
     fun reverseResults(resultItems: List<Long>): List<Long> {
+        sortType.value = ResultSortType.RELEVANCE
+        sortOrder.value = ResultSortOrder.ASC
         val reversed = resultItems.reversed()
         viewModelScope.launch(Dispatchers.IO) {
             reorderMutex.withLock {

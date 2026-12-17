@@ -16,6 +16,7 @@ import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ImageSpan
+import android.util.DisplayMetrics
 import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.Menu
@@ -27,8 +28,10 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -51,6 +54,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.ResultSortOrder
+import com.deniscerri.ytdl.database.ResultSortType
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.SearchSuggestionItem
@@ -72,6 +77,7 @@ import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -257,6 +263,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             resultViewModel.totalCount.collectLatest {
                 totalCount = it
                 searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
+                searchBar?.menu?.findItem(R.id.sort_results)?.isVisible = it > 1
             }
         }
 
@@ -599,6 +606,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         }
                     }
                 }
+                R.id.sort_results -> {
+                    showSortSheet()
+                }
                 R.id.delete_search -> {
                     resultViewModel.deleteAllSearchQueryHistory()
                     searchSuggestionsAdapter?.submitList(listOf())
@@ -613,6 +623,49 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         queriesInitStartBtn.setOnClickListener {
             initSearch(searchView!!)
+        }
+    }
+
+    private fun showSortSheet() {
+        val sortSheet = BottomSheetDialog(requireContext())
+        sortSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        sortSheet.setContentView(R.layout.results_sort_sheet)
+
+        val options = listOf(
+            sortSheet.findViewById<TextView>(R.id.relevance)!! to ResultSortType.RELEVANCE,
+            sortSheet.findViewById<TextView>(R.id.title)!! to ResultSortType.TITLE,
+            sortSheet.findViewById<TextView>(R.id.author)!! to ResultSortType.AUTHOR,
+            sortSheet.findViewById<TextView>(R.id.duration)!! to ResultSortType.DURATION
+        )
+
+        fun refreshIcons() {
+            options.forEach { (view, type) ->
+                if (type == resultViewModel.sortType.value) {
+                    changeSortIcon(view, resultViewModel.sortOrder.value)
+                } else {
+                    view.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.empty, 0, 0, 0)
+                }
+            }
+        }
+        refreshIcons()
+
+        options.forEach { (view, type) ->
+            view.setOnClickListener {
+                resultViewModel.setSorting(type)
+                refreshIcons()
+            }
+        }
+
+        val displayMetrics = DisplayMetrics()
+        requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
+        sortSheet.behavior.peekHeight = displayMetrics.heightPixels
+        sortSheet.show()
+    }
+
+    private fun changeSortIcon(item: TextView, order: ResultSortOrder) {
+        when (order) {
+            ResultSortOrder.DESC -> item.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_up, 0, 0, 0)
+            ResultSortOrder.ASC -> item.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_down, 0, 0, 0)
         }
     }
 
@@ -1036,7 +1089,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             resultViewModel.getResultsBetweenTwoItems(selectedIDs.first(), selectedIDs.last())
                         }.toMutableList()
                         if (resultsInMiddle.isNotEmpty()){
-                            selectedIDs.addAll(resultsInMiddle.map { it.id })
+                            selectedIDs.addAll(resultsInMiddle)
                             homeAdapter.checkMultipleItems(selectedIDs)
                             actionMode?.title = "${selectedIDs.count()} ${getString(R.string.selected)}"
                         }
