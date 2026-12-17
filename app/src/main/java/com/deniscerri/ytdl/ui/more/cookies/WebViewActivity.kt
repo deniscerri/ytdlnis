@@ -198,9 +198,8 @@ open class WebViewActivity : BaseActivity() {
 
         // Honor the same proxy downloads use; without this the cookies WebView
         // bypasses it and blocked sites never load (#1541).
-        val proxy = preferences.getString("proxy", "")?.trim().orEmpty()
-        if (proxy.isNotBlank() && WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            val rule = if (proxy.contains("://")) proxy else "socks5://$proxy"
+        val rule = com.deniscerri.ytdl.util.ProxyRule.normalize(preferences.getString("proxy", ""))
+        if (rule != null && WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
             runCatching {
                 ProxyController.getInstance().setProxyOverride(
                     ProxyConfig.Builder().addProxyRule(rule).build(),
