@@ -27,6 +27,7 @@ import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
 import com.deniscerri.ytdl.util.Extensions.hasReachedEnd
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
+import com.deniscerri.ytdl.util.ObserveSourceLogic
 import com.deniscerri.ytdl.util.ObserveAlarmScheduler
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.work.YTDLPCoroutineWorker
@@ -84,7 +85,7 @@ class ObserveSourceWorker(
                 }
                 return Result.success()
             }
-            val list = fetched.getOrThrow().distinctBy { it.url }.reversed()
+            val list = ObserveSourceLogic.distinctByUrl(fetched.getOrThrow()) { it.url }.reversed()
 
             //delete downloaded items not present in source if sync is enabled
             if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
@@ -115,8 +116,8 @@ class ObserveSourceWorker(
 
                 // First-run "only new uploads": baseline everything that
                 // already exists, including items already in history.
-                if (item.getOnlyNewUploads && item.runCount == 0 &&
-                    !(item.retryMissingDownloads && !hasExistingFile)) {
+                if (ObserveSourceLogic.shouldBaseline(item.getOnlyNewUploads, item.runCount,
+                        item.retryMissingDownloads, hasExistingFile)) {
                     item.ignoredLinks.add(result.url)
                     continue
                 }
@@ -161,7 +162,7 @@ class ObserveSourceWorker(
                 item.alreadyProcessedLinks.addAll(downloadItems.map { it.url })
             }
 
-            item.runCount += 1
+            item.runCount = ObserveSourceLogic.runCountAfterFetch(item.runCount, fetchSucceeded = true)
             val currentTime = System.currentTimeMillis()
             finished = item.hasReachedEnd(currentTime)
             if (finished) item.status = ObserveSourcesRepository.SourceStatus.STOPPED

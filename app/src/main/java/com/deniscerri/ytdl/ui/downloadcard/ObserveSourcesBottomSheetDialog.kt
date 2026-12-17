@@ -495,9 +495,6 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
                 // when the URL changed or the option was just enabled.
                 val urlChanged = currentItem != null &&
                     currentItem!!.url != url.editText!!.text.toString()
-                val onlyNewJustEnabled = getOnlyNewUploads.isChecked &&
-                    currentItem?.getOnlyNewUploads != true
-                val resetBaseline = currentItem == null || urlChanged || onlyNewJustEnabled
 
                 val observeItem = ObserveSourcesItem(
                     id = currentItem?.id ?: 0,
@@ -526,7 +523,9 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
                     startsTime = startTime.tag as Long,
                     endsDate = ends,
                     endsAfterCount = endsAfterCount,
-                    runCount = if (resetBaseline) 0 else currentItem!!.runCount,
+                    runCount = com.deniscerri.ytdl.util.ObserveSourceLogic.runCountAfterEdit(
+                        currentItem?.runCount ?: 0, currentItem == null, urlChanged,
+                        getOnlyNewUploads.isChecked, currentItem?.getOnlyNewUploads == true),
                     getOnlyNewUploads = getOnlyNewUploads.isChecked,
                     syncWithSource = syncWithSource.isChecked,
                     retryMissingDownloads = retryMissingDownloads.isChecked,

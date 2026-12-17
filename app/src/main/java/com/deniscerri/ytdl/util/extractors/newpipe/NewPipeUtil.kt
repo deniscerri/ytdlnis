@@ -177,17 +177,11 @@ class NewPipeUtil(context: Context) {
             val items = mutableListOf<ResultItem>()
             // Respect a tab suffix in the URL (e.g. /videos, /streams):
             // fetching every tab downloads shorts/streams the user excluded.
-            val requestedTab = when (url.trimEnd('/').substringAfterLast('/').lowercase()) {
-                "videos" -> "videos"
-                "shorts" -> "shorts"
-                "streams", "live", "livestreams" -> "livestreams"
-                else -> null
-            }
+            val requestedTab = com.deniscerri.ytdl.util.ObserveSourceLogic.requestedChannelTab(url)
             var anyTabSucceeded = false
             for (tab in req.tabs) {
                 val filter = tab.contentFilters.firstOrNull() ?: continue
-                if (!listOf("videos", "shorts", "livestreams").contains(filter)) continue
-                if (requestedTab != null && filter != requestedTab) continue
+                if (!com.deniscerri.ytdl.util.ObserveSourceLogic.tabMatches(requestedTab, filter)) continue
                 val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
                 val tmp = getChannelTabData(tab, tabInfo, req.name, tabInfo.url) {
                     progress(it)
