@@ -5,6 +5,7 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.DBManager
+import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.enums.MetadataTag
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
@@ -70,6 +71,14 @@ class DownloadQueueUtil(private val context: Context) {
             }
             it.queueOrder = lastQueueOrder + 1
             lastQueueOrder++
+            // Playlist items keep their index in the file name, including
+            // failed items being retried whose template predates the
+            // prefix, so a retry lands in its original playlist position.
+            if (it.type != DownloadType.command) {
+                it.customFileNameTemplate = PlaylistFilenameTemplate.withPlaylistIndexPrefix(
+                    it.customFileNameTemplate, it.playlistIndex
+                )
+            }
 
             //CHECK DUPLICATES
             var isDuplicate = false
@@ -90,7 +99,7 @@ class DownloadQueueUtil(private val context: Context) {
                         }
                     }
                     "url_type" -> {
-                        val existingDownload = activeAndQueuedDownloads.firstOrNull { a -> a.type == it.type && a.url == it.url  }
+                        val existingDownload = activeAndQueuedDownloads.firstOrNull { a -> DuplicateDownloadLogic.isDuplicateCandidate(a.id, it.id, a.type == it.type && a.url == it.url) }
                         if (existingDownload != null){
                             isDuplicate = true
                             if (it.id == 0L){
@@ -130,6 +139,9 @@ class DownloadQueueUtil(private val context: Context) {
                         val currentCommand = ytdlpUtil.buildYTDLRequest(it)
                         val parsedCurrentCommand = ytdlpUtil.parseYTDLRequestString(currentCommand)
                         val existingDownload = activeAndQueuedDownloads.firstOrNull{d ->
+                            if (!DuplicateDownloadLogic.isDuplicateCandidate(d.id, it.id, true)) {
+                                return@firstOrNull false
+                            }
                             val normalized = d.copy(
                                 id = 0,
                                 logID = null,
