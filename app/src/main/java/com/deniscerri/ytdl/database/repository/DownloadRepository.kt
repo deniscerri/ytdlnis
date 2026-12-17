@@ -20,6 +20,7 @@ import com.deniscerri.ytdl.database.dao.DownloadDao
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.models.DownloadSizeMetadata
+import com.deniscerri.ytdl.util.DuplicateFinder
 import com.deniscerri.ytdl.util.Extensions.toListString
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
@@ -234,6 +235,45 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
 
     suspend fun deleteWithDuplicateStatus() {
         downloadDao.deleteWithDuplicateStatus()
+    }
+
+    /**
+     * Duplicate downloads in the queue sections (queued, scheduled, cancelled,
+     * errored, saved), e.g. from restoring a backup twice. Active, paused and
+     * processing downloads are never included, so a running download cannot be
+     * removed here. Duplicates are only matched within the same section.
+     */
+    fun findDuplicates() : List<DownloadItem> {
+        val sections = listOf(
+            "queued" to getQueuedDownloads(),
+            "scheduled" to getScheduledDownloads(),
+            "cancelled" to getCancelledDownloads(),
+            "errored" to getErroredDownloads(),
+            "saved" to getSavedDownloads()
+        )
+        val itemsById = sections.flatMap { it.second }.associateBy { it.id }
+        val ids = DuplicateFinder.duplicateIdsToRemove(sections.flatMap { (section, items) ->
+            items.map { item ->
+                DuplicateFinder.Entry(
+                    item.id,
+                    DuplicateFinder.downloadKey(
+                        section, item.url, item.type.toString(), item.format.format_id,
+                        item.downloadSections, item.extraCommands
+                    )
+                )
+            }
+        })
+        return ids.mapNotNull { itemsById[it] }
+    }
+
+    /** Removes the duplicates found by [findDuplicates]. Returns how many were removed. */
+    suspend fun deleteDuplicates() : Int {
+        val duplicates = findDuplicates()
+        duplicates.map { it.id }.chunked(100).forEach { chunkedIds ->
+            downloadDao.deleteAllWithIDs(chunkedIds)
+        }
+        deleteCache(duplicates)
+        return duplicates.size
     }
 
     suspend fun deleteAllWithIDs(ids: List<Long>){

@@ -1,0 +1,50 @@
+name: Unit tests and lint
+
+permissions: {}
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: 'corretto'
+          cache: 'gradle'
+
+      - name: Configure Keystore & Properties
+        run: |
+          echo "${{ secrets.BASE_64_SIGNING_KEY }}" | base64 -d > app/release_keystore.jks
+          touch local.properties
+          echo "${{ secrets.LOCAL_PROPERTIES }}" > keystore.properties
+          chmod +x gradlew
+
+      - name: Unit tests
+        run: ./gradlew testGithubDebugUnitTest
+
+      # Lint currently reports 29 pre-existing errors on main, so it does not
+      # gate the build yet. The report is uploaded so new issues stay visible.
+      - name: Lint
+        continue-on-error: true
+        run: ./gradlew lintGithubDebug
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-githubDebug.html
+          if-no-files-found: ignore

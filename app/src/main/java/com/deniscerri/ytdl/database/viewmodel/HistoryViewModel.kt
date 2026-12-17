@@ -195,7 +195,11 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         repository.deleteAll(deleteFile)
     }
 
-    fun deleteDuplicates() = viewModelScope.launch(Dispatchers.IO) {
+    suspend fun countDuplicates() : Int = withContext(Dispatchers.IO) {
+        repository.findDuplicateIDs().size
+    }
+
+    suspend fun deleteDuplicates() : Int = withContext(Dispatchers.IO) {
         repository.deleteDuplicates()
     }
 

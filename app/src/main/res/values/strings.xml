@@ -76,6 +76,15 @@
     <string name="search_results">Search results</string>
     <string name="remove_deleted">Remove deleted</string>
     <string name="remove_duplicates">Remove duplicates</string>
+    <string name="no_duplicates_found">No duplicates found</string>
+    <plurals name="remove_duplicates_desc">
+        <item quantity="one">Remove %d duplicate item? One copy will be kept. Downloaded files will not be deleted.</item>
+        <item quantity="other">Remove %d duplicate items? One copy of each will be kept. Downloaded files will not be deleted.</item>
+    </plurals>
+    <plurals name="duplicates_removed">
+        <item quantity="one">Removed %d duplicate item</item>
+        <item quantity="other">Removed %d duplicate items</item>
+    </plurals>
     <string name="sort_by">Sorting</string>
     <item type="id" name="cancelDownload"/>
     <string name="trendingPlaylist" translatable="false">ytdlnis-TRENDING</string>

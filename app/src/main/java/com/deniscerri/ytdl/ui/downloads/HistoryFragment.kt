@@ -313,14 +313,23 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                     if(websiteList.isEmpty()){
                         Toast.makeText(context, R.string.history_is_empty, Toast.LENGTH_SHORT).show()
                     }else{
-                        val deleteDialog = MaterialAlertDialogBuilder(fragmentContext!!)
-                        deleteDialog.setTitle(getString(R.string.confirm_delete_history))
-                        deleteDialog.setMessage(getString(R.string.confirm_delete_history_desc))
-                        deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
-                        deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
-                            historyViewModel.deleteDuplicates()
+                        lifecycleScope.launch {
+                            val count = historyViewModel.countDuplicates()
+                            if (count == 0){
+                                Toast.makeText(context, R.string.no_duplicates_found, Toast.LENGTH_SHORT).show()
+                            }else{
+                                UiUtil.showRemoveDuplicatesDialog(requireContext(), count) {
+                                    lifecycleScope.launch {
+                                        val removed = historyViewModel.deleteDuplicates()
+                                        Toast.makeText(
+                                            context,
+                                            resources.getQuantityString(R.plurals.duplicates_removed, removed, removed),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
                         }
-                        deleteDialog.show()
                     }
                 }
                 R.id.copy_urls -> {

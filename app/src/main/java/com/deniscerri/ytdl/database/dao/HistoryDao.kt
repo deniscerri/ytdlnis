@@ -108,9 +108,6 @@ interface HistoryDao {
     @Query("DELETE FROM history where id in (:ids)")
     suspend fun deleteAllByIDs(ids: List<Long>)
 
-    @Query("DELETE FROM history WHERE id > (SELECT MIN(h.id) FROM history h WHERE h.url = history.url AND h.type = history.type)")
-    suspend fun deleteDuplicates()
-
     @Update
     suspend fun update(item: HistoryItem)
 }
