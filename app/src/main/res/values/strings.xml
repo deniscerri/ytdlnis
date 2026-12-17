@@ -388,6 +388,8 @@
     <string name="show_download_count">Show counts in the download queue screen</string>
     <string name="thumbnail_format">Thumbnail format</string>
     <string name="get_new_uploads">Get future uploads only (ignore existing items)</string>
+    <string name="observe_item_limit">Items to observe</string>
+    <string name="observe_item_limit_desc">Only check the most recent items each run, e.g. 10 for the last 10 uploads. 0 checks everything. Sync with source is skipped while a limit is set</string>
     <string name="also_download_audio">Also download as audio</string>
     <string name="wrap_text">Wrap text</string>
     <string name="scroll_down">Scroll to the bottom</string>

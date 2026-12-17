@@ -12,6 +12,7 @@ import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesItem
 import com.deniscerri.ytdl.database.repository.ObserveSourcesRepository
 import com.deniscerri.ytdl.database.repository.ResultRepository
 import com.deniscerri.ytdl.util.ObserveAlarmScheduler
+import com.deniscerri.ytdl.util.ObserveSourceLogic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -92,9 +93,15 @@ class ObserveSourcesViewModel(private val application: Application) : AndroidVie
     suspend fun markCurrentAsProcessed(item: ObserveSourcesItem) {
         val db = DBManager.getInstance(application)
         val resultRepo = ResultRepository(db.resultDao, db.commandTemplateDao, application)
-        val urls = runCatching {
+        val fetched = runCatching {
             resultRepo.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false)
-        }.getOrElse { emptyList() }.map { it.url }
+        }.getOrElse { emptyList() }
+        // Only the observed window counts as current (#1434), matching
+        // what the worker would look at on the next run.
+        val urls = ObserveSourceLogic.observedWindow(
+            ObserveSourceLogic.distinctByUrl(fetched) { it.url },
+            item.observeItemLimit
+        ).map { it.url }
         item.alreadyProcessedLinks = urls.toMutableList()
         item.ignoredLinks = mutableListOf()
         repository.update(item)

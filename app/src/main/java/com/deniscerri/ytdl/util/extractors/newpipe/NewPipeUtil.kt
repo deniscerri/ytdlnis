@@ -175,16 +175,24 @@ class NewPipeUtil(context: Context) {
             val req = ChannelInfo.getInfo(ServiceList.YouTube, url)
             println(Gson().toJson(req))
             val items = mutableListOf<ResultItem>()
+            // Respect a tab suffix in the URL (e.g. /videos, /streams):
+            // fetching every tab downloads shorts/streams the user excluded.
+            val requestedTab = com.deniscerri.ytdl.util.ObserveSourceLogic.requestedChannelTab(url)
+            var anyTabSucceeded = false
             for (tab in req.tabs) {
-                if (listOf("videos", "shorts", "livestreams").contains(tab.contentFilters[0])) {
-                    val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
-                    val tmp = getChannelTabData(tab, tabInfo, req.name, "${url}/${tabInfo.url.split("/").last()}") {
-                        progress(it)
-                    }
-                    if (tmp.isFailure) continue
-                    else items.addAll(tmp.getOrNull()!!)
+                val filter = tab.contentFilters.firstOrNull() ?: continue
+                if (!com.deniscerri.ytdl.util.ObserveSourceLogic.tabMatches(requestedTab, filter)) continue
+                val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
+                val tmp = getChannelTabData(tab, tabInfo, req.name, tabInfo.url) {
+                    progress(it)
                 }
+                if (tmp.isFailure) continue
+                anyTabSucceeded = true
+                items.addAll(tmp.getOrNull()!!)
             }
+            // Signal failure so callers can fall back to yt-dlp instead of
+            // treating an empty result as "nothing new".
+            if (!anyTabSucceeded) return Result.failure(Throwable("No channel tab could be fetched"))
             return Result.success(items)
         }catch (e: Exception) {
             return Result.failure(e)
