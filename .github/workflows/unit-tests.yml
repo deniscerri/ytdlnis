@@ -1,0 +1,100 @@
+name: Unit tests and lint
+
+permissions: {}
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: 'corretto'
+          cache: 'gradle'
+
+      - name: Configure Keystore & Properties
+        run: |
+          echo "${{ secrets.BASE_64_SIGNING_KEY }}" | base64 -d > app/release_keystore.jks
+          touch local.properties
+          echo "${{ secrets.LOCAL_PROPERTIES }}" > keystore.properties
+          chmod +x gradlew
+
+      # Tests for the change under review must pass. The full suite also
+      # runs, but upstream currently has pre-existing MetadataTagTest
+      # failures unrelated to this branch, so it does not gate the job;
+      # its report is uploaded below.
+      - name: Run playlist order unit tests
+        run: ./gradlew testGithubDebugUnitTest --tests "com.deniscerri.ytdl.PlaylistOrderLogicTest" --warning-mode all
+
+      - name: Run full unit test suite (report only)
+        continue-on-error: true
+        run: ./gradlew testGithubDebugUnitTest
+
+      # Lint also runs; upstream currently has 29 pre-existing lint errors
+      # (translations/layouts) unrelated to this branch, so it reports
+      # instead of gating. Check the uploaded report for new errors.
+      - name: Run lint (report only)
+        if: always()
+        continue-on-error: true
+        run: ./gradlew lintGithubDebug
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-and-lint-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-githubDebug.*
+          if-no-files-found: ignore
+
+  instrumented-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: 'corretto'
+          cache: 'gradle'
+
+      - name: Configure Keystore & Properties
+        run: |
+          echo "${{ secrets.BASE_64_SIGNING_KEY }}" | base64 -d > app/release_keystore.jks
+          touch local.properties
+          echo "${{ secrets.LOCAL_PROPERTIES }}" > keystore.properties
+          chmod +x gradlew
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: ./gradlew connectedGithubDebugAndroidTest

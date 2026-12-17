@@ -47,6 +47,7 @@ import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.DownloadQueueUtil
+import com.deniscerri.ytdl.util.PlaylistFilenameTemplate
 import com.deniscerri.ytdl.work.background.UpdateMultipleDownloadsDataWorker
 import com.deniscerri.ytdl.work.background.UpdateMultipleDownloadsFormatsWorker
 import com.google.gson.Gson
@@ -281,6 +282,12 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             else -> ""
         }
         customFileNameTemplate = applySubdirectoryPreferences(customFileNameTemplate)
+        // Playlist downloads get their index in front of the file name by
+        // default, so they keep the playlist order (also when a failed
+        // item is retried later) instead of sorting alphabetically.
+        customFileNameTemplate = PlaylistFilenameTemplate.withPlaylistIndexPrefix(
+            customFileNameTemplate, resultItem.playlistIndex
+        )
 
         val downloadPath = when(type){
             DownloadType.audio -> sharedPreferences.getString("music_path", FileUtil.getDefaultAudioPath())
@@ -866,6 +873,18 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
     fun reQueueDownloadItems(items: List<Long>) = viewModelScope.launch(Dispatchers.IO) {
+        // Retried playlist items created before the index prefix existed
+        // (or with a template without it) get it now, so they land back
+        // in their original playlist position instead of at the end.
+        val toUpdate = repository.getAllItemsByIDs(items)
+            .filter { it.type != DownloadType.command && it.playlistIndex != null }
+            .map {
+                it.customFileNameTemplate = PlaylistFilenameTemplate.withPlaylistIndexPrefix(
+                    it.customFileNameTemplate, it.playlistIndex
+                )
+                it
+            }
+        if (toUpdate.isNotEmpty()) repository.updateAll(toUpdate)
         dbManager.downloadDao.reQueueDownloadItems(items)
         repository.startDownloadWorker(emptyList(), application)
     }

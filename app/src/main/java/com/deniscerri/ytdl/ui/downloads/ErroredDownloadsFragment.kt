@@ -189,7 +189,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
                },
                downloadItem = {
                    runBlocking{
-                       downloadViewModel.queueDownloads(listOf(it))
+                       downloadViewModel.queueDownloads(listOf(it), ignoreDuplicates = true)
                    }
                },
                longClickDownloadButton = {
@@ -197,7 +197,8 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
                    downloadCardViewModel.setDownloadItem(it)
 
                    findNavController().navigate(R.id.downloadBottomSheetDialog, bundleOf(
-                       Pair("type", it.type)
+                       Pair("type", it.type),
+                       Pair("ignore_duplicates", true)
                    ))
                },
                scheduleButtonClick = {}
@@ -309,7 +310,8 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
 
                                 withContext(Dispatchers.Main) {
                                     findNavController().navigate(R.id.downloadBottomSheetDialog, bundleOf(
-                                        Pair("type", itm.type)
+                                        Pair("type", itm.type),
+                                        Pair("ignore_duplicates", true)
                                     ))
                                 }
                             }else {
@@ -319,6 +321,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
                                 withContext(Dispatchers.Main){
                                     val bundle = Bundle()
                                     bundle.putLongArray("currentDownloadIDs", selectedObjects.toLongArray())
+                                    bundle.putBoolean("ignore_duplicates", true)
                                     findNavController().navigate(R.id.downloadMultipleBottomSheetDialog2, bundle)
                                 }
                             }
@@ -399,7 +402,8 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
                             downloadCardViewModel.setDownloadItem(item)
 
                             findNavController().navigate(R.id.downloadBottomSheetDialog, bundleOf(
-                                Pair("type", item.type)
+                                Pair("type", item.type),
+                                Pair("ignore_duplicates", true)
                             ))
                             
                             adapter.notifyItemChanged(position)
