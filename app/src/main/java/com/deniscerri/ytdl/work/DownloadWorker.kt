@@ -36,6 +36,7 @@ import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
+import com.deniscerri.ytdl.util.PlaylistM3uUtil
 import com.deniscerri.ytdl.util.WorkerEventBus
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
@@ -445,6 +446,27 @@ class DownloadWorker(
                                     )
                                     WorkerEventBus.post(WorkerProgress(100, message, downloadItem.id, downloadItem.logID))
                                     return@runBlocking
+                                }
+
+                                // Keep an ordered .m3u next to playlist downloads
+                                if ((downloadItem.audioPreferences.createPlaylistM3u ||
+                                        downloadItem.videoPreferences.createPlaylistM3u) &&
+                                    downloadItem.playlistTitle.isNotBlank() &&
+                                    finalPaths.isNotEmpty()
+                                ) {
+                                    runCatching {
+                                        val baseDir = File(FileUtil.formatPath(downloadItem.downloadPath))
+                                        val downloaded = File(finalPaths.first())
+                                        val relative = runCatching {
+                                            downloaded.relativeTo(baseDir).path
+                                        }.getOrElse { downloaded.name }
+                                        val m3uDir = if (relative.startsWith("..")) downloaded.parentFile else baseDir
+                                        PlaylistM3uUtil.upsert(
+                                            File(m3uDir, PlaylistM3uUtil.sanitizeFileName(downloadItem.playlistTitle) + ".m3u"),
+                                            downloadItem.playlistIndex ?: downloadItem.rowNumber,
+                                            relative
+                                        )
+                                    }.onFailure { Log.e("m3u", "Failed to update playlist m3u", it) }
                                 }
 
                                 FileUtil.scanMedia(finalPaths, context)

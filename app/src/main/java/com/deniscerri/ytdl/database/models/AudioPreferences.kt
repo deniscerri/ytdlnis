@@ -19,5 +19,6 @@ data class AudioPreferences(
     /** milliseconds added to synced lyrics timestamps */
     var lyricsOffset: Long = 0,
     /** ffmpeg tag name to value, see MetadataTag */
-    var metadataTags: HashMap<String, String> = hashMapOf()
+    var metadataTags: HashMap<String, String> = hashMapOf(),
+    var createPlaylistM3u: Boolean = false
 ) : Parcelable

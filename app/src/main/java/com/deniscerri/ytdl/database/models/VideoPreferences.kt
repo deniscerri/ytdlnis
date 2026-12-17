@@ -23,5 +23,6 @@ data class VideoPreferences (
     var embedThumbnail: Boolean = false,
     var cropValues: String = "",
     /** ffmpeg tag name to value, see MetadataTag */
-    var metadataTags: HashMap<String, String> = hashMapOf()
+    var metadataTags: HashMap<String, String> = hashMapOf(),
+    var createPlaylistM3u: Boolean = false
 ) : Parcelable
