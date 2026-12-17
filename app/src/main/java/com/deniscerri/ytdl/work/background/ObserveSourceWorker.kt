@@ -85,10 +85,19 @@ class ObserveSourceWorker(
                 }
                 return Result.success()
             }
-            val list = ObserveSourceLogic.distinctByUrl(fetched.getOrThrow()) { it.url }.reversed()
+            // Keep only the most recent observeItemLimit items (#1434);
+            // 0 observes everything. Reversed so downloads queue oldest
+            // first within the window.
+            val list = ObserveSourceLogic.observedWindow(
+                ObserveSourceLogic.distinctByUrl(fetched.getOrThrow()) { it.url },
+                item.observeItemLimit
+            ).reversed()
 
             //delete downloaded items not present in source if sync is enabled
-            if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
+            // Skipped while a limit is set: links outside the window are
+            // absent from the list but were not removed from the source.
+            if (ObserveSourceLogic.canSyncWithSource(item.syncWithSource, item.observeItemLimit)
+                && item.alreadyProcessedLinks.isNotEmpty()){
                 val processedLinks = item.alreadyProcessedLinks
                 val incomingLinks = list.map { it.url }
 

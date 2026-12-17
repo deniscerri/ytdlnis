@@ -36,6 +36,15 @@ class ObserveSourceLogicInstrumentedTest {
     }
 
     @Test
+    fun observedWindow_limit() {
+        val fetched = (1..100).map { "video$it" }
+        assertEquals((1..10).map { "video$it" }, ObserveSourceLogic.observedWindow(fetched, 10))
+        assertEquals(fetched, ObserveSourceLogic.observedWindow(fetched, 0))
+        assertEquals(10, ObserveSourceLogic.parseObserveItemLimit("10"))
+        assertFalse(ObserveSourceLogic.canSyncWithSource(true, 10))
+    }
+
+    @Test
     fun channelTabAndRegex() {
         assertEquals("videos", ObserveSourceLogic.requestedChannelTab("https://www.youtube.com/@x/videos"))
         assertTrue(ObserveSourceLogic.isYoutubeChannelURL("https://www.youtube.com/channel/UC1234567890"))

@@ -70,6 +70,31 @@ object ObserveSourceLogic {
     fun runCountAfterFetch(currentRunCount: Int, fetchSucceeded: Boolean): Int =
         if (fetchSucceeded) currentRunCount + 1 else currentRunCount
 
+    /**
+     * Window of items to observe each run (issue #1434). Fetched results
+     * come newest / first-in-playlist first, so a positive [limit] keeps
+     * only that many of the most recent items (like yt-dlp's
+     * --playlist-items 1-N): previous uploads inside the window are
+     * downloaded, older ones are left alone, and future uploads are
+     * picked up as they enter the window. A limit of 0 (or less) observes
+     * everything, which is the previous behaviour.
+     */
+    fun <T> observedWindow(items: List<T>, limit: Int): List<T> =
+        if (limit > 0) items.take(limit) else items
+
+    /** Parse the limit typed in the UI; blank or invalid means no limit. */
+    fun parseObserveItemLimit(text: String?): Int =
+        text?.trim()?.toLongOrNull()?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt() ?: 0
+
+    /**
+     * "Sync with source" deletes downloads whose link is absent from the
+     * fetched list. With a limit set, absence only means the item fell
+     * out of the observed window, not that it was removed from the
+     * source, so sync must be skipped while a limit is active.
+     */
+    fun canSyncWithSource(syncWithSource: Boolean, limit: Int): Boolean =
+        syncWithSource && limit <= 0
+
     /** Deduplicate fetched results by URL, keeping first occurrence order. */
     fun <T> distinctByUrl(items: List<T>, url: (T) -> String): List<T> =
         items.distinctBy(url)

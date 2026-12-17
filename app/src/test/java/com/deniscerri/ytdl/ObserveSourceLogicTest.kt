@@ -98,6 +98,75 @@ class ObserveSourceLogicTest {
         assertNull(ObserveSourceLogic.requestedChannelTab("https://www.youtube.com/channel/UC123"))
     }
 
+    // Issue #1434: choose how many items to observe. Fetched results are
+    // newest first, so the window is the most recent N.
+    @Test
+    fun observedWindow_keepsMostRecentItems() {
+        val fetched = (1..2000).map { "video$it" } // video1 = newest
+        assertEquals((1..10).map { "video$it" }, ObserveSourceLogic.observedWindow(fetched, 10))
+        assertEquals(listOf("video1"), ObserveSourceLogic.observedWindow(fetched, 1))
+        // Limit larger than the source just keeps everything.
+        assertEquals(listOf("a", "b"), ObserveSourceLogic.observedWindow(listOf("a", "b"), 50))
+        assertEquals(emptyList<String>(), ObserveSourceLogic.observedWindow(emptyList<String>(), 10))
+    }
+
+    @Test
+    fun observedWindow_zeroOrNegativeObservesEverything() {
+        val fetched = listOf("a", "b", "c")
+        assertEquals(fetched, ObserveSourceLogic.observedWindow(fetched, 0))
+        assertEquals(fetched, ObserveSourceLogic.observedWindow(fetched, -5))
+    }
+
+    // Previous uploads inside the window are downloaded on the first run
+    // (no "only new"), older ones outside it are never queued; a future
+    // upload enters at the front of the window on the next run.
+    @Test
+    fun observedWindow_previousAndFutureUploads() {
+        val existing = (1..100).map { "old$it" }
+        val firstRun = ObserveSourceLogic.observedWindow(existing, 10)
+        assertEquals((1..10).map { "old$it" }, firstRun)
+
+        val afterUpload = ObserveSourceLogic.observedWindow(listOf("new1") + existing, 10)
+        assertEquals(listOf("new1") + (1..9).map { "old$it" }, afterUpload)
+        // The item pushed out of the window was already processed.
+        assertFalse(afterUpload.contains("old10"))
+    }
+
+    // With "only new uploads" the first run baselines only the window, so
+    // raising the limit later can still fetch older previous uploads.
+    @Test
+    fun observedWindow_baselineOnlyCoversWindow() {
+        val fetched = (1..100).map { "video$it" }
+        val window = ObserveSourceLogic.observedWindow(fetched, 10)
+        val ignored = window.filter {
+            ObserveSourceLogic.shouldBaseline(true, 0, false, hasExistingFile = false)
+        }
+        assertEquals(10, ignored.size)
+        assertFalse(ignored.contains("video11"))
+    }
+
+    @Test
+    fun parseObserveItemLimit_blankOrInvalidMeansAll() {
+        assertEquals(0, ObserveSourceLogic.parseObserveItemLimit(null))
+        assertEquals(0, ObserveSourceLogic.parseObserveItemLimit(""))
+        assertEquals(0, ObserveSourceLogic.parseObserveItemLimit("  "))
+        assertEquals(0, ObserveSourceLogic.parseObserveItemLimit("abc"))
+        assertEquals(0, ObserveSourceLogic.parseObserveItemLimit("-3"))
+        assertEquals(10, ObserveSourceLogic.parseObserveItemLimit("10"))
+        assertEquals(50, ObserveSourceLogic.parseObserveItemLimit(" 50 "))
+        assertEquals(Int.MAX_VALUE, ObserveSourceLogic.parseObserveItemLimit("999999999999"))
+    }
+
+    // Sync deletes downloads missing from the source; with a limit set,
+    // missing only means out of window, so sync must not run.
+    @Test
+    fun canSyncWithSource_skippedWhileLimitSet() {
+        assertTrue(ObserveSourceLogic.canSyncWithSource(true, 0))
+        assertFalse(ObserveSourceLogic.canSyncWithSource(true, 10))
+        assertFalse(ObserveSourceLogic.canSyncWithSource(false, 0))
+        assertFalse(ObserveSourceLogic.canSyncWithSource(false, 10))
+    }
+
     @Test
     fun tabMatches_respectsRequestedTab() {
         assertTrue(ObserveSourceLogic.tabMatches("videos", "videos"))

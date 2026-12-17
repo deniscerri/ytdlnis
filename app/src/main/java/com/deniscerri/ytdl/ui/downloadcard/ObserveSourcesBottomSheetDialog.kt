@@ -96,6 +96,7 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var retryMissingDownloads: MaterialSwitch
     private lateinit var getOnlyNewUploads: MaterialSwitch
     private lateinit var syncWithSource: MaterialSwitch
+    private lateinit var observeItemLimit: TextInputLayout
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -259,6 +260,7 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
         retryMissingDownloads = view.findViewById(R.id.retry_missing_downloads)
         getOnlyNewUploads = view.findViewById(R.id.get_new_uploads)
         syncWithSource = view.findViewById(R.id.sync_with_source)
+        observeItemLimit = view.findViewById(R.id.observe_item_limit)
         okButton = view.findViewById(R.id.okButton)
 
 //        getOnlyNewUploads.text = TextWithSubtitle(getString(R.string.get_new_uploads), getString(R.string.get_new_uploads))
@@ -467,6 +469,9 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
             endsAfter.performClick()
         }
 
+        observeItemLimit.editText?.setText((currentItem?.observeItemLimit ?: 0).toString())
+        observeItemLimit.editText?.doAfterTextChanged { checkIfValid() }
+
         retryMissingDownloads.isChecked = currentItem?.retryMissingDownloads ?: false
         getOnlyNewUploads.isChecked = currentItem?.getOnlyNewUploads ?: false
         syncWithSource.isChecked = currentItem?.syncWithSource ?: false
@@ -528,6 +533,8 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
                         getOnlyNewUploads.isChecked, currentItem?.getOnlyNewUploads == true),
                     getOnlyNewUploads = getOnlyNewUploads.isChecked,
                     syncWithSource = syncWithSource.isChecked,
+                    observeItemLimit = com.deniscerri.ytdl.util.ObserveSourceLogic
+                        .parseObserveItemLimit(observeItemLimit.editText?.text?.toString()),
                     retryMissingDownloads = retryMissingDownloads.isChecked,
                     alreadyProcessedLinks = if (urlChanged) mutableListOf() else currentItem?.alreadyProcessedLinks ?: mutableListOf(),
                     ignoredLinks = if (!getOnlyNewUploads.isChecked || urlChanged){
@@ -575,7 +582,10 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
             true
         }
 
-        okButton.isEnabled = title && url && every && ends
+        val limit = observeItemLimit.editText?.text?.toString().orEmpty()
+        val limitValid = limit.isBlank() || limit.trim().toLongOrNull() != null
+
+        okButton.isEnabled = title && url && every && ends && limitValid
     }
 
     private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem{
