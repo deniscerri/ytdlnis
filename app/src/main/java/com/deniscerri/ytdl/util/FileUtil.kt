@@ -429,6 +429,12 @@ object FileUtil {
         }
     }
 
+    // Temp/part files follow the configured cache path (e.g. SD card) only
+    // when it is directly writable; otherwise internal storage (#1550).
+    fun getCacheTmpPath(context: Context): String {
+        return TmpDirResolver.resolve(getCachePath(context), File(context.cacheDir, "tmp")).absolutePath
+    }
+
     fun getCacheDownloadsPath(context: Context): String {
         return "${getCachePath(context)}dl"
     }

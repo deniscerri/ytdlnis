@@ -36,7 +36,7 @@ jobs:
       # runs, but upstream currently has pre-existing MetadataTagTest
       # failures unrelated to this branch, so it does not gate the job;
       # its report is uploaded below.
-      - name: Run observe-source unit tests
+      - name: Run cache tmp unit tests
         run: ./gradlew testGithubDebugUnitTest --tests "com.deniscerri.ytdl.CacheTmpPathTest" --warning-mode all
 
       - name: Run full unit test suite (report only)
