@@ -2306,6 +2306,17 @@ object UiUtil {
         deleteDialog.show()
     }
 
+    fun showRemoveDuplicatesDialog(context: Context, count: Int, accepted: () -> Unit){
+        val deleteDialog = MaterialAlertDialogBuilder(context)
+        deleteDialog.setTitle(context.getString(R.string.remove_duplicates))
+        deleteDialog.setMessage(context.resources.getQuantityString(R.plurals.remove_duplicates_desc, count, count))
+        deleteDialog.setNegativeButton(context.getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
+        deleteDialog.setPositiveButton(context.getString(R.string.ok)) { _: DialogInterface?, _: Int ->
+            accepted()
+        }
+        deleteDialog.show()
+    }
+
     fun showRemoveHistoryItemDialog(item: HistoryItem, context: Activity, delete: (item: HistoryItem, deleteFile: Boolean) -> Unit){
         val deleteFile = booleanArrayOf(false)
         val deleteDialog = MaterialAlertDialogBuilder(context)

@@ -810,6 +810,14 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         repository.deleteWithDuplicateStatus()
     }
 
+    suspend fun countDuplicateDownloads() : Int = withContext(Dispatchers.IO) {
+        repository.findDuplicates().size
+    }
+
+    suspend fun deleteDuplicateDownloads() : Int = withContext(Dispatchers.IO) {
+        repository.deleteDuplicates()
+    }
+
     suspend fun deleteAllWithID(ids: List<Long>) {
         repository.deleteAllWithIDs(ids)
     }
