@@ -27,6 +27,10 @@ import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
+import androidx.webkit.WebViewFeature
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -192,7 +196,20 @@ open class WebViewActivity : BaseActivity() {
             }
         }
 
-        webView?.loadUrl(url)
+        // Honor the same proxy downloads use; without this the cookies WebView
+        // bypasses it and blocked sites never load (#1541).
+        val proxy = preferences.getString("proxy", "")?.trim().orEmpty()
+        if (proxy.isNotBlank() && WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            val rule = if (proxy.contains("://")) proxy else "socks5://$proxy"
+            runCatching {
+                ProxyController.getInstance().setProxyOverride(
+                    ProxyConfig.Builder().addProxyRule(rule).build(),
+                    Executors.newSingleThreadExecutor()
+                ) { webView?.loadUrl(url) }
+            }.onFailure { webView?.loadUrl(url) }
+        } else {
+            webView?.loadUrl(url)
+        }
     }
 
     private suspend fun generateCookies() = withContext(Dispatchers.IO) {
