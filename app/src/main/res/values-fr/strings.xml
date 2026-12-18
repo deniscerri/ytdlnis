@@ -611,7 +611,7 @@
     <string name="internal_plugin_ffmpeg_preset_summary">Réglage par défaut utilisé par FFmpeg pour les plugins internes, tels que l\'incrustation de sous-titres, etc. La modification de ce paramètre a une incidence sur la taille finale du fichier !</string>
     <string name="optional">Optionnel</string>
     <string name="recent_folders">Répertoires récents</string>
-    <string name="selected_cuts">Points de coupe sélectionnés</string>
+    <string name="selected_cuts">Morceaux choisis</string>
     <string name="open_in_external_player">Ouvrir dans un lecteur externe</string>
     <string name="no_external_player">Pas trouvé d\'application pour lire cette vidéo</string>
     <plurals name="queue_items">
@@ -670,7 +670,7 @@
     <string name="channel_master">Principal(e)</string>
     <string name="channel_beta">Béta</string>
     <string name="temporary_files">Fichiers temporaires</string>
-    <string name="show_quick_download_share_menu_summary">Ajouter une option au menu de partage qui télécharge directement, sans passer par la carte de téléchargement.</string>
+    <string name="show_quick_download_share_menu_summary">Ajoute une option au menu de partage qui permet de télécharger immédiatement, sans passer par la fiche de téléchargement</string>
     <string name="unfinished_downloads">Téléchargements non terminés</string>
     <string name="temporary_files_description">Fichiers de travail conservés par l\'application. Configurations temporaires et autres données liées à yt-dlp.</string>
     <string name="unfinished_downloads_summary">Fichiers partiels des téléchargements arrêtés ou échoués, conservés pour pouvoir les reprendre</string>
