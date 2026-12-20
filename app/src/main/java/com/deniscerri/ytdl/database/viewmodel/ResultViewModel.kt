@@ -89,6 +89,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
 
     val searchStatus: StateFlow<String?> get() = repository.searchStatus
+    val canLoadMore get() = combine(uiState, repository.gallerySearch) { state, search -> !state.processing && search != null }
     val updatingData: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateResultData: MutableStateFlow<List<ResultItem?>?> = MutableStateFlow(null)
     private var updateResultDataJob : Job? = null
@@ -266,7 +267,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     fun getEngineSupport(url: String) = repository.getEngineSupport(url)
 
     fun loadMore() {
-        if (uiState.value.processing || !repository.canLoadMore()) return
+        if (uiState.value.processing) return
         uiState.update { it.copy(processing = true, errorMessage = null) }
         parsingQueries = viewModelScope.launch(Dispatchers.IO) {
             try {

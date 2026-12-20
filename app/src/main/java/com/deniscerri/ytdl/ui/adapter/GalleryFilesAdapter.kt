@@ -21,15 +21,11 @@ import com.squareup.picasso.Picasso
 
 /**
  * Tiles of a gallery's files. Every tile shows a check circle and selected ones shrink inside their card, like photo pickers.
- * With [previewTiles] the grid stops at that many tiles and the last one becomes "+N", which calls [onMore].
  */
 class GalleryFilesAdapter(
-    private val onToggle: (num: Int, selected: Boolean) -> Unit,
-    private val previewTiles: Int? = null,
-    private val onMore: () -> Unit = {}
+    private val onToggle: (num: Int, selected: Boolean) -> Unit
 ) : RecyclerView.Adapter<GalleryFilesAdapter.ViewHolder>(), DragSelectTouchListener.Selectable {
     private var files: List<GalleryFile> = listOf()
-    private var truncated = false
     private var selected: Set<Int> = setOf()
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -38,13 +34,11 @@ class GalleryFilesAdapter(
         val check: ImageView = view.findViewById(R.id.gallery_item_check)
         val type: ImageView = view.findViewById(R.id.gallery_item_type)
         val num: TextView = view.findViewById(R.id.gallery_item_num)
-        val more: TextView = view.findViewById(R.id.gallery_item_more)
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submit(files: List<GalleryFile>, truncated: Boolean, selected: Set<Int>) {
+    fun submit(files: List<GalleryFile>, selected: Set<Int>) {
         this.files = files
-        this.truncated = truncated
         this.selected = selected.toSet()
         notifyDataSetChanged()
     }
@@ -53,12 +47,10 @@ class GalleryFilesAdapter(
     fun setSelected(selected: Set<Int>) {
         val changed = (this.selected - selected) + (selected - this.selected)
         this.selected = selected.toSet()
-        files.forEachIndexed { i, f -> if (f.num in changed && i < itemCount) notifyItemChanged(i, SELECTION) }
+        files.forEachIndexed { i, f -> if (f.num in changed) notifyItemChanged(i, SELECTION) }
     }
 
-    private val collapsed get() = previewTiles != null && (files.size > previewTiles || truncated)
-
-    override fun getItemCount() = if (collapsed) previewTiles!! else files.size
+    override fun getItemCount() = files.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.gallery_grid_item, parent, false))
@@ -70,24 +62,14 @@ class GalleryFilesAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val f = files[position]
-        val moreTile = collapsed && position == previewTiles!! - 1
         holder.num.text = f.num.toString()
-        holder.num.isVisible = !moreTile
-        holder.check.isVisible = !moreTile
-        holder.type.isVisible = !moreTile && f.type != GalleryDlOptions.TYPE_IMAGE
+        holder.type.isVisible = f.type != GalleryDlOptions.TYPE_IMAGE
         holder.type.setImageResource(if (f.type == GalleryDlOptions.TYPE_VIDEO) R.drawable.ic_video else R.drawable.ic_image)
-        holder.more.isVisible = moreTile
-        if (moreTile) {
-            val rest = files.size - (previewTiles!! - 1)
-            holder.more.text = holder.itemView.context.getString(R.string.gallery_more, rest) + if (truncated) "+" else ""
-        }
-        showSelection(holder.check, holder.image, f.num in selected && !moreTile, animate = false)
+        showSelection(holder.check, holder.image, f.num in selected, animate = false)
         // video urls are not images; some sites also refuse hotlinked previews, so a blank tile is expected there
         if (f.type == GalleryDlOptions.TYPE_IMAGE) Picasso.get().load(f.url).fit().centerCrop().into(holder.image)
         else holder.image.setImageDrawable(null)
-        holder.card.setOnClickListener {
-            if (moreTile) onMore() else onToggle(f.num, f.num !in selected)
-        }
+        holder.card.setOnClickListener { onToggle(f.num, f.num !in selected) }
     }
 
     override fun isItemSelected(position: Int) = files.getOrNull(position)?.num in selected
@@ -99,18 +81,23 @@ class GalleryFilesAdapter(
     companion object {
         /** The check circle of a picked or unpicked image, which shrinks inside its tile when picked. Also used by the home search grid. */
         fun showSelection(check: ImageView, image: View, isSelected: Boolean, animate: Boolean) {
+            showCheck(check, isSelected)
+            val scale = if (isSelected) SELECTED_SCALE else 1f
+            if (animate) image.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
+            else {
+                image.scaleX = scale
+                image.scaleY = scale
+            }
+        }
+
+        /** Only the circle, for images that stay whole. */
+        fun showCheck(check: ImageView, isSelected: Boolean) {
             check.setImageResource(if (isSelected) R.drawable.ic_check_circle else R.drawable.ic_radio_unchecked)
             check.imageTintList = if (isSelected) ColorStateList.valueOf(MaterialColors.getColor(check, R.attr.colorPrimary)) else null
             // a disc behind the circle keeps it readable on any image: white under the filled check, a dim one under the empty ring
             check.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(if (isSelected) Color.WHITE else UNSELECTED_DISC)
-            }
-            val scale = if (isSelected) SELECTED_SCALE else 1f
-            if (animate) image.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
-            else {
-                image.scaleX = scale
-                image.scaleY = scale
             }
         }
 

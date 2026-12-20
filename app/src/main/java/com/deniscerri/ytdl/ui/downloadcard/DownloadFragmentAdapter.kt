@@ -10,6 +10,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.preference.PreferenceManager
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.deniscerri.ytdl.R
@@ -42,6 +45,7 @@ class DownloadFragmentAdapter (
     /** Items without a video stream keep the video tab dimmed. */
     var audioOnly = false
     private var tabLayout: TabLayout? = null
+    private var card: View? = null
 
     private fun buildFragments(): List<Fragment> = types.map { type ->
         when (type) {
@@ -105,9 +109,10 @@ class DownloadFragmentAdapter (
         }
     }
 
-    /** Builds the tabs and keeps them in step with [viewPager2]. [root] hosts the snackbars. */
+    /** Builds the tabs and keeps them in step with [viewPager2]. [root], the whole card, hosts the snackbars and a gallery's images. */
     fun attach(host: Fragment, root: View, tabLayout: TabLayout, viewPager2: ViewPager2, commandTemplateViewModel: CommandTemplateViewModel) {
         this.tabLayout = tabLayout
+        card = root
         viewPager2.adapter = this
         populateTabs()
         val context = host.requireContext()
@@ -136,7 +141,10 @@ class DownloadFragmentAdapter (
                         select(DownloadType.audio)
                         Toast.makeText(context, context.getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
                     }
-                    else -> viewPager2.setCurrentItem(tab.position, false)
+                    else -> {
+                        viewPager2.setCurrentItem(tab.position, false)
+                        showGalleryPreview(tab.position)
+                    }
                 }
             }
             override fun onTabUnselected(tab: TabLayout.Tab) {}
@@ -151,6 +159,18 @@ class DownloadFragmentAdapter (
                 runCatching { updateWhenSwitching(position) }
             }
         })
+    }
+
+    /** A gallery's images are on top of the card only while its tab is open. */
+    private fun showGalleryPreview(position: Int) {
+        val card = card ?: return
+        // the sheet changes height with them
+        (card.parent?.parent as? ViewGroup)?.let {
+            TransitionManager.beginDelayedTransition(it, AutoTransition().setOrdering(TransitionSet.ORDERING_TOGETHER).setDuration(200)
+                .excludeChildren(R.id.download_viewpager, true).excludeChildren(R.id.gallery_preview_images, true))
+        }
+        card.findViewById<View>(R.id.gallery_preview).visibility = View.GONE
+        fragments.forEachIndexed { i, page -> (page as? DownloadGalleryFragment)?.card = card.takeIf { i == position } }
     }
 
     private fun populateTabs() {

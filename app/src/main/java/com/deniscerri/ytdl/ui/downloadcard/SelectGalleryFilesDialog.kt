@@ -97,7 +97,7 @@ class SelectGalleryFilesDialog(
                 }
             })
         }
-        adapter.submit(files, truncated, selected)
+        adapter.submit(files, selected)
 
         rangeInput = view.findViewById(R.id.range_textinput)
         rangeInput.editText!!.doAfterTextChanged {
@@ -174,7 +174,7 @@ class SelectGalleryFilesDialog(
             files = files + next.files
             truncated = next.truncated
             if (everything) selected.addAll(next.files.map { it.num })
-            adapter.submit(files, truncated, selected)
+            adapter.submit(files, selected)
             updateState(fromRangeInput = false)
         }
     }

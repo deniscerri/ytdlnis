@@ -8,11 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
@@ -22,10 +22,11 @@ import com.deniscerri.ytdl.database.models.GalleryFile
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.parseData
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
-import com.deniscerri.ytdl.ui.adapter.GalleryFilesAdapter
+import com.deniscerri.ytdl.ui.adapter.GalleryPreviewAdapter
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.chip.Chip
 import com.google.android.material.textfield.TextInputLayout
 import com.google.gson.Gson
@@ -34,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The Gallery tab of the download card: pick files from a preview grid and adjust how gallery-dl saves them. */
+/** The Gallery tab of the download card: pick files from the images on top of it and adjust how gallery-dl saves them. */
 class DownloadGalleryFragment(
     private var resultItem: ResultItem? = null,
     private val currentDownloadItem: DownloadItem? = null
@@ -48,11 +49,13 @@ class DownloadGalleryFragment(
     private val selected = sortedSetOf<Int>()
     private val options get() = downloadItem.galleryOptions
 
-    private val previewAdapter = GalleryFilesAdapter(
-        onToggle = { num, on -> setSelection(if (on) selected + num else selected - num) },
-        previewTiles = PREVIEW_TILES,
-        onMore = { showAllFiles() }
-    )
+    private val previewAdapter = GalleryPreviewAdapter(::showFullScreen, ::toggle)
+    /** The whole card while this tab is open. Its images sit above the tabs, so swiping through them doesn't switch tabs. */
+    var card: View? = null
+        set(value) {
+            field = value
+            refreshPreview()
+        }
     private lateinit var saveDir: TextInputLayout
     private lateinit var freeSpace: TextView
 
@@ -62,10 +65,6 @@ class DownloadGalleryFragment(
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
-        view.findViewById<RecyclerView>(R.id.gallery_grid).apply {
-            layoutManager = GridLayoutManager(requireContext(), COLUMNS)
-            adapter = previewAdapter
-        }
         lifecycleScope.launch {
             downloadItem = withContext(Dispatchers.IO) {
                 currentDownloadItem?.let {
@@ -146,7 +145,8 @@ class DownloadGalleryFragment(
         files = data?.files.orEmpty()
         truncated = data?.truncated == true
         selectFromRange()
-        refreshGrid()
+        refreshPreview()
+        updateState()
     }
 
     private fun selectFromRange() {
@@ -154,7 +154,9 @@ class DownloadGalleryFragment(
         selected.addAll(if (options.range.isBlank()) files.map { it.num } else GalleryDlUtil.parseRange(options.range, files.size))
     }
 
-    /** The grid drives the range: everything picked means no range, so files past the loaded pages come along too. */
+    private fun toggle(num: Int, on: Boolean) = setSelection(if (on) selected + num else selected - num)
+
+    /** The selection drives the range: everything picked means no range, so files past the loaded pages come along too. */
     private fun setSelection(nums: Collection<Int>) {
         selected.clear()
         selected.addAll(nums)
@@ -163,8 +165,28 @@ class DownloadGalleryFragment(
         updateState()
     }
 
-    private fun refreshGrid() {
-        previewAdapter.submit(files, truncated, selected)
+    private fun refreshPreview() {
+        val card = card ?: return
+        card.findViewById<View>(R.id.gallery_preview).isVisible = files.isNotEmpty()
+        if (files.isEmpty()) return
+        card.findViewById<RecyclerView>(R.id.gallery_preview_images).apply {
+            isVisible = files.any { GalleryPreviewAdapter.previewUrl(it, downloadItem.thumb) != null }
+            // a strip stays inside the sheet's rounded corners, a single image meets its edges
+            val padding = if (files.size > 1) (STRIP_PADDING_DP * resources.displayMetrics.density).toInt() else 0
+            setPadding(padding, padding, padding, 0)
+            if (adapter !== previewAdapter) adapter = previewAdapter
+        }
+        card.findViewById<View>(R.id.gallery_preview_count).apply {
+            isVisible = files.size > 1
+            setOnClickListener { showAllFiles() }
+        }
+        card.doOnLayout { previewAdapter.submit(files, selected, downloadItem.thumb, it.width, resources.displayMetrics.heightPixels / 2) }
+        // with the images the card is taller than a half open sheet
+        BottomSheetBehavior.from(card.parent as View).apply {
+            skipCollapsed = true
+            // settling again would fight the tab switch animation
+            if (state != BottomSheetBehavior.STATE_EXPANDED) state = BottomSheetBehavior.STATE_EXPANDED
+        }
         updateState()
     }
 
@@ -181,11 +203,14 @@ class DownloadGalleryFragment(
             else -> typed.size
         }
 
-        view.findViewById<TextView>(R.id.gallery_files_summary).text =
-            if (files.isEmpty()) getString(R.string.gallery_files_unknown)
-            else getString(R.string.gallery_selected_of, selected.size, if (truncated) "${files.size}+" else files.size.toString())
+        view.findViewById<TextView>(R.id.gallery_files_summary).apply {
+            isVisible = files.isEmpty()
+            text = getString(R.string.gallery_files_unknown)
+        }
+        card?.findViewById<TextView>(R.id.gallery_preview_count)?.text =
+            getString(R.string.gallery_selected_of, selected.size, if (truncated) "${files.size}+" else files.size.toString())
 
-        // the grid already picks single files; a type filter matters for unloaded files or mixed galleries
+        // the images already pick single files; a type filter matters for unloaded files or mixed galleries
         view.findViewById<Chip>(R.id.gallery_file_types).isVisible = truncated || files.isEmpty() || files.map { it.type }.distinct().size > 1
     }
 
@@ -195,10 +220,15 @@ class DownloadGalleryFragment(
             override fun onFilesSelected(files: List<GalleryFile>, truncated: Boolean, selected: Set<Int>) {
                 this@DownloadGalleryFragment.files = files
                 this@DownloadGalleryFragment.truncated = truncated
-                previewAdapter.submit(files, truncated, selected)
                 setSelection(selected)
+                refreshPreview()
             }
         }).show(parentFragmentManager, SELECT_FILES_TAG)
+    }
+
+    private fun showFullScreen(position: Int) {
+        if (parentFragmentManager.findFragmentByTag(VIEWER_TAG) != null) return
+        GalleryViewerDialog(files, selected, downloadItem.thumb, position, ::toggle).show(parentFragmentManager, VIEWER_TAG)
     }
 
     private val pathResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -218,9 +248,8 @@ class DownloadGalleryFragment(
     }
 
     companion object {
-        private const val COLUMNS = 4
-        /** Two rows; the last tile becomes "+N" when there are more. */
-        private const val PREVIEW_TILES = 8
+        private const val STRIP_PADDING_DP = 12
         private const val SELECT_FILES_TAG = "selectGalleryFiles"
+        private const val VIEWER_TAG = "galleryViewer"
     }
 }

@@ -4,6 +4,7 @@ import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.GalleryDlData
 import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.database.models.parseData
+import com.deniscerri.ytdl.ui.adapter.GalleryPreviewAdapter
 import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil.Companion.SearchSite
 import com.deniscerri.ytdl.work.engine.GalleryDlEngine
@@ -19,10 +20,18 @@ class GalleryDlUtilTest {
     @Test
     fun searchUrlEncodesTheQueryAndFallsBackToTheFirstSite() {
         // spaces as %20: every curated site reads it, while some treat + literally in paths (tumblr, tenor)
-        assertEquals("https://wallhaven.cc/search?q=black%20cat%20%26%20dog", GalleryDlUtil.searchSite("wallhaven").url(" black cat & dog "))
-        assertEquals("https://www.tumblr.com/search/black%20cat", GalleryDlUtil.searchSite("tumblr").url("black cat"))
-        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite("gone").url("cat"))
-        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite(null).url("cat"))
+        assertEquals("https://wallhaven.cc/search?q=black%20cat%20%26%20dog", GalleryDlUtil.searchSite("wallhaven").url(" black cat & dog ", safe = false))
+        assertEquals("https://wallhaven.cc/search?q=cat&purity=100&categories=110", GalleryDlUtil.searchSite("wallhaven").url("cat", safe = true))
+        assertEquals("https://www.tumblr.com/search/black%20cat", GalleryDlUtil.searchSite("tumblr").url("black cat", safe = true))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite("gone").url("cat", safe = true))
+        assertEquals("https://www.pinterest.com/search/pins/?q=cat", GalleryDlUtil.searchSite(null).url("cat", safe = true))
+    }
+
+    @Test
+    fun theImageStripIsAsHighAsItsTallestImageNeeds() {
+        assertEquals(200, GalleryPreviewAdapter.stripHeight(listOf(2f), 400, 450)) // landscape: no taller than itself
+        assertEquals(450, GalleryPreviewAdapter.stripHeight(listOf(2f, 0.5f), 400, 450)) // a tall one stops at the limit
+        assertEquals(400, GalleryPreviewAdapter.stripHeight(listOf(), 400, 450)) // sizes not known yet
     }
 
     @Test
@@ -33,23 +42,54 @@ class GalleryDlUtilTest {
              [2, {"category":"wallhaven","id":"bb"}], [3, "https://w/bb1.jpg", {"category":"wallhaven","id":"bb","extension":"jpg"}],
                                                       [3, "https://w/bb2.png", {"category":"wallhaven","id":"bb","extension":"png"}]]
         """)
-        val results = GalleryDlUtil.parsePosts("https://search", json, GalleryDlUtil.searchSite("wallhaven"))
+        val results = GalleryDlUtil.parsePosts("https://search", json, GalleryDlUtil.searchSite("wallhaven"), safe = true)
         assertEquals(listOf("https://wallhaven.cc/w/aa", "https://wallhaven.cc/w/bb"), results.map { it.url })
         assertEquals(listOf(1, 2), (results[1].parseData() as GalleryDlData).files.map { it.num })
 
         // without a post page the result links its file
-        assertEquals("https://w/aa.jpg", GalleryDlUtil.parsePosts("https://search", json, SearchSite("%s")).first().url)
+        assertEquals("https://w/aa.jpg", GalleryDlUtil.parsePosts("https://search", json, SearchSite("%s"), safe = true).first().url)
 
         // a video post: its stream without the youtube-dl prefix, and the site's cover as its picture
         val video = JSONArray("""[[2, {"category":"pinterest"}], [3, "ytdl:https://v/a.m3u8", {"category":"pinterest","extension":"mp4","cover":"https://i/a.jpg"}]]""")
-        val post = GalleryDlUtil.parsePosts("https://search", video, SearchSite("%s", cover = { it.optString("cover") })).single()
+        val post = GalleryDlUtil.parsePosts("https://search", video, SearchSite("%s", cover = { it.optString("cover") }), safe = true).single()
         assertEquals("https://v/a.m3u8", post.url)
         assertEquals("https://i/a.jpg", post.thumb)
     }
 
     @Test(expected = Exception::class)
     fun aFailedSearchReportsItsError() {
-        GalleryDlUtil.parsePosts("https://search", JSONArray("""[[-1, {"error":"HttpError","message":"429"}]]"""), SearchSite("%s"))
+        GalleryDlUtil.parsePosts("https://search", JSONArray("""[[-1, {"error":"HttpError","message":"429"}]]"""), SearchSite("%s"), safe = true)
+    }
+
+    @Test
+    fun mergesTheImagesOfAPostAndDropsItWhenOneIsMature() {
+        // shape of a real artstation search: a directory message before each image
+        fun image(post: String, num: Int, adult: Boolean): String {
+            val kw = """{"category":"artstation","permalink":"https://a/$post","extension":"jpg","hide_as_adult":$adult}"""
+            return """[2, $kw], [3, "https://i/$post$num.jpg", $kw]"""
+        }
+        val json = JSONArray("[${image("x", 1, false)}, ${image("x", 2, false)}, ${image("y", 1, false)}, ${image("y", 2, true)}]")
+        fun search(safe: Boolean) = GalleryDlUtil.parsePosts("https://search", json, GalleryDlUtil.searchSite("artstation"), safe)
+
+        assertEquals(listOf("https://a/x", "https://a/y"), search(safe = false).map { it.url })
+        val post = search(safe = true).single()
+        assertEquals("https://a/x", post.url)
+        assertEquals(listOf(1 to "https://i/x1.jpg", 2 to "https://i/x2.jpg"), (post.parseData() as GalleryDlData).files.map { it.num to it.url })
+    }
+
+    @Test
+    fun aPostOnThePageEndIsTruncatedOrLeftToTheNextPage() {
+        fun search(vararg posts: Pair<String, Int>): List<Pair<String, Boolean>> {
+            val messages = posts.flatMap { (post, images) ->
+                val kw = """{"category":"artstation","permalink":"https://a/$post","extension":"jpg"}"""
+                (1..images).map { """[2, $kw], [3, "https://i/$post$it.jpg", $kw]""" }
+            }
+            return GalleryDlUtil.parsePosts("https://search", JSONArray("[${messages.joinToString()}]"), GalleryDlUtil.searchSite("artstation"), safe = true)
+                .map { it.url.last().toString() to (it.parseData() as GalleryDlData).truncated }
+        }
+        assertEquals(listOf("x" to false, "y" to true), search("x" to 24, "y" to 37))
+        assertEquals(listOf("x" to false), search("x" to 60, "y" to 1))
+        assertEquals(listOf("x" to false, "y" to false), search("x" to 24, "y" to 36))
     }
 
     @Test

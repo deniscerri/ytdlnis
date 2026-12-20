@@ -183,6 +183,14 @@
             app:summary="@string/preferred_search_engine_summary"
             app:title="@string/preferred_gallery_search_engine" />
 
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="true"
+            app:icon="@drawable/baseline_hide_image_24"
+            app:key="gallery_safe_search"
+            app:summary="@string/gallery_safe_search_summary"
+            app:title="@string/gallery_safe_search" />
+
         <ListPreference
             android:defaultValue="ytdlp"
             android:entries="@array/download_engines"

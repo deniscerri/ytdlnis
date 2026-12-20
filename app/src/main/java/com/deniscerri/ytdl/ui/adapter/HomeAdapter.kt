@@ -100,7 +100,9 @@ class HomeAdapter(onItemClickListener: OnItemClickListener, activity: Activity) 
                 .into(image, object : Callback.EmptyCallback() {
                     override fun onSuccess() {
                         val loaded = image.drawable ?: return
-                        if (!sized && image.tag == item.thumb) setTileShape(image, loaded.intrinsicHeight.toFloat() / loaded.intrinsicWidth)
+                        if (sized || image.tag != item.thumb) return
+                        setTileShape(image, loaded.intrinsicHeight.toFloat() / loaded.intrinsicWidth)
+                        GalleryPreviewAdapter.loadedRatios[item.thumb] = loaded.intrinsicWidth.toFloat() / loaded.intrinsicHeight
                     }
                 })
         } else image.setImageDrawable(null)

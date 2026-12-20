@@ -233,6 +233,8 @@
     <string name="preferred_search_engine">Preferred search engine</string>
     <string name="preferred_search_engine_summary">The search engine to use for in-app searches</string>
     <string name="preferred_gallery_search_engine">Preferred gallery-dl search engine</string>
+    <string name="gallery_safe_search">Safe search</string>
+    <string name="gallery_safe_search_summary">Hide mature images in gallery-dl searches, on sites that rate them</string>
     <string name="format_filtering_hint">All items must be of the same type to use this option</string>
     <string name="preferred_home_screen">Preferred home screen</string>
     <string name="undo">Undo</string>
@@ -697,6 +699,7 @@
     </plurals>
     <string name="retry">Retry</string>
     <string name="retry_all">Retry all</string>
+    <string name="load_more">Load more</string>
     <string name="download_anyway">Download anyway</string>
     <string name="write_ytdlp_terminal">Auto write yt-dlp in terminal</string>
     <string name="clear">Clear</string>
@@ -808,7 +811,7 @@
     <string name="gallery_write_metadata">Write metadata</string>
     <string name="gallery_write_metadata_summary">Save a JSON file with each image\'s details next to it</string>
     <string name="gallery_dl_not_installed">Not downloaded yet. Tap to download</string>
-    <string name="gallery_more">+%1$d</string>
+    <string name="gallery_position" translatable="false">%1$d / %2$d</string>
     <string name="adjust_gallery">Adjust gallery</string>
     <string name="downloader">Downloader</string>
     <string name="auto_update_gallerydl">Auto-update gallery-dl</string>

@@ -82,7 +82,7 @@ print(json.dumps(out))
     private val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
     private val galleryDlUtil = GalleryDlUtil(context)
     /** The gallery-dl search shown and the file its next page starts at; null when there is none to load. */
-    private var gallerySearch: Pair<String, Int>? = null
+    val gallerySearch = MutableStateFlow<Pair<String, Int>?>(null)
     private var newPipeUtil = NewPipeUtil(context)
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -181,7 +181,7 @@ print(json.dumps(out))
         if (engine == Engine.gallerydl) {
             searchStatus.value = context.getString(R.string.status_fetching_with, context.getString(engine.label))
             return getFromGalleryDl(inputQuery, resetResults, addToResults, searchFrom = 1).also {
-                if (resetResults && it.isNotEmpty()) gallerySearch = inputQuery to 1 + GalleryDlUtil.PREVIEW_LIMIT
+                if (resetResults && it.isNotEmpty()) gallerySearch.value = inputQuery to 1 + GalleryDlUtil.PREVIEW_LIMIT
             }
         }
         if (resetResults) deleteAll()
@@ -428,14 +428,10 @@ print(json.dumps(out))
         }
     }
 
-    fun canLoadMore() = gallerySearch != null
-
     suspend fun loadMore() {
-        val (query, nextFile) = gallerySearch ?: return
-        // a failed or empty page ends the search, so reaching the end again does not repeat it
-        gallerySearch = null
+        val (query, nextFile) = gallerySearch.value ?: return
         val results = getFromGalleryDl(query, resetResults = false, addToResults = true, searchFrom = nextFile)
-        if (results.isNotEmpty()) gallerySearch = query to nextFile + GalleryDlUtil.PREVIEW_LIMIT
+        gallerySearch.value = if (results.isEmpty()) null else query to nextFile + GalleryDlUtil.PREVIEW_LIMIT
     }
 
     private suspend fun getFromGalleryDl(inputQuery: String, resetResults: Boolean, addToResults: Boolean, searchFrom: Int? = null) : List<ResultItem> {
@@ -519,7 +515,7 @@ print(json.dumps(out))
     }
 
     suspend fun deleteAll(){
-        gallerySearch = null
+        gallerySearch.value = null
         itemCount.value = 0
         cancelDeArrowLookups()
         resultDao.deleteAll()

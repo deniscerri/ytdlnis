@@ -55,6 +55,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -69,6 +70,7 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.ui.adapter.HomeAdapter
+import com.deniscerri.ytdl.ui.adapter.LoadMoreAdapter
 import com.deniscerri.ytdl.ui.adapter.SearchSuggestionsAdapter
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
 import com.deniscerri.ytdl.util.DragSelectTouchListener
@@ -209,12 +211,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             )
         recyclerView = view.findViewById(R.id.recyclerViewHome)
         setResultsLayout(staggered = false)
-        recyclerView?.adapter = homeAdapter
-        recyclerView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                if (dy > 0 && !rv.canScrollVertically(1)) resultViewModel.loadMore()
-            }
-        })
+        val loadMoreAdapter = LoadMoreAdapter { resultViewModel.loadMore() }
+        recyclerView?.adapter = ConcatAdapter(homeAdapter, loadMoreAdapter)
         recyclerView?.let { DragSelectTouchListener.attach(it) }
         recyclerView?.enableFastScroll()
 
@@ -283,6 +281,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 firstResult = it
                 setResultsLayout(staggered = it?.isSearchPost() == true)
             }
+        }
+
+        lifecycleScope.launch {
+            resultViewModel.canLoadMore.collectLatest { loadMoreAdapter.isVisible = it }
         }
 
         lifecycleScope.launch {
