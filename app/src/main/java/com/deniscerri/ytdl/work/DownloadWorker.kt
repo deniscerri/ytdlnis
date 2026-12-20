@@ -111,7 +111,6 @@ class DownloadWorker(
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val time = System.currentTimeMillis() + 6000
         val priorityItemIDs = (inputData.getLongArray("priority_item_ids") ?: longArrayOf()).toMutableList()
-        val continueAfterPriorityIds = inputData.getBoolean("continue_after_priority_ids", true)
         val queuedItems = if (priorityItemIDs.isEmpty()) {
             dao.getQueuedScheduledDownloadsUntil(time)
         }else {
@@ -171,11 +170,6 @@ class DownloadWorker(
                 priorityItemIDs.retainAll { id -> items.any { it.id == id } }
             }
 
-            if (priorityItemIDs.isEmpty() && !continueAfterPriorityIds) {
-                WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
-                return@collectLatest
-            }
-
             var concurrentDownloads = sharedPreferences.getInt("concurrent_downloads", 1) - running.size
             if (hasDownloadDelay) {
                 concurrentDownloads = 1 - running.size
@@ -196,7 +190,7 @@ class DownloadWorker(
                 notificationUtil.notify(downloadItem.id.toInt(), notification)
 
                 workerScope.launch {
-                    val processDownloadBlock : suspend () -> Unit = {
+                    val processDownloadBlock : suspend () -> Unit = block@{
 
                         downloadItem.status = DownloadRepository.Status.Active.toString()
                         dao.update(downloadItem)
@@ -218,6 +212,8 @@ class DownloadWorker(
                                 }
 
                                 delay((delaySec * 1000).toLong())
+                                // cancelled or paused while waiting, there was no process to kill
+                                if (dao.checkStatus(downloadItem.id) != DownloadRepository.Status.Active) return@block
                             }
                         }
 
@@ -319,6 +315,8 @@ class DownloadWorker(
                                 val canFallBack = downloadItem.type != DownloadType.command &&
                                     e !is RuntimeManager.CanceledException && !this@DownloadWorker.isStopped &&
                                     resultRepo.getEngineSupport(downloadItem.url).supports(otherEngine)
+                                // cancelled or paused during the support check, there was no process to kill
+                                if (dao.checkStatus(downloadItem.id) != DownloadRepository.Status.Active) throw RuntimeManager.CanceledException()
                                 if (!canFallBack) throw e
 
                                 FileUtil.deleteConfigFiles(request)

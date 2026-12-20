@@ -990,7 +990,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             }
             putAtTopOfQueue(listOf(itemID))
             withContext(Dispatchers.IO){
-                repository.startDownloadWorker(listOf(item), application, false)
+                repository.startDownloadWorker(listOf(item), application)
             }
         }
     }
