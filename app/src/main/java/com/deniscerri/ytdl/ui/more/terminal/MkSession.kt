@@ -1,7 +1,6 @@
 package com.deniscerri.ytdl.ui.more.terminal
 
 import android.content.Context
-import android.os.Build
 import androidx.preference.PreferenceManager
 import com.anggrayudi.storage.file.child
 import com.deniscerri.ytdl.BuildConfig
@@ -165,7 +164,8 @@ object MkSession {
 
             val localDir = localDir()
 
-            val bashDir = prepareBash()
+            val bash = File(applicationInfo.nativeLibraryDir, "libbash.so")
+            val bashDir = if (bash.exists()) prepareBash() else null
             val useBash = bashDir != null && pendingCommand?.shell == null
 
             val availableTools = buildList {
@@ -252,21 +252,12 @@ object MkSession {
             val shell: String
             val args: Array<String>
             if (useBash) {
-                // Run through the linker: app-private files can't be execve'd directly on Android 10+.
-                env.add("LD_LIBRARY_PATH=${bashDir!!.absolutePath}")
+                env.add("LD_LIBRARY_PATH=${applicationInfo.nativeLibraryDir}")
                 // readline needs terminfo to know the terminal auto-wraps; ncurses only knows the Termux path.
-                env.add("TERMINFO=${bashDir.child("terminfo").absolutePath}")
-                val bash = bashDir.child("bash").absolutePath
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    shell = linker
-                    // args[0] becomes argv[0] in TerminalSession, so pass a placeholder first.
-                    args = arrayOf("linker", bash, "--rcfile", rcFile.absolutePath, "-i")
-                } else {
-                    // Before Android 10 the linker can't be used as a launcher (it just prints its
-                    // usage text), and execve from app storage is still allowed.
-                    shell = bash
-                    args = arrayOf("bash", "--rcfile", rcFile.absolutePath, "-i")
-                }
+                env.add("TERMINFO=${bashDir!!.child("terminfo").absolutePath}")
+                shell = bash.absolutePath
+                // args[0] becomes argv[0] in TerminalSession
+                args = arrayOf("bash", "--rcfile", rcFile.absolutePath, "-i")
             } else {
                 shell = pendingCommand?.shell ?: "/system/bin/sh"
                 args = arrayOf()
@@ -297,8 +288,8 @@ object MkSession {
     }
 
     /**
-     * Extracts the bundled bash (+ readline/ncurses/iconv) from libbash.zip.so into app storage.
-     * Returns the directory holding them, or null so the caller falls back to /system/bin/sh.
+     * Extracts bash's terminfo (data only) from libbash.zip.so into app storage.
+     * Returns the directory holding it, or null so the caller falls back to /system/bin/sh.
      */
     private fun Context.prepareBash(): File? {
         return try {
@@ -308,8 +299,8 @@ object MkSession {
             val dir = File(localDir(), "bash")
             val marker = File(dir, ".version")
             // bump the leading number whenever the extraction layout changes
-            val version = "3-${zip.length()}-${zip.lastModified()}"
-            if (!File(dir, "bash").exists() || !marker.exists() || marker.readText() != version) {
+            val version = "4-${zip.length()}-${zip.lastModified()}"
+            if (!File(dir, "terminfo").exists() || !marker.exists() || marker.readText() != version) {
                 dir.deleteRecursively()
                 dir.mkdirs()
                 ZipFile(zip).use { z ->
@@ -319,7 +310,6 @@ object MkSession {
                         out.parentFile?.mkdirs()
                         z.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
                         out.setReadable(true, false)
-                        out.setExecutable(true, false)
                     }
                 }
                 marker.writeText(version)

@@ -175,15 +175,15 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.17.0'
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:2.1.5"
 
-    githubImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.0"
-    githubImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10"
-    githubImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2"
+    githubImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.1"
+    githubImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10-1"
+    githubImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2-1"
     githubImplementation "io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0"
     //githubImplementation "io.github.deniscerri:ytdlnis_packages.deno:2.7.7"
 
-    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.0"
-    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10"
-    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2"
+    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.bash:1.0.1"
+    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.python:3.14.10-1"
+    fdroidImplementation "io.github.deniscerri:ytdlnis_packages.ffmpeg:9.0.2-1"
     fdroidImplementation "io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0"
     //fdroidImplementation "io.github.deniscerri:ytdlnis_packages.deno:2.7.7"
 
