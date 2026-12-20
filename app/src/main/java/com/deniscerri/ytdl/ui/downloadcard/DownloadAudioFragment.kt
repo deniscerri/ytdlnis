@@ -330,6 +330,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             filenameTemplateSet = {
                                 downloadItem.customFileNameTemplate = it
                             },
+                            sponsorBlockClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("sponsorBlockSheet") == null) {
+                                    val bottomSheet = SponsorBlockBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    bottomSheet.show(parentFragmentManager, "sponsorBlockSheet")
+                                }
+                            },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.audioPreferences.sponsorBlockFilters.clear()
                                 for (i in checkedItems.indices) {

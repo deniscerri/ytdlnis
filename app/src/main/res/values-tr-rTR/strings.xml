@@ -747,7 +747,7 @@
     <string name="metadata_subtitle">Dosyaya kaydedilen etiketleri düzenle</string>
     <string name="metadata_autofill">Otomatik doldur</string>
     <string name="metadata_not_found">Metaveri bulunamadı</string>
-    <string name="metadata_not_embedded">Şuanki ayarlarınızla, sadece başlık ve yazar kullanılacak. Diğer etiketler şarkıya eklenmeyecek</string>
+    <string name="metadata_not_embedded">Şuanki ayarlarınızla, sadece başlık ve yazar kullanılacak. Diğer etiketler şarkıya eklenmeyecek.</string>
     <string name="metadata_album">Albüm</string>
     <string name="metadata_album_artist">Albüm sanatçısı</string>
     <string name="metadata_track">Parça (3 veya 3/12)</string>
@@ -774,4 +774,7 @@
     <string name="use_downloaded_package">İndirilen sürümü kullan</string>
     <string name="use_downloaded_package_summary">Varsayılan olarak pakette gelen sürümün daha yeni sürümü ve indirilen sürüm kullanıldı</string>
     <string name="lyrics_providers_summary">Sırayı ayarlamak için sürükle, atlanacakların tikini kaldır</string>
+    <string name="selected_cuts">Seçilmiş kesimler</string>
+    <string name="webview_pot_provider_info">yt-dlp\'nin ihtiyaç duyduğu her an, NewPipe ile aynı WebView tabanlı jeneratörü kullanarak otomatik olarak proof-of-origin tokens-ləri (POT) oluşturur.</string>
+    <string name="metadata_show">Göster</string>
 </resources>

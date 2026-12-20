@@ -359,6 +359,12 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             saveThumbnailClicked = {
                                 downloadItem.SaveThumb = it
                             },
+                            sponsorBlockClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("sponsorBlockSheet") == null) {
+                                    val bottomSheet = SponsorBlockBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    bottomSheet.show(parentFragmentManager, "sponsorBlockSheet")
+                                }
+                            },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.videoPreferences.sponsorBlockFilters.clear()
                                 for (i in checkedItems.indices) {

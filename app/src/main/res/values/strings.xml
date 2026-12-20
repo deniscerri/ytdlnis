@@ -746,6 +746,7 @@
     <string name="lyrics_unsynced">Lyrics are not synced, no timing to adjust</string>
     <string name="lyrics_from">Lyrics from %1$s</string>
     <string name="lyrics_no_preview">Preview unavailable, lyrics will still be added on download</string>
+    <string name="preview_unavailable">Preview unavailable</string>
     <string name="lyrics_synced">Synced</string>
     <string name="lyrics_plain">Plain text</string>
     <string name="embed_lyrics_summary">Fetch lyrics and embed them in audio downloads</string>
