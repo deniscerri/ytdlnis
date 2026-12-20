@@ -791,4 +791,6 @@
     <string name="metadata_enable_tag">Tento tag zapísať</string>
     <string name="use_downloaded_package">Použiť stiahnutú verziu</string>
     <string name="use_downloaded_package_summary">Predvolene sa používa novšia z balíkovej a stiahnutej verzie</string>
+    <string name="lyrics_providers">Poskytovatelia textov piesní</string>
+    <string name="lyrics_providers_summary">Potiahnutím určite poradie, v akom sa majú testovať, a odznačte tých, ktorých chcete vynechať</string>
 </resources>
