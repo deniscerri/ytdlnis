@@ -58,15 +58,15 @@ class LyricsUtil(private val context: Context) {
     /** Lyrics for the sheet and the "artist track" query they came from, to start a manual search with. */
     data class Match(val lyrics: Lyrics?, val query: String)
 
-    /** The lyrics picked in the sheet, or the automatic match the download would make. */
-    fun forItem(item: DownloadItem): Match {
+    /** The lyrics picked in the sheet, or the automatic match the download would make. [durationMs] is without skipped segments. */
+    fun forItem(item: DownloadItem, durationMs: Long): Match {
         val picked = item.audioPreferences.lyricsId.takeIf { it.isNotBlank() && it != "0" }
         if (picked != null) one("get", item.audioPreferences.lyricsProvider, picked)?.let {
             return Match(it, "${it.artistName} ${it.trackName}".trim())
         }
         //the item has the video title, the script works out artist and track from it with the author as uploader
         val args = mutableListOf("find", "--title", item.title, "--artist", item.author,
-            "--duration", (item.duration.convertToTimestamp() / 1000).toString(),
+            "--duration", (durationMs / 1000).toString(),
             "--order", order.joinToString(",") { it.key }, "--level", wantedLevel.key)
         videoId(item.url)?.let { args += listOf("--video", it) }
         val json = run(*args.toTypedArray())

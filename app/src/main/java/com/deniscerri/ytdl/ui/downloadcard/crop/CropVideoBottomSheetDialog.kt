@@ -3,7 +3,6 @@ package com.deniscerri.ytdl.ui.downloadcard.crop
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
-import android.net.Uri
 import android.os.Bundle
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
@@ -13,6 +12,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -20,24 +20,22 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.MediaItem.fromUri
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.Extensions.convertToTimestamp
 import com.deniscerri.ytdl.util.Extensions.toStringTimeStamp
+import com.deniscerri.ytdl.util.PreviewStream
 import com.deniscerri.ytdl.util.VideoPlayerUtil
+import com.deniscerri.ytdl.util.extractors.SkipSegments
+import com.deniscerri.ytdl.util.extractors.SponsorBlockUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
@@ -99,6 +97,8 @@ class CropVideoBottomSheetDialog(
     private var cutStartTimestamp = 0L
     private var cutEndTimestamp = 0L
     private var hasCutRange = false
+    //parts SponsorBlock removes from the download, the preview skips them
+    private var skips = SkipSegments()
 
     private lateinit var ratioChipGroup: ChipGroup
 
@@ -272,8 +272,21 @@ class CropVideoBottomSheetDialog(
 
         showOverlayAndLoad()
 
+        val stream = PreviewStream(requireContext(), player, lifecycleScope, urls,
+            fetchUrls = { resultViewModel.getStreamingUrlAndChapters(item.url).first },
+            onLoading = { loading ->
+                if (loading) frame.visibility = View.VISIBLE
+                progress.visibility = if (loading) View.VISIBLE else View.GONE
+            },
+            onFailed = {
+                frame.visibility = View.GONE
+                playPauseBtn.setIconResource(R.drawable.exomedia_ic_play_arrow_white)
+                Toast.makeText(requireContext(), R.string.preview_unavailable, Toast.LENGTH_LONG).show()
+            }
+        )
+
         videoView.setOnClickListener {
-            if (player.isPlaying) player.pause() else player.play()
+            if (player.isPlaying) player.pause() else stream.play()
         }
 
         muteBtn.setOnClickListener {
@@ -290,7 +303,7 @@ class CropVideoBottomSheetDialog(
             if (player.isPlaying) {
                 player.pause()
             } else {
-                player.play()
+                stream.play()
             }
         }
 
@@ -310,42 +323,12 @@ class CropVideoBottomSheetDialog(
             }
         }
 
+        if (hasCutRange) player.seekTo(cutStartTimestamp)
+        stream.load()
+
         lifecycleScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    if (urls.isNullOrEmpty()) {
-                        resultViewModel.getStreamingUrlAndChapters(item.url)
-                    } else {
-                        Pair(urls.split("\n"), listOf())
-                    }
-                }
-
-                if (data.first.isEmpty()) throw Exception("No Data found!")
-
-                val streamUrls = data.first
-                if (streamUrls.size == 2) {
-                    val audioSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(streamUrls[0])))
-                    val videoSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(streamUrls[1])))
-                    player.setMediaSource(MergingMediaSource(videoSource, audioSource))
-                } else {
-                    player.addMediaItem(fromUri(Uri.parse(streamUrls[0])))
-                }
-
-                progress.visibility = View.GONE
-                player.prepare()
-                player.play()
-                if (hasCutRange) {
-                    player.seekTo(cutStartTimestamp)
-                }
-            } catch (e: Exception) {
-                progress.visibility = View.GONE
-                frame.visibility = View.GONE
-                videoView.visibility = View.GONE
-                e.printStackTrace()
+            skips = withContext(Dispatchers.IO) {
+                SponsorBlockUtil.forItem(requireContext(), item)
             }
         }
 
@@ -353,6 +336,10 @@ class CropVideoBottomSheetDialog(
         lifecycleScope.launch {
             videoProgress(player, pollProgressInterval).collect { currentTime ->
                 durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                if (player.isPlaying) {
+                    val end = if (hasCutRange) cutEndTimestamp else itemDurationTimestamp
+                    skips.skipTo(currentTime)?.takeIf { it <= end }?.let { player.seekTo(it) }
+                }
                 if (hasCutRange && currentTime >= cutEndTimestamp) {
                     player.seekTo(cutStartTimestamp)
                 }

@@ -75,6 +75,7 @@ import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
 import com.deniscerri.ytdl.ui.downloadcard.VideoCutListener
 import com.deniscerri.ytdl.ui.downloadcard.crop.VideoCropListener
 import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
+import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.createBadge
 import com.deniscerri.ytdl.util.Extensions.displayStatus
 import com.deniscerri.ytdl.util.Extensions.enableTextHighlight
@@ -1372,6 +1373,7 @@ object UiUtil {
         liveFromStart: (Boolean) -> Unit,
         waitForVideo: (Boolean, Int) -> Unit,
         metadataClicked: ((changed: () -> Unit) -> Unit),
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null,
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         configureMetadataChip(view, context, items, metadataClicked)
@@ -1770,6 +1772,16 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().videoPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            //same as cutting, the preview needs a video that is known
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -1950,7 +1962,8 @@ object UiUtil {
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
         metadataClicked: ((changed: () -> Unit) -> Unit),
         lyricsClicked: ((changed: () -> Unit) -> Unit)? = null,
-        lyricsChanged: (() -> Unit)? = null
+        lyricsChanged: (() -> Unit)? = null,
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         configureMetadataChip(view, context, items, metadataClicked)
@@ -2096,6 +2109,16 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().audioPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            //same as cutting, the preview needs a video that is known
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)

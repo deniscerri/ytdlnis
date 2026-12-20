@@ -1228,6 +1228,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 }
 
                 if (sections.isNotEmpty()) {
+                    request.addOption("--use-postprocessor", "SectionOffset:when=before_dl")
                     if (sharedPreferences.getBoolean("force_keyframes", false) && !request.toString().contains("--force-keyframes-at-cuts")){
                         request.addOption("--force-keyframes-at-cuts")
                     }
@@ -1236,7 +1237,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 if (sections.size > 1){
                     filenameTemplate = "%(autonumber)d. $filenameTemplate [%(section_start>%H∶%M∶%S)s]"
                     if (downloadItem.mergeCuts) {
-                        request.addOption("--use-postprocessor", "SectionMerge:when=post_process;count=${sections.size}")
+                        request.addOption("--use-postprocessor", "SectionMerge:when=before_dl;count=${sections.size}")
                     }
                 }
             }
