@@ -131,7 +131,9 @@ class DownloadQueueUtil(private val context: Context) {
                     }
                     "config" -> {
                         val engine = DownloadEngine.of(it, ytdlpUtil, galleryDlUtil)
-                        val parsedCurrentCommand = engine.describe(engine.buildRequest(it))
+                        val currentCommand = engine.buildRequest(it)
+                        val parsedCurrentCommand = engine.describe(currentCommand)
+                        FileUtil.deleteConfigFiles(currentCommand)
                         val existingDownload = activeAndQueuedDownloads.firstOrNull{d ->
                             val normalized = d.copy(
                                 id = 0,
