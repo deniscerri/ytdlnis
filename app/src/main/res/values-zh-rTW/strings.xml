@@ -529,4 +529,7 @@
     <string name="write_atleast_one_potoken">你需要寫入來源證明令牌至少一次</string>
     <string name="x_offset">X 偏移量</string>
     <string name="y_offset">Y 偏移量</string>
+    <string name="optional">可選的</string>
+    <string name="recent_folders">最近的資料夾</string>
+    <string name="open_in_external_player">在外部播放器開啟</string>
 </resources>
