@@ -60,6 +60,12 @@
 
     <PreferenceCategory android:title="@string/about" >
         <Preference
+            app:key="kxm_customization_credit"
+            app:title="@string/kxm_rights_title"
+            app:summary="@string/kxm_rights_summary"
+            android:selectable="false"
+            app:icon="@drawable/ic_app_icon" />
+        <Preference
             app:icon="@drawable/baseline_exit_to_app_24"
             app:key="package_name"
             app:title="@string/package_name" />

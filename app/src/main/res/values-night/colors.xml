@@ -4,4 +4,7 @@
     <color name="black">#000000</color>
     <color name="update_status_ok_container">#1E4D2B</color>
     <color name="update_status_on_ok_container">#B4F1C3</color>
+    <color name="kxm_glass_nav_top">#E8262735</color>
+    <color name="kxm_glass_nav_bottom">#DF171925</color>
+    <color name="kxm_glass_nav_stroke">#44FFFFFF</color>
 </resources>

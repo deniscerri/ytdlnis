@@ -2,5 +2,5 @@
 <!-- Pre-API 26 fallback: adaptive icons in mipmap-anydpi-v26 don't exist there. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/ic_launcher_background_light"/>
-    <item android:drawable="@drawable/ic_launcher_foreground"/>
+    <item android:drawable="@drawable/ic_launcher_foreground_blue"/>
 </layer-list>

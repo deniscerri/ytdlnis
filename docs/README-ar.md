@@ -1,6 +1,6 @@
 <h1 align="center">
-	<img src="../fastlane/metadata/android/en-US/images/icon.png" width="25%" /> <br>
-	YTDLnis
+	<img src="assets/kxmyt-icon.svg" width="25%" /> <br>
+	KxMYT
 </h1>
 
 <div align="center">
@@ -10,11 +10,13 @@
 </div>
 
 <h3 align="center">
-	YTDLnis هو تطبيق مجاني ومفتوح المصدر لتحميل الفيديو/الصوت باستخدام yt-dlp لأجهزة الأندرويد 7.0 وما فوق.
+	نسخة أندرويد بهوية KxMYT، مبنية كتخصيص لمشروع YTDLnis وتستخدم yt-dlp لتنزيل الفيديو والصوت.
 </h3>
 <h4 align="center">
-	تم الإنشاء بواسطة Denis Çerri
+	المشروع الأصلي: Denis Çerri والمساهمون · هوية KxMYT وتخصيصاتها © 2026 KxMYT
 </h4>
+
+> هذا تخصيص مستقل وليس إصدارًا رسميًا من YTDLnis. نحتفظ بإشعارات المصدر الأصلي وشروط GPL-3.0. راجع [إشعار حقوق KxMYT](KXMYT-NOTICE.md).
 
 <div align="center">
 
@@ -80,6 +82,8 @@
 
 ## 📲 لقطات الشاشة
 
+> لقطات الشاشة أدناه من المشروع الأصلي، ولم تُحدَّث بعد لتُظهر إعادة تصميم KxMYT.
+
 <div>
   <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="30%" />
   <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width="30%" />
@@ -120,7 +124,7 @@
 
 ## 🔑 الاتصال بتطبيقات الطرف الثالث باستخدام اسم الحزمة
 
-اسم حزمة التطبيق هو "com.deniscerri.ytdl".
+معرّف التطبيق هو `com.kxmyt.downloader`، أما مساحة أسماء Java الداخلية فتبقى `com.deniscerri.ytdl` للتوافق مع المصدر.
 
 ## 🔍 التحقق من توقيع التطبيق
 

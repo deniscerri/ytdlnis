@@ -1,0 +1,41 @@
+name: KxMYT APK
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build installable test APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build KxMYT debug APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
+
+      - name: Upload APKs for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: KxMYT-debug-apks-${{ github.run_number }}
+          path: app/build/outputs/apk/github/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

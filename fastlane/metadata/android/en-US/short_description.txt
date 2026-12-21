@@ -1,1 +1,1 @@
-Android Video/Audio Downloader app using yt-dlp
+Android video/audio downloader powered by yt-dlp

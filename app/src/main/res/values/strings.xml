@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">KxMYT</string>
+    <string name="kxm_brand">KxMYT</string>
+    <string name="kxm_compact_hero_title">A calmer space for your next edit</string>
+    <string name="kxm_compact_hero_subtitle">Download • edit • keep creating</string>
+    <string name="kxm_hero_eyebrow">KXMYT • CREATOR STUDIO</string>
+    <string name="kxm_hero_title">Your next edit starts here</string>
+    <string name="kxm_hero_subtitle">Paste a link, choose a format and make it yours.</string>
+    <string name="kxm_rights_title">KxMYT customization</string>
+    <string name="kxm_rights_summary">Identity, design and customizations for this build © 2026 KxMYT. Based on YTDLnis by Denis Çerri; original notices and GPLv3 terms are retained.</string>
     <string name="worst_quality">Worst quality</string>
     <string name="best_quality">Best quality</string>
     <string name="search">Search</string>
@@ -17,7 +26,7 @@
     <string name="update_ytdl">Update yt-dlp to the new version</string>
     <string name="about">About</string>
     <string name="source_code">Source code</string>
-    <string name="search_hint">Search or insert URL</string>
+    <string name="search_hint">Search or paste a video URL</string>
     <string name="failed_download">Could not download file</string>
     <string name="download_notification_channel_name">File downloads</string>
     <string name="download_notification_channel_description">Notification showing the progress of downloading audio and video files</string>

@@ -1,4 +1,4 @@
-<b>YTDLnis</b> is a free and open source audio/video downloader powered by yt-dlp. Download from more than 1000 websites, with a lot of features:
+<b>KxMYT</b> is an independent, KxMYT-branded customization of YTDLnis by Denis Çerri and contributors. This free and open-source Android app uses yt-dlp to download audio/video from supported websites, with a lot of features:
 
 <b>Downloading</b>
 

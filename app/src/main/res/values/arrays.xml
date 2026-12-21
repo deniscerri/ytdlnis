@@ -217,6 +217,7 @@
     </array>
 
     <array name="accents">
+        <item>@string/kxm_brand</item>
         <item>@string/material_you</item>
         <item>@string/blue</item>
         <item>@string/red</item>
@@ -228,6 +229,7 @@
     </array>
 
     <array name="accents_values">
+        <item>kxm</item>
         <item>Default</item>
         <item>blue</item>
         <item>red</item>

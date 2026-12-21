@@ -210,6 +210,45 @@
 
     </style>
 
+    <style name="Theme.Kxm" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/kxm_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/kxm_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/kxm_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/kxm_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/kxm_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/kxm_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/kxm_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/kxm_md_theme_dark_onSecondaryContainer
+        </item>
+        <item name="colorTertiary">@color/kxm_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/kxm_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/kxm_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/kxm_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/kxm_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/kxm_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/kxm_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/kxm_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/kxm_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/kxm_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/kxm_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/kxm_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/kxm_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/kxm_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/kxm_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/kxm_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/kxm_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/kxm_md_theme_dark_inversePrimary</item>
+        <item name="colorSurfaceContainerLow">@color/kxm_md_theme_dark_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/kxm_md_theme_dark_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/kxm_md_theme_dark_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerLowest">@color/kxm_md_theme_dark_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerHighest">@color/kxm_md_theme_dark_surfaceContainerHighest</item>
+        <item name="colorSurfaceBright">@color/kxm_md_theme_dark_surfaceBright</item>
+        <item name="colorSurfaceDim">@color/kxm_md_theme_dark_surfaceDim</item>
+
+    </style>
+
     <style name="Theme.Monochrome" parent="BaseTheme">
 
         <item name="colorPrimary">@color/monochrome_theme_dark_primary</item>

@@ -1,6 +1,6 @@
 <h1 align="center">
-	<img src="fastlane/metadata/android/en-US/images/icon.png" width="25%" /> <br>
-	YTDLnis
+	<img src="docs/assets/kxmyt-icon.svg" width="25%" /> <br>
+	KxMYT
 </h1>
 
 <div align="center">
@@ -30,11 +30,13 @@
 </div>
 
 <h3 align="center">
-	YTDLnis is a free and open source video/audio downloader using yt-dlp for Android 7.0 and above.
+	A KxMYT-branded Android customization of YTDLnis, using yt-dlp for video and audio downloads.
 </h3>
 <h4 align="center">
-	Created by Denis Çerri
+	Original application by Denis Çerri and contributors · KxMYT identity and customizations © 2026 KxMYT
 </h4>
+
+> This is an independent customization, not an official YTDLnis release. Upstream source-code notices and GPL-3.0 terms are retained. See [KxMYT attribution](docs/KXMYT-NOTICE.md).
 
 <div align="center">
 
@@ -121,6 +123,8 @@ You can install ytdlnis packages from this repository [ytdlnis-packages](https:/
 
 ## 📲 Screenshots
 
+> The screenshots below are inherited from the upstream project and have not yet been regenerated to show KxMYT’s redesign.
+
 <div>
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="30%" />
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width="30%" />
@@ -157,7 +161,7 @@ Please read the [contributing](CONTRIBUTING.MD) section if you would like to con
 
 ## 🔑 Connect with third-party apps using the package name
 
-The app's package name is "com.deniscerri.ytdl".
+The app ID is `com.kxmyt.downloader`; its internal Java namespace remains `com.deniscerri.ytdl` for source compatibility.
 
 ## 🔍 Verify application signature
 

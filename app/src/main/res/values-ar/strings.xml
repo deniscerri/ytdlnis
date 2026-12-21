@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">KxMYT</string>
+    <string name="kxm_brand">KxMYT</string>
+    <string name="kxm_compact_hero_title">مساحتك الأنيقة لفكرتك القادمة</string>
+    <string name="kxm_compact_hero_subtitle">نزّل • حرّر • واصل الإبداع</string>
+    <string name="kxm_hero_eyebrow">KXMYT • استوديو صُنّاع المحتوى</string>
+    <string name="kxm_hero_title">فكرتك القادمة تبدأ من هنا</string>
+    <string name="kxm_hero_subtitle">ألصق رابطًا، اختر الصيغة، وابدأ المونتاج.</string>
+    <string name="kxm_rights_title">تخصيص KxMYT</string>
+    <string name="kxm_rights_summary">تصميم الهوية والتخصيصات الخاصة بهذا الإصدار © 2026 KxMYT. يعتمد على YTDLnis من Denis Çerri مع الاحتفاظ بإشعارات المصدر وترخيص GPLv3.</string>
     <string name="settings">الإعدادات</string>
     <string name="search">بحث</string>
     <string name="remove_all">إزالة الكل</string>
@@ -13,7 +22,7 @@
     <string name="ytdl_update_hint">نصيحة مفيدة أثناء تنزيل التحديثات</string>
     <string name="update_ytdl">حدِّث yt-dlp إلى الإصدار الجديد</string>
     <string name="source_code">الرمز المصدري</string>
-    <string name="search_hint">بحث أو إدخال رابط</string>
+    <string name="search_hint">ابحث أو ألصق رابط فيديو</string>
     <string name="failed_download">تعذّر تنزيل الملف</string>
     <string name="download_notification_channel_description">إشعار يُظهر مستوى التقدم في تنزيل ملفات الصوت والفيديو</string>
     <string name="download_notification_channel_name">تنزيلات الملفات</string>

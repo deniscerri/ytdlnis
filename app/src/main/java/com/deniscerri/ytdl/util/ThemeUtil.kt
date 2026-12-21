@@ -97,11 +97,12 @@ object ThemeUtil {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(activity)
 
         //update accent
-        when (sharedPreferences.getString("theme_accent","blue")) {
+        when (sharedPreferences.getString("theme_accent","kxm")) {
             "Default" -> {
                 DynamicColors.applyToActivityIfAvailable(activity)
                 activity.setTheme(R.style.BaseTheme)
             }
+            "kxm" -> activity.setTheme(R.style.Theme_Kxm)
             "blue" -> activity.setTheme(R.style.Theme_Blue)
             "red" -> activity.setTheme(R.style.Theme_Red)
             "green" -> activity.setTheme(R.style.Theme_Green)
@@ -114,8 +115,9 @@ object ThemeUtil {
         //high contrast theme
         if (sharedPreferences.getBoolean("high_contrast",false)) {
             // Pure.<Accent> also re-tints the surface containers on pure black/white; generic Pure is for dynamic colors
-            val pureStyle = when (sharedPreferences.getString("theme_accent","blue")) {
+            val pureStyle = when (sharedPreferences.getString("theme_accent","kxm")) {
                 "blue" -> R.style.Pure_Blue
+                "kxm" -> R.style.Pure_Purple
                 "red" -> R.style.Pure_Red
                 "green" -> R.style.Pure_Green
                 "purple" -> R.style.Pure_Purple
@@ -148,7 +150,7 @@ object ThemeUtil {
 
     fun getThemeColor(context: Context, colorCode: Int): Int {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
-        val accent = sharedPreferences.getString("theme_accent", "blue")
+        val accent = sharedPreferences.getString("theme_accent", "kxm")
         return if (accent == "blue"){
             "d43c3b".toInt(16)
         }else{
@@ -165,7 +167,7 @@ object ThemeUtil {
     fun getStyledAppName(context: Context): Spanned {
         val colorPrimary = getThemeColor(context, androidx.appcompat.R.attr.colorPrimaryDark)
         val hexColor = "#%06X".format(0xFFFFFF and colorPrimary)
-        return "<span  style='color:$hexColor';>YTDL</span>nis"
+        return "<b><span style='color:$hexColor'>KxMYT</span></b>"
             .parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT)
     }
 
