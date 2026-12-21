@@ -765,4 +765,5 @@
     <string name="lyrics_need_item_data">항목의 데이터를 업데이트해 가사를 자동으로 찾거나 직접 검색합니다</string>
     <string name="lyrics_providers">가사 제공자</string>
     <string name="lyrics_providers_summary">드래그하여 시도할 순서를 설정하고, 설정을 꺼서 해당 제공자를 건너뜁니다</string>
+    <string name="preview_unavailable">미리보기 불가</string>
 </resources>
