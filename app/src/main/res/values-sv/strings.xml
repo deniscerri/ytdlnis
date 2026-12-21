@@ -774,4 +774,5 @@
     <string name="lyrics_need_item_data">Uppdatera objektets data för att hitta låttexter automatiskt eller sök efter dem</string>
     <string name="lyrics_providers">Leverantörer av låttexter</string>
     <string name="lyrics_providers_summary">Dra för att ange i vilken ordning de provas, avmarkera dem som ska hoppas över</string>
+    <string name="preview_unavailable">Förhandsgranskning ej tillgänglig</string>
 </resources>
