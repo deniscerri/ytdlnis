@@ -784,4 +784,5 @@
     <string name="lyrics_need_item_data">Mettez à jour les données de l\'élément pour trouver automatiquement les paroles, ou recherchez-les</string>
     <string name="lyrics_providers">Fournisseurs de paroles</string>
     <string name="lyrics_providers_summary">Faites glisser pour définir l\'ordre dans lequel ils sont essayés, décochez ceux à ignorer</string>
+    <string name="preview_unavailable">Aperçu indisponible</string>
 </resources>
