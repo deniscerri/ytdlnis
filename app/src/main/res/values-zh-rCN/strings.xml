@@ -765,4 +765,5 @@
     <string name="lyrics_need_item_data">更新项目数据自动查找歌词，或搜索歌词</string>
     <string name="lyrics_providers">歌词提供方</string>
     <string name="lyrics_providers_summary">拖动来设置尝试的顺序，取消勾选跳过尝试</string>
+    <string name="preview_unavailable">预览不可用</string>
 </resources>
