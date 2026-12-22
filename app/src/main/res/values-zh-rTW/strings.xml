@@ -52,7 +52,7 @@
     <string name="request_permission_desc">此應用程式需要檔案權限以保存下載檔案在裝置上</string>
     <string name="exit_app">退出應用程式</string>
     <string name="sponsorblock_previews">預覽</string>
-    <string name="sponsorblock_fillers">填充</string>
+    <string name="sponsorblock_fillers">填充片段</string>
     <string name="save_dir">儲存目錄</string>
     <string name="adjust_video">調整影片</string>
     <string name="concurrent_downloads">同時下載數</string>
@@ -541,4 +541,8 @@
     <string name="translators_unavailable">翻譯貢獻者清單在此建置版本中不可用。你仍可在 Weblate 查看所有貢獻者。</string>
     <string name="no_cookies_found">此網站沒找到 cookie。請在登入完成後重試</string>
     <string name="merge_cuts">合併剪輯片段為單一檔案</string>
+    <string name="all_artists_in_album_artist">儲存專輯演出者欄位中的全部演出者</string>
+    <string name="all_artists_in_album_artist_summary">使用全部演出者作為專輯演出者，而不是只用第一位演出者</string>
+    <string name="use_dearrow">使用 DeArrow 標題</string>
+    <string name="use_dearrow_summary">以 DeArrow 上由社群確認的標題取代 YouTube 誘餌標題</string>
 </resources>
