@@ -530,4 +530,18 @@
     </plurals>
     <string name="translators">Übersetzer</string>
     <string name="translators_summary">Personen, die bei der Übersetzung dieser App auf Weblate mitgeholfen haben</string>
+    <string name="recent_folders">zuletzt verwendete Ordner</string>
+    <string name="open_in_external_player">In externem Player öffnen</string>
+    <string name="no_external_player">keine App gefunden, die dieses Video wiedergeben kann</string>
+    <string name="reorder_queue">Warteschlange neu anordnen</string>
+    <string name="translators_unavailable">Die Übersetzerliste ist in dieser Version nicht verfügbar. Du kannst jedoch weiterhin alle Mitwirkenden auf Weblate einsehen.</string>
+    <string name="no_cookies_found">Keine Cookies für diese Seite gefunden. Logge dich ein und versuch es danach nochmal.</string>
+    <string name="toggle_all">Alle ein-/ausblenden</string>
+    <string name="merge_cuts">Änderungen in einer Datei zusammenführen</string>
+    <string name="all_artists_in_album_artist">Speichern von allen Artists in Album Artists</string>
+    <string name="use_dearrow_summary">Ersetze Clickbait YouTube Titel mit Communtity bestätigten Titel von DeArrow</string>
+    <string name="crop_unavailable_please_update_item">Du musst die Daten aktualisieren um die Schnitt Funktion zu nutzen</string>
+    <string name="preferred_format_size_audio">Bevorzugte Audioformat Größe</string>
+    <string name="no_auth">Keine Autorisierung</string>
+    <string name="auth">Autorisierung</string>
 </resources>
