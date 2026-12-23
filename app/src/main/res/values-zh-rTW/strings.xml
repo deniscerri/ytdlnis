@@ -52,7 +52,7 @@
     <string name="request_permission_desc">此應用程式需要檔案權限以保存下載檔案在裝置上</string>
     <string name="exit_app">退出應用程式</string>
     <string name="sponsorblock_previews">預覽</string>
-    <string name="sponsorblock_fillers">填充</string>
+    <string name="sponsorblock_fillers">填充片段</string>
     <string name="save_dir">儲存目錄</string>
     <string name="adjust_video">調整影片</string>
     <string name="concurrent_downloads">同時下載數</string>
@@ -493,7 +493,7 @@
     <string name="disable_flat_playlist">停用扁平播放清單</string>
     <string name="disable_flat_playlist_summary">不使用 --flat-playlist。資料抓取較慢，但資料更豐富</string>
     <string name="chapters">章節</string>
-    <string name="use_original_url_playlist">使用原始 URL 作為播放清單網址</string>
+    <string name="use_original_url_playlist">使用原始 URL 作為播放清單 URL</string>
     <string name="use_original_url_playlist_summary">使用使用者提供的播放清單網址，而非 JSON 傾印中的 playlist_webpage_url 標籤</string>
     <string name="update_ytdlp_while_downloading">下載時更新 yt-dlp</string>
     <string name="update_ytdlp_while_downloading_summary">在下載前使用 -U 更新 yt-dlp 到最新版本</string>
@@ -508,7 +508,7 @@
     <string name="packages">套件</string>
     <string name="use_app_language_for_metadata_summary">如果開啟此選項，元數據欄位將會跟隨你的 App 語言設定，甚至會因為偏好配音版而非原音版，進而影響格式的選擇</string>
     <string name="installed">已安裝</string>
-    <string name="auto_update_ytdlp_summary">建議保持此選項開啟，因為 yt-dlp 需要經常更新才能維持正常運作！相關資料是從 yt-dlp 的 GitHub 儲存庫中擷取的</string>
+    <string name="auto_update_ytdlp_summary">建議保持此選項開啟，因為 yt-dlp 需要經常更新才能維持正常運作！相關資料擷取自 yt-dlp 的 GitHub 儲存庫 。</string>
     <string name="trim_filenames">修改檔名</string>
     <string name="install_downloaded_file">安裝已下載的檔案</string>
     <string name="search_results">搜尋結果</string>
@@ -532,4 +532,17 @@
     <string name="optional">可選的</string>
     <string name="recent_folders">最近的資料夾</string>
     <string name="open_in_external_player">在外部播放器開啟</string>
+    <string name="selected_cuts">已選的剪輯</string>
+    <string name="no_external_player">没找到應用程式可播放此影片</string>
+    <plurals name="queue_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d 筆項目</item>
+    </plurals>
+    <string name="translators_unavailable">翻譯貢獻者清單在此建置版本中不可用。你仍可在 Weblate 查看所有貢獻者。</string>
+    <string name="no_cookies_found">此網站沒找到 cookie。請在登入完成後重試</string>
+    <string name="merge_cuts">合併剪輯片段為單一檔案</string>
+    <string name="all_artists_in_album_artist">儲存專輯演出者欄位中的全部演出者</string>
+    <string name="all_artists_in_album_artist_summary">使用全部演出者作為專輯演出者，而不是只用第一位演出者</string>
+    <string name="use_dearrow">使用 DeArrow 標題</string>
+    <string name="use_dearrow_summary">以 DeArrow 上由社群確認的標題取代 YouTube 誘餌標題</string>
 </resources>
