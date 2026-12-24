@@ -53,6 +53,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.addAll
 import kotlin.random.Random
 
@@ -89,6 +90,7 @@ class DownloadWorker(
         val workerScope = CoroutineScope(
             parentContext + Dispatchers.IO + SupervisorJob(parentContext[Job.Key])
         )
+        val launchedIds = ConcurrentHashMap.newKeySet<Long>()
 
         val notificationUtil = NotificationUtil(App.Companion.instance)
         val dbManager = DBManager.Companion.getInstance(context)
@@ -143,7 +145,7 @@ class DownloadWorker(
                 runningYTDLInstances.add(it.id)
             }
 
-            val running = ArrayList(runningYTDLInstances)
+            val running = (runningYTDLInstances + launchedIds).distinct()
             val useScheduler = sharedPreferences.getBoolean("use_scheduler", false)
             if (items.isEmpty() && running.isEmpty()) {
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
@@ -172,16 +174,24 @@ class DownloadWorker(
             if (hasDownloadDelay) {
                 concurrentDownloads = 1 - running.size
             }
+            if (concurrentDownloads <= 0) return@collectLatest
 
             val eligibleDownloads = if (priorityItemIDs.isNotEmpty()) {
                 val tmp = priorityItemIDs.take(concurrentDownloads)
                 items.filter { it.id !in running && tmp.contains(it.id) }
-            }else{
-                items.take(concurrentDownloads).filter {  it.id !in running }
+            } else {
+                items.filter { it.id !in running }.take(concurrentDownloads)
             }
+            if (eligibleDownloads.isEmpty()) return@collectLatest
 
-            eligibleDownloads.forEach{downloadItem ->
-                priorityItemIDs.remove(downloadItem.id)
+            eligibleDownloads.forEach {
+                it.status = DownloadRepository.Status.Active.toString()
+                priorityItemIDs.remove(it.id)
+                launchedIds.add(it.id)
+            }
+            dao.updateMultiple(eligibleDownloads)
+
+            eligibleDownloads.forEach { downloadItem ->
 
                 val notification = notificationUtil.createDownloadServiceNotification(openDownloadQueue, downloadItem.title.ifEmpty { downloadItem.url })
                 notificationUtil.notify(downloadItem.id.toInt(), notification)
@@ -590,19 +600,12 @@ class DownloadWorker(
                             processDownloadBlock()
                         }
                     } finally {
+                        launchedIds.remove(downloadItem.id)
                         // finished, failed, cancelled or paused: drop the cached progress
                         WorkerEventBus.clear(downloadItem.id)
                     }
                 }
 
-            }
-
-            if (eligibleDownloads.isNotEmpty()){
-                eligibleDownloads.forEach {
-                    it.status = DownloadRepository.Status.Active.toString()
-                    priorityItemIDs.remove(it.id)
-                }
-                dao.updateMultiple(eligibleDownloads)
             }
         }
 
