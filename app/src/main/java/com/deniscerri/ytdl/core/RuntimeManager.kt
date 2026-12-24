@@ -184,11 +184,13 @@ object RuntimeManager {
                     commandLinkDir = linkDir
                     PATH = binPaths.distinct().joinToString(":")
 
-                    ENV_SSL_CERT_FILE = listOf(pythonLocation, ffmpegLocation)
-                        .map { File(it.ldDir, "usr/etc/tls/cert.pem") }
-                        .firstOrNull { it.exists() }
+                    val certifiPems = File(pythonLocation.ldDir, "usr/lib").listFiles()
+                        ?.filter { it.isDirectory && it.name.startsWith("python") }
+                        ?.map { File(it, "site-packages/certifi/cacert.pem") }
+                        .orEmpty()
+                    ENV_SSL_CERT_FILE = (locations.map { File(it.ldDir, "usr/etc/tls/cert.pem") } + certifiPems)
+                        .firstOrNull { it.isFile }
                         ?.absolutePath
-                        ?: File(pythonLocation.ldDir, "usr/etc/tls/cert.pem").absolutePath
 
                     // fontconfig (ffmpeg's libass) only knows the Termux path for its config
                     ENV_FONTCONFIG_PATH = File(ffmpegLocation.ldDir, "usr/etc/fonts")
@@ -471,10 +473,12 @@ object RuntimeManager {
         }
 
         if (request.buildCommand().contains("libaria2c.so")) {
-            request.addOption(
-                "--external-downloader-args",
-                "aria2c:--ca-certificate=$ENV_SSL_CERT_FILE"
-            )
+            ENV_SSL_CERT_FILE?.let {
+                request.addOption(
+                    "--external-downloader-args",
+                    "aria2c:--ca-certificate=$it"
+                )
+            }
         }
 
         if (!usingCacheDir) {
@@ -702,7 +706,7 @@ object RuntimeManager {
         if (OPEN_SSL_CONF != "") {
             env["OPENSSL_CONF"] = OPEN_SSL_CONF
         }
-        env["SSL_CERT_FILE"] = ENV_SSL_CERT_FILE
+        ENV_SSL_CERT_FILE?.let { env["SSL_CERT_FILE"] = it }
         ENV_FONTCONFIG_PATH?.let { env["FONTCONFIG_PATH"] = it }
         env["PATH"] = PATH
         env["PYTHONHOME"] = ENV_PYTHONHOME
