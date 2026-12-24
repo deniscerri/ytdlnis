@@ -19,6 +19,7 @@ import androidx.work.WorkManager
 import com.deniscerri.ytdl.ui.more.settings.SettingModule
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.UiUtil
+import com.deniscerri.ytdl.util.ProxyUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.work.background.CleanUpLeftoverDownloads
 import com.deniscerri.ytdl.work.DownloadWorker
@@ -267,10 +268,12 @@ object DownloadSettingsModule : SettingModule {
                         "${s}\n[${text}]"
                     }
                     setOnPreferenceChangeListener { _, newValue ->
-                        summary = if ((newValue as String?).isNullOrBlank()) {
+                        val proxyValue = newValue as String?
+                        ProxyUtil.syncFromSettings(preferences, proxyValue)
+                        summary = if (proxyValue.isNullOrBlank()) {
                             s
                         }else {
-                            "${s}\n[${newValue}]"
+                            "${s}\n[${proxyValue}]"
                         }
                         host.refreshUI()
                         true
