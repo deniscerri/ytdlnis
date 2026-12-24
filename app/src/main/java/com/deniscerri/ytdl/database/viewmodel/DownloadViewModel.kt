@@ -85,6 +85,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     val allDownloads : Flow<PagingData<DownloadItem>>
     // filters the queue list, set from the search field in the queue sheet
     val queuedSearchQuery = MutableStateFlow("")
+    val queueTabSearchQuery = MutableStateFlow("")
     val queuedDownloads : Flow<PagingData<DownloadItemSimple>>
     val activeDownloads : Flow<List<DownloadItem>>
     val activePausedDownloads : Flow<List<DownloadItem>>
@@ -153,10 +154,10 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         queuedDownloads = queuedSearchQuery.flatMapLatest { repository.queuedDownloads(it).flow }
         activeDownloads = repository.activeDownloads
         activePausedDownloads = repository.activePausedDownloads
-        savedDownloads = repository.savedDownloads.flow
-        scheduledDownloads = repository.scheduledDownloads.flow
-        cancelledDownloads = repository.cancelledDownloads.flow
-        erroredDownloads = repository.erroredDownloads.flow
+        savedDownloads = queueTabSearchQuery.flatMapLatest { repository.savedDownloads(it).flow }
+        scheduledDownloads = queueTabSearchQuery.flatMapLatest { repository.scheduledDownloads(it).flow }
+        cancelledDownloads = queueTabSearchQuery.flatMapLatest { repository.cancelledDownloads(it).flow }
+        erroredDownloads = queueTabSearchQuery.flatMapLatest { repository.erroredDownloads(it).flow }
 
         pausedAllDownloadsFlow = combine(activeDownloadsCount, queuedDownloadsCount, pausedDownloadsCount, queuedPausedDownloadsCount) { active, queuedTotal, paused, queuedPaused ->
             if (isPausingResuming) {
