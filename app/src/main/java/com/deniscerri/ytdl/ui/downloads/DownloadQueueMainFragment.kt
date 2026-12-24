@@ -6,7 +6,9 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.text.InputType
 import android.widget.Toast
+import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -130,8 +132,10 @@ class DownloadQueueMainFragment : Fragment(){
         viewPager2.registerOnPageChangeCallback(object: ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 tabLayout.selectTab(tabLayout.getTabAt(position))
-                initMenu()
                 selectedTabIndex = position
+                topAppBar.menu.findItem(R.id.search_queue)?.collapseActionView()
+                downloadViewModel.queueTabSearchQuery.value = ""
+                initMenu()
             }
         })
         viewPager2.setCurrentItem(selectedTabIndex, false)
@@ -208,6 +212,34 @@ class DownloadQueueMainFragment : Fragment(){
     }
 
     private fun initMenu() {
+        val searchItem = topAppBar.menu.findItem(R.id.search_queue)
+        searchItem?.isVisible = selectedTabIndex != 0
+        val searchView = searchItem?.actionView as? SearchView
+        searchItem?.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
+            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                searchView?.requestFocus()
+                return true
+            }
+            override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                downloadViewModel.queueTabSearchQuery.value = ""
+                return true
+            }
+        })
+        searchView?.apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            queryHint = getString(R.string.search)
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(query: String): Boolean {
+                    downloadViewModel.queueTabSearchQuery.value = query.trim()
+                    clearFocus()
+                    return true
+                }
+                override fun onQueryTextChange(newText: String): Boolean {
+                    downloadViewModel.queueTabSearchQuery.value = newText.trim()
+                    return true
+                }
+            })
+        }
 
         topAppBar.setOnMenuItemClickListener { m: MenuItem ->
             try{
@@ -234,6 +266,11 @@ class DownloadQueueMainFragment : Fragment(){
     fun scrollToActive(){
         tabLayout.getTabAt(0)!!.select()
         viewPager2.setCurrentItem(0, true)
+    }
+
+    override fun onDestroyView() {
+        downloadViewModel.queueTabSearchQuery.value = ""
+        super.onDestroyView()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

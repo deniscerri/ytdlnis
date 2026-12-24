@@ -44,21 +44,21 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
         pagingSourceFactory = {downloadDao.getQueuedDownloads(query)}
     )
-    val cancelledDownloads : Pager<Int, DownloadItemSimple> = Pager(
+    fun cancelledDownloads(query: String = "") : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
-        pagingSourceFactory = {downloadDao.getCancelledDownloads()}
+        pagingSourceFactory = {downloadDao.getCancelledDownloads(query)}
     )
-    val erroredDownloads : Pager<Int, DownloadItemSimple> = Pager(
+    fun erroredDownloads(query: String = "") : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
-        pagingSourceFactory = {downloadDao.getErroredDownloads()}
+        pagingSourceFactory = {downloadDao.getErroredDownloads(query)}
     )
-    val savedDownloads : Pager<Int, DownloadItemSimple> = Pager(
+    fun savedDownloads(query: String = "") : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
-        pagingSourceFactory = {downloadDao.getSavedDownloads()}
+        pagingSourceFactory = {downloadDao.getSavedDownloads(query)}
     )
-    val scheduledDownloads: Pager<Int, DownloadItemSimple> = Pager(
+    fun scheduledDownloads(query: String = "") : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
-        pagingSourceFactory = {downloadDao.getScheduledDownloads()}
+        pagingSourceFactory = {downloadDao.getScheduledDownloads(query)}
     )
 
     val activeDownloadsCount : Flow<Int> = downloadDao.getDownloadsCountByStatusFlow(listOf(Status.Active).toListString())
