@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تدقيق حساب @9.bvj — KAREEM | كريم</title>
+<style>
+  :root{
+    --bg:#0b0f14;
+    --bg-2:#111823;
+    --card:#141c27;
+    --card-2:#0f1620;
+    --line:#22303f;
+    --txt:#e8eef6;
+    --muted:#93a4b8;
+    --gold:#e5b567;
+    --gold-2:#f6d79b;
+    --teal:#4fd1c5;
+    --green:#5bd38a;
+    --red:#f07178;
+    --amber:#f2b544;
+    --violet:#a78bfa;
+    --radius:18px;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(229,181,103,.13), transparent 60%),
+      radial-gradient(900px 500px at 5% 0%, rgba(79,209,197,.10), transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, "Geeza Pro", system-ui, sans-serif;
+    line-height:1.85;
+    font-size:16px;
+    padding:34px 18px 70px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    background:linear-gradient(145deg, rgba(229,181,103,.10), rgba(20,28,39,.85) 45%, rgba(79,209,197,.07));
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:34px 30px 28px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(600px 240px at 90% 120%, rgba(229,181,103,.10), transparent 70%);
+  }
+  .hero-top{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .monogram{
+    width:88px;height:88px;flex:0 0 88px;border-radius:24px;
+    display:grid;place-items:center;
+    background:linear-gradient(150deg,#1d2a3a,#101821);
+    border:1px solid #2b3d51;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.4);
+    font-size:38px;font-weight:700;color:var(--gold-2);
+    letter-spacing:1px;
+  }
+  .hero h1{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:.5px}
+  .hero h1 span{color:var(--gold)}
+  .handle{color:var(--muted);font-size:17px;letter-spacing:.4px;direction:ltr;text-align:right;unicode-bidi:plaintext}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .chip{
+    font-size:12.5px;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--line);background:#0e1520;color:var(--muted);
+  }
+  .chip b{color:var(--txt);font-weight:600}
+  .chip.gold{border-color:rgba(229,181,103,.45);background:rgba(229,181,103,.10);color:var(--gold-2)}
+  .chip.teal{border-color:rgba(79,209,197,.4);background:rgba(79,209,197,.09);color:#9be9e1}
+  .chip.red{border-color:rgba(240,113,120,.4);background:rgba(240,113,120,.09);color:#f7a7ab}
+  .hero .bio{
+    margin-top:20px;padding:16px 18px;border-radius:14px;
+    background:rgba(255,255,255,.03);border:1px dashed #2a3a4c;
+    color:#dbe6f2;font-size:17px;text-align:center;
+  }
+
+  /* ---------- TOC ---------- */
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 34px}
+  .toc a{
+    text-decoration:none;color:var(--muted);font-size:13px;
+    border:1px solid var(--line);padding:7px 13px;border-radius:999px;
+    transition:.18s;background:#0d141d;
+  }
+  .toc a:hover{color:var(--gold-2);border-color:rgba(229,181,103,.5);transform:translateY(-1px)}
+
+  /* ---------- SECTIONS ---------- */
+  section{margin-bottom:44px;scroll-margin-top:20px}
+  h2{
+    font-size:21px;margin:0 0 16px;display:flex;align-items:center;gap:11px;
+    letter-spacing:.3px;
+  }
+  h2 .num{
+    width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;
+    font-size:13.5px;color:#0b0f14;background:linear-gradient(150deg,var(--gold-2),var(--gold));
+    font-weight:800;
+  }
+  h3{font-size:16px;margin:26px 0 10px;color:var(--gold-2);font-weight:650}
+  p{margin:10px 0}
+  .muted{color:var(--muted)}
+  .small{font-size:13.5px}
+  a{color:var(--teal)}
+
+  /* ---------- STAT GRID ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
+  .stat{
+    background:linear-gradient(160deg,var(--card),var(--card-2));
+    border:1px solid var(--line);border-radius:16px;padding:16px 15px;
+    position:relative;overflow:hidden;
+  }
+  .stat::before{
+    content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;
+    background:linear-gradient(var(--gold),transparent);
+  }
+  .stat.teal::before{background:linear-gradient(var(--teal),transparent)}
+  .stat.red::before{background:linear-gradient(var(--red),transparent)}
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:26px;font-weight:750;letter-spacing:.4px;margin-top:2px;direction:ltr;text-align:right}
+  .stat .n{font-size:11.5px;color:#7f90a4;margin-top:4px}
+
+  /* ---------- TABLE ---------- */
+  .table-wrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card-2)}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{padding:11px 13px;text-align:right;border-bottom:1px solid #1b2634;vertical-align:middle}
+  th{background:#101a25;color:#a9bccf;font-weight:600;font-size:13px;letter-spacing:.2px}
+  tbody tr:hover{background:rgba(255,255,255,.025)}
+  tbody tr:last-child td{border-bottom:none}
+  td.ltr{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  .rank{color:#6f8298;font-variant-numeric:tabular-nums;width:38px}
+
+  /* bars */
+  .bar{height:7px;border-radius:999px;background:#1c2836;overflow:hidden;min-width:70px}
+  .bar > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold-2))}
+  .bar.hot > i{background:linear-gradient(90deg,#f07178,#f2b544)}
+  .bar.ok > i{background:linear-gradient(90deg,var(--teal),#7fe0d6)}
+  .bar.low > i{background:linear-gradient(90deg,#3c4d61,#556a80)}
+
+  /* ---------- CARDS / CALLOUTS ---------- */
+  .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card-2));
+    border:1px solid var(--line);border-radius:16px;padding:18px;
+  }
+  .card h4{margin:0 0 8px;font-size:15px;color:var(--gold-2);font-weight:650}
+  .callout{
+    border-radius:14px;padding:15px 17px;margin:14px 0;
+    border:1px solid;font-size:14.5px;
+  }
+  .callout .lbl{display:block;font-weight:750;margin-bottom:5px;font-size:13px;letter-spacing:.4px}
+  .callout.insight{background:rgba(79,209,197,.07);border-color:rgba(79,209,197,.32)}
+  .callout.insight .lbl{color:var(--teal)}
+  .callout.warn{background:rgba(242,181,68,.07);border-color:rgba(242,181,68,.32)}
+  .callout.warn .lbl{color:var(--amber)}
+  .callout.danger{background:rgba(240,113,120,.07);border-color:rgba(240,113,120,.32)}
+  .callout.danger .lbl{color:var(--red)}
+  .callout.ok{background:rgba(91,211,138,.07);border-color:rgba(91,211,138,.3)}
+  .callout.ok .lbl{color:var(--green)}
+
+  /* ---------- LISTS ---------- */
+  ul.clean{list-style:none;padding:0;margin:8px 0}
+  ul.clean li{padding:8px 0 8px 0;border-bottom:1px dashed #1d2937;display:flex;gap:10px;align-items:flex-start}
+  ul.clean li:last-child{border-bottom:none}
+  .mark{flex:0 0 22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;margin-top:4px}
+  .mark.y{background:rgba(91,211,138,.16);color:var(--green)}
+  .mark.n{background:rgba(240,113,120,.16);color:var(--red)}
+  .mark.q{background:rgba(167,139,250,.16);color:var(--violet)}
+
+  /* ---------- TIMELINE ---------- */
+  .tl{position:relative;margin:10px 0 0;padding-inline-start:26px}
+  .tl::before{content:"";position:absolute;inset-inline-start:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--gold),#22303f)}
+  .tl .item{position:relative;margin-bottom:18px}
+  .tl .item::before{
+    content:"";position:absolute;inset-inline-start:-24px;top:7px;width:11px;height:11px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--gold);
+  }
+  .tl .when{font-size:12px;color:var(--muted);letter-spacing:.3px}
+  .tl .what{font-size:14.5px}
+
+  /* ---------- PROGRESS ---------- */
+  .prog{margin:14px 0 0}
+  .prog .top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .prog .track{height:12px;border-radius:999px;background:#16202c;border:1px solid #22303f;overflow:hidden}
+  .prog .track > i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:999px}
+
+  /* ---------- EVIDENCE ---------- */
+  .evidence{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card-2)}
+  .evidence img{display:block;width:100%;height:auto}
+  .evidence figcaption{padding:11px 15px;font-size:12.5px;color:var(--muted);border-top:1px solid #1b2634}
+
+  /* ---------- CHECKLIST ---------- */
+  .check{display:grid;gap:9px}
+  .check .row{
+    display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:12px;
+    background:#0f1720;border:1px solid #1d2937;
+  }
+  .check .box{flex:0 0 18px;height:18px;border-radius:5px;border:1.5px solid #3a4d63;margin-top:4px}
+  .check .txt b{color:var(--gold-2)}
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    margin-top:50px;padding-top:22px;border-top:1px solid #1b2634;
+    color:#7f90a4;font-size:12.5px;
+  }
+  footer a{color:#9be9e1}
+
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    .hero,.card,.stat,.table-wrap,.evidence{border-color:#ccc;box-shadow:none;background:#fff}
+    .toc{display:none}
+    h2 .num{background:#eee;color:#111}
+    th{background:#f2f2f2;color:#111}
+    td,th{border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="hero-top">
+      <div class="monogram">K</div>
+      <div style="flex:1;min-width:220px">
+        <h1>𝗞𝗔𝗥𝗘𝗘𝗠 <span>|</span> كريم</h1>
+        <div class="handle">@9.bvj &nbsp;•&nbsp; Instagram</div>
+      </div>
+      <div class="chips">
+        <span class="chip gold">تدقيق شامل <b>v1.0</b></span>
+        <span class="chip">📅 24 ديسمبر 2026</span>
+        <span class="chip red">غير موثّق ✗</span>
+      </div>
+    </div>
+
+    <div class="bio">ㅤ﴾ وَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنفَعُ الْمُؤْمِنِينَ ﴿</div>
+
+    <div class="chips" style="margin-top:16px">
+      <span class="chip gold"><b>84,292</b> متابع</span>
+      <span class="chip"><b>40</b> منشور</span>
+      <span class="chip"><b>11–13</b> يتابع</span>
+      <span class="chip teal">مجال: محتوى قرآني / دعوي</span>
+      <span class="chip teal">نموذج: Clipping</span>
+      <span class="chip">أعلى ريل: <b>42,824</b> لايك</span>
+    </div>
+  </header>
+
+  <!-- ================= TOC ================= -->
+  <nav class="toc">
+    <a href="#id">١ الهوية</a>
+    <a href="#numbers">٢ الأرقام</a>
+    <a href="#source">٣ مصدر المحتوى</a>
+    <a href="#reels">٤ الريلز الـ12</a>
+    <a href="#viral">٥ الفيرالية</a>
+    <a href="#money">٦ اقتصاد الكليبينغ</a>
+    <a href="#tiktok">٧ تيك توك</a>
+    <a href="#formula">٨ الوصفة</a>
+    <a href="#log">٩ سجل التدقيق</a>
+    <a href="#method">١٠ المنهجية</a>
+    <a href="#open">١١ أسئلة مفتوحة</a>
+    <a href="#plan">١٢ خطة العمل</a>
+  </nav>
+
+  <!-- ================= 1. IDENTITY ================= -->
+  <section id="id">
+    <h2><span class="num">١</span> بطاقة الهوية</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><th style="width:180px">الاسم المعروض</th><td>𝗞𝗔𝗥𝗘𝗘𝗠 | كريم <span class="muted small">(بأحرف Sans-serif عريضة)</span></td></tr>
+          <tr><th>المستخدم</th><td class="ltr">@9.bvj</td></tr>
+          <tr><th>المنصة</th><td>Instagram — حساب عام (public)</td></tr>
+          <tr><th>الرابط</th><td class="ltr"><a href="https://instagram.com/9.bvj">instagram.com/9.bvj</a></td></tr>
+          <tr><th>البيو</th><td>مسافة غير مرئية + ﴾ وَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنفَعُ الْمُؤْمِنِينَ ﴿ <span class="muted small">(الذاريات: ٥٥)</span></td></tr>
+          <tr><th>التوثيق</th><td><span style="color:var(--red)">لا يوجد بادج توثيق</span></td></tr>
+          <tr><th>الرابط في البيو / إيميل</th><td><span style="color:var(--red)">لا شيء</span> — لا وسيلة تواصل، لا موقع، لا لينك شجرة</td></tr>
+          <tr><th>البلد / المدينة</th><td class="muted">غير معلوم — لا مؤشر جغرافي في البيو ولا في المحتوى</td></tr>
+          <tr><th>هوية الشخص</th><td class="muted">مجهولة. "كريم" اسم معروض فقط؛ لا يوجد أي أثر رقمي آخر يربط الاسم بصاحب الحساب</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 2. NUMBERS ================= -->
+  <section id="numbers">
+    <h2><span class="num">٢</span> الأرقام الأساسية</h2>
+    <div class="stats">
+      <div class="stat"><div class="k">المتابعون</div><div class="v">84,292</div><div class="n">≈ 84.3K</div></div>
+      <div class="stat"><div class="k">المنشورات</div><div class="v">40</div><div class="n">كلها Reels</div></div>
+      <div class="stat"><div class="k">يتابع</div><div class="v">11–13</div><div class="n">فرق بين المصادر (كاش)</div></div>
+      <div class="stat teal"><div class="k">أعلى ريل (لايكات)</div><div class="v">42,824</div><div class="n">Podcast 32 — سورة الملك</div></div>
+      <div class="stat red"><div class="k">أدنى ريل (لايكات)</div><div class="v">32</div><div class="n">Podcast 40</div></div>
+      <div class="stat"><div class="k">نسبة لايك/متابع</div><div class="v">50.8%</div><div class="n">على الريل الأعلى</div></div>
+    </div>
+
+    <div class="prog">
+      <div class="top"><span>التقدّم نحو 100,000 متابع</span><span>84.3%</span></div>
+      <div class="track"><i style="width:84.3%"></i></div>
+      <p class="small muted" style="margin-top:8px">ناقص <b>15,708</b> متابع للهدف القادم. الميادين المتجاوزة: 5K ✓ · 10K ✓ · 25K ✓ · 50K ✓</p>
+    </div>
+
+    <div class="callout warn">
+      <span class="lbl">⚠️ رقم يجب الحذر منه</span>
+      موقع <b>instastatistics</b> يعرض «معدل تفاعل 3.80%» على أساس آخر 6 منشورات. هذا الرقم <b>مضلّل</b>: يحسب اللايكات كأنها موزّعة، بينما الواقع أن ريلين استثنائيين (42.8K و18.4K لايك) يرفعان المتوسط، و10 منشورات تحت 300 لايك.
+    </div>
+  </section>
+
+  <!-- ================= 3. SOURCE ================= -->
+  <section id="source">
+    <h2><span class="num">٣</span> مصدر المحتوى — العلاقة بترتيل والشيخ النفيس</h2>
+    <p>محتوى الحساب <b>ليس إنتاجًا أصليًا</b>: هو مقتطفات (clips) من سلسلة <b>«وحي»</b> التي تنتجها منصة <b>ترتيل</b> مع <b>الشيخ أحمد بن عبدالعزيز النفيس</b> — إمام المسجد الكبير في الكويت وأحد أبرز القرّاء.</p>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="card">
+        <h4>🎬 المادة الأصلية</h4>
+        <p class="small">سلسلة «وحي» — حلقات مرقّمة (وحي ١١، ٢٥، ٢٦، ٢٧، ٢٨…)، مدتها أطول، تُقصّ إلى ريلز عمودية. صيغة الكابتشن ثابتة:</p>
+        <p class="small" style="direction:rtl;background:#0b131b;border:1px dashed #24323f;border-radius:10px;padding:10px;line-height:1.9">
+          <span style="color:var(--gold-2)">Podcast NN</span> | الهوك 🤍<br>
+          عنوان الحلقة | الآية/الموضوع | أحمد النفيس | وحي NN<br>
+          ترتيل: <span dir="ltr">@tarteelarabic</span> · الشيخ: <span dir="ltr">@ahmad_alnufais</span>
+        </p>
+      </div>
+      <div class="card">
+        <h4>🔁 نموذج التشغيل</h4>
+        <p class="small">حساب <b>كليبينغ</b>: يأخذ المادة الجاهزة، يعيد نشرها بحسابه، ويُدفع له مقابل المشاهدات عبر حملة على منصة <b>Content Rewards</b>. لا يحتاج تصويرًا ولا مونتاجًا من الصفر.</p>
+        <p class="small muted">الحسابان المذكوران في الكابتشن هما أصحاب المادة، وليسا شركاء في ملكية الحساب.</p>
+      </div>
+    </div>
+
+    <div class="callout danger">
+      <span class="lbl">🚩 مخاطرة قانونية/تشغيلية</span>
+      المحتوى مِلك جهة أخرى (ترتيل + الشيخ). إعادة النشر خارج إطار الحملة تعرّض الحساب لـ <b>حقوق النشر</b> أو لسحب المادة. أي توقف للحملة = توقف المحتوى والمصدر.
+    </div>
+  </section>
+
+  <!-- ================= 4. REELS ================= -->
+  <section id="reels">
+    <h2><span class="num">٤</span> الريلز الـ12 الظاهرة — البيانات المؤكدة</h2>
+    <p class="small muted">هذا كل ما يمكن استخراجه دون تسجيل دخول. الأرقام = <b>لايكات / كومنتات</b> (وليست مشاهدات).</p>
+
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead>
+          <tr><th class="rank">#</th><th>الريل</th><th>اللايكات</th><th>الكومنتات</th><th style="width:120px">الشدة</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="rank">1</td><td><b>Podcast 32</b> — سورة الملك، رفيقة المؤمن حتى في قبره</td><td class="ltr"><b style="color:var(--gold-2)">42,824</b></td><td class="ltr">101</td><td><div class="bar hot"><i style="width:100%"></i></div></td></tr>
+          <tr><td class="rank">2</td><td><b>Podcast 39</b> — القرآن والصيام.. شفيعان لك يوم القيامة</td><td class="ltr"><b style="color:var(--gold-2)">18,421</b></td><td class="ltr">82</td><td><div class="bar hot"><i style="width:43%"></i></div></td></tr>
+          <tr><td class="rank">3</td><td>Podcast 41 — كَمَثَلِ الْحِمَارِ يَحْمِلُ أَسْفَارًا</td><td class="ltr">284</td><td class="ltr">1</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">4</td><td>Podcast 37 — مَاذَا يُعْطَى صَاحِبُ الْقُرْآنِ</td><td class="ltr">154</td><td class="ltr">2</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">5</td><td>Podcast 31 — ما داما بيننا… فلنُحسن إليهما</td><td class="ltr">149</td><td class="ltr">1</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">6</td><td>Podcast 36 — القرآن بين يديك، فهل هو في قلبك؟</td><td class="ltr">117</td><td class="ltr">0</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">7</td><td>Podcast 37 — لا تجعل القرآن يغيب عن حياتك</td><td class="ltr">113</td><td class="ltr">3</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">8</td><td>Podcast 30 — الدين ما جاء ليحرمك من الدنيا</td><td class="ltr">107</td><td class="ltr">1</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">9</td><td>Podcast 35 — صاحب القرآن لا يكون وحيدًا</td><td class="ltr">100</td><td class="ltr">2</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">10</td><td>Podcast 33 — اجعل القرآن رفيقك في الدنيا</td><td class="ltr">76</td><td class="ltr">0</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">11</td><td>Podcast 32 — ليست كل تجارة ربحاً</td><td class="ltr">68</td><td class="ltr">2</td><td><div class="bar low"><i style="width:1%"></i></div></td></tr>
+          <tr><td class="rank">12</td><td>Podcast 40 — مَنْ يَشْفَعُ لَكَ يَوْمَ الْقِيَامَةِ؟</td><td class="ltr">32</td><td class="ltr">1</td><td><div class="bar low"><i style="width:0.5%"></i></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout insight">
+      <span class="lbl">📌 ملاحظة على الترقيم</span>
+      الترقيم <b>ليس زمنيًا</b>: «Podcast 32» نُشر في <b>20 ديسمبر 2026</b> أي بعد كليبات تحمل أرقامًا أعلى. الكليبات تُرفع حسب توفرها، لا حسب ترتيب السلسلة.
+    </div>
+
+    <figure class="evidence" style="margin-top:16px">
+      <img src="assets/screenshot-instastatistics-2026-12-24.png" alt="لقطة شاشة من instastatistics تُظهر @9.bvj بـ 84,292 متابع و40 منشورًا">
+      <figcaption>📎 دليل رقم ١ — لقطة شاشة (24/12/2026): @9.bvj · 84,292 متابع · 13 يتابع · 40 منشور.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= 5. VIRAL ================= -->
+  <section id="viral">
+    <h2><span class="num">٥</span> الفيرالية — أش نعرف بالضبط وأش تقدير</h2>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>✅ مؤكد</h4>
+        <ul class="clean">
+          <li><span class="mark y">✓</span><div>ريل «سورة الملك» جمع <b>42,824 لايك</b> و101 كومنت — منشور 20/12/2026.</div></li>
+          <li><span class="mark y">✓</span><div>ريل «القرآن والصيام شفيعان» جمع <b>18,421 لايك</b> و82 كومنت.</div></li>
+          <li><span class="mark y">✓</span><div>10 ريلز أخرى تحت <b>300 لايك</b>.</div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>🔢 تقدير (غير مؤكد)</h4>
+        <p class="small">إنستغرام يحسب المشاهدات داخليًا؛ نسب اللايك للريلز الدينية عادة <b>5–10%</b> من المشاهدات:</p>
+        <table style="font-size:13.5px">
+          <tbody>
+            <tr><td>42,824 لايك</td><td class="ltr">≈ <b>430K – 860K</b> مشاهدة</td></tr>
+            <tr><td>18,421 لايك</td><td class="ltr">≈ <b>180K – 370K</b> مشاهدة</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:8px">هذا يطابق ما ذكرته: ريل ≈ <b>500 ألف</b> وآخر ≈ <b>100 ألف</b> مشاهدة. الأرقام الدقيقة تظهر في التطبيق فقط.</p>
+      </div>
+    </div>
+
+    <h3>لماذا نجح هذان الريلان تحديدًا؟</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>العامل</th><th>الريل الناجح</th><th>الريل الفاشل</th></tr></thead>
+        <tbody>
+          <tr><td>الموضوع</td><td>الموت / القبر / الشفاعة / سورة الملك</td><td>مواضيع مجرّدة عن «التدبّر» و«الرفقة»</td></tr>
+          <tr><td>الهوك</td><td>«رفيقة المؤمن حتى في قبره» — خوف + أمل</td><td>«كَمَثَلِ الْحِمَارِ يَحْمِلُ أَسْفَارًا» — صادم بلا أمل</td></tr>
+          <tr><td>الوعد</td><td>منفعة أخروية مباشرة يفهمها الجميع</td><td>فكرة تحتاج تفسيرًا</td></tr>
+          <tr><td>النتيجة</td><td class="ltr"><b style="color:var(--gold-2)">42,824</b> / <b style="color:var(--gold-2)">18,421</b></td><td class="ltr">32 – 284</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout ok">
+      <span class="lbl">💡 استنتاج</span>
+      الجمهور يتفاعل مع <b>الوعد الأخروي الملموس</b> (سورة الملك تحميك في القبر، الصيام والقرآن يشفعان لك)، ولا يتفاعل مع <b>الموعظة المجرّدة</b>. الفرق بين 42,824 و32 = اختيار الموضوع، ماشي جودة المونتاج.
+    </div>
+
+    <p class="small muted">ملاحظة ثانية: نسبة الكومنتات للايكات ضعيفة جدًا (101 كومنت مقابل 42,824 لايك = 0.24%). جمهور «مشاهد صامت» — قيمته عند حملات الـCPM عالية، وضعيف عند الرعايات التي تحتاج تفاعلًا.</p>
+  </section>
+
+  <!-- ================= 6. MONEY ================= -->
+  <section id="money">
+    <h2><span class="num">٦</span> اقتصاد الكليبينغ — الحملة والسقف القاتل</h2>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4>📄 الحملة النشطة</h4>
+      <p style="margin:0 0 10px"><b>«سلسلة وحي من ترتيل: الشيخ احمد النفيس»</b> — منظمة <b>Arabic Clipping</b> عبر <b>Content Rewards</b></p>
+      <div class="chips">
+        <span class="chip teal">Instagram · <b>$0.50</b>/1K</span>
+        <span class="chip teal">TikTok · <b>$0.50</b>/1K</span>
+        <span class="chip teal">YouTube · <b>$0.50</b>/1K</span>
+        <span class="chip">Facebook · <b>$0.40</b>/1K</span>
+        <span class="chip red">سقف الدفع: <b>$25</b> للفيديو</span>
+        <span class="chip">38 كليبر مشارك</span>
+        <span class="chip">الميزانية: <b>$878 / $2,500</b> مستهلكة</span>
+      </div>
+      <p class="small muted" style="margin-top:10px">الحد الأدنى للدفع: $1.00 (إنستغرام/تيك توك) · $1.20 (فيسبوك) · $2.00 (يوتيوب).</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>لو عمل الريل</th><th>المستحق النظري ($0.50/1K)</th><th>اللي يُدفع فعلًا (سقف $25)</th><th>المُهدر</th></tr></thead>
+        <tbody>
+          <tr><td class="ltr">10,000 مشاهدة</td><td class="ltr">$5</td><td class="ltr">$5</td><td class="ltr muted">$0</td></tr>
+          <tr><td class="ltr">50,000 مشاهدة</td><td class="ltr">$25</td><td class="ltr">$25</td><td class="ltr muted">$0</td></tr>
+          <tr><td class="ltr">100,000 مشاهدة</td><td class="ltr">$50</td><td class="ltr" style="color:var(--amber)"><b>$25</b></td><td class="ltr" style="color:var(--red)">−$25</td></tr>
+          <tr><td class="ltr">500,000 مشاهدة</td><td class="ltr">$250</td><td class="ltr" style="color:var(--amber)"><b>$25</b></td><td class="ltr" style="color:var(--red)">−$225</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="lbl">⚠️ الخلاصة اللي تهمّ</span>
+      الريل اللي جاب <b>500 ألف مشاهدة</b> خلّص حوالي <b>25 دولار</b> برك. كل مشاهدة فوق 50 ألف فـ هذي الحملة <b>ما تخلصش</b>. النموذج يعاقب الفيرالية.
+    </div>
+
+    <h3>بدائل على نفس المنصة (أسعار أفضل / بلا سقف معلن)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>الحملة</th><th>CPM</th><th>الحالة</th></tr></thead>
+        <tbody>
+          <tr><td><b>علي الحامد</b></td><td class="ltr">$0.50 – $1.00</td><td><span style="color:var(--green)">Live</span></td></tr>
+          <tr><td><b>Call of Duty MW4 عربي V2</b></td><td class="ltr">$0.80</td><td><span style="color:var(--green)">Live</span></td></tr>
+          <tr><td>تطبيق ترتيل</td><td class="ltr">$0.40</td><td><span style="color:var(--amber)">Paused</span></td></tr>
+          <tr><td>عيال ترتيل 2</td><td class="ltr">$0.25 – $0.30</td><td><span style="color:var(--amber)">Paused</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>تقدير دخل الحساب من الحملة (آخر 12 ريل)</h3>
+    <p class="small">لو اعتبرنا المشاهدات = اللايكات × 10 تقريبًا: مجموع ≈ <b>615 ألف مشاهدة</b> → مستحق نظري ≈ $307 → لكن مع سقف $25 للفيديو والحد الأدنى $1، الواقعي أقل من ذلك بكثير. الرقم الفعلي موجود في لوحة Content Rewards فقط.</p>
+
+    <div class="callout insight">
+      <span class="lbl">🎯 ما يصلح</span>
+      ارفع نفس الكليب على <b>3 منصات</b> (IG + TikTok + YouTube) = 3 دفعات منفصلة لنفس المشاهدات (لأن السقف لكل فيديو/منصة على حدة). هذا يضاعف العائد 3× بدون محتوى جديد.
+    </div>
+  </section>
+
+  <!-- ================= 7. TIKTOK ================= -->
+  <section id="tiktok">
+    <h2><span class="num">٧</span> الحضور على تيك توك</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><th style="width:180px">الحساب</th><td class="ltr"><a href="https://www.tiktok.com/@9.bvj">tiktok.com/@9.bvj</a></td></tr>
+          <tr><th>المنشورات</th><td>6 فيديوهات — نفس السلسلة (Podcast 02 · 03 · 04 · 05 · 32…)</td></tr>
+          <tr><th>المتابعون</th><td>≈ 29,600 <span class="muted small">(وفق tikvib — بيانات غير موثوقة)</span></td></tr>
+          <tr><th>الكريديت في الكابتشن</th><td><span dir="ltr">ترتيل: @تطبيق ترتيل</span> بدل <span dir="ltr">@tarteelarabic</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn">
+      <span class="lbl">⚠️ جودة البيانات</span>
+      موقع tikvib يعرض أرقامًا متناقضة (1.7M لايك مقابل متوسط 156 مشاهدة). لا يُعتمد عليه. الأرقام الحقيقية تظهر في تطبيق تيك توك.
+    </div>
+  </section>
+
+  <!-- ================= 8. FORMULA ================= -->
+  <section id="formula">
+    <h2><span class="num">٨</span> الوصفة — ما ينجح وما يفشل</h2>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4 style="color:var(--green)">✅ ما ينجح</h4>
+        <ul class="clean">
+          <li><span class="mark y">✓</span><div><b>مواضيع الموت والقبر والشفاعة</b> — أعلى ريلين.</div></li>
+          <li><span class="mark y">✓</span><div><b>سورة/آية معروفة</b> (سورة الملك) — يتعرّف عليها الجمهور فورًا.</div></li>
+          <li><span class="mark y">✓</span><div><b>هوك فيه منفعة شخصية</b>: «تحميك»، «يشفعان لك».</div></li>
+          <li><span class="mark y">✓</span><div><b>نشر متعدد المنصات</b> لنفس الكليب.</div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--red)">❌ ما يفشل</h4>
+        <ul class="clean">
+          <li><span class="mark n">✗</span><div><b>العناوين الأدبية المجرّدة</b> («كَمَثَلِ الْحِمَارِ…»).</div></li>
+          <li><span class="mark n">✗</span><div><b>التكرار بنفس الهوك</b> (Podcast 37 نُشر مرتين بصيغتين → 113 و154 لايك).</div></li>
+          <li><span class="mark n">✗</span><div><b>الاعتماد على مصدر واحد</b> — توقف الحملة = توقف الحساب.</div></li>
+          <li><span class="mark n">✗</span><div><b>غياب دعوة للتفاعل</b> — 0.24% كومنت/لايك.</div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 9. AUDIT LOG ================= -->
+  <section id="log">
+    <h2><span class="num">٩</span> سجل التدقيق — بما فيه أخطائي وتصحيحاتها</h2>
+    <div class="tl">
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ١</div>
+        <div class="what">❌ نُشر أن الحساب «غير موجود/غير قابل للقراءة». <b>خطأ.</b> السبب: صفحة الإحصائيات كانت ما تزال تحمّل البيانات (JS). إعادة المحاولة أثبتت وجود الحساب.</div>
+      </div>
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ٢</div>
+        <div class="what">✅ توثيق الهوية: 84,292 متابع · 40 منشور · بيو الآية · غير موثّق.</div>
+      </div>
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ٣</div>
+        <div class="what">✅ اكتشاف نموذج الكليبينغ + حملة Content Rewards + مستودع الكليبات على GitHub.</div>
+      </div>
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ٤</div>
+        <div class="what">❌ قرأت أرقام المعاينة (284 / 18k / 43k) كأنها <b>مشاهدات</b>. <b>خطأ.</b> هي <b>لايكات/كومنتات</b>. تم التصحيح في هذه النسخة.</div>
+      </div>
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ٤</div>
+        <div class="what">❌ حكمت أن «كل الحساب ضعيف» بناءً على عيّنة ناقصة. <b>خطأ.</b> نسبة اللايك/متابع على الريل الأعلى = <b>50.8%</b> وهي استثنائية.</div>
+      </div>
+      <div class="item">
+        <div class="when">24/12/2026 — الجولة ٥ (الحالية)</div>
+        <div class="what">✅ توثيق كل شيء في هذا الملف + تصحيح التفاسير + إضافة جدول اقتصاد السقف $25.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 10. METHOD ================= -->
+  <section id="method">
+    <h2><span class="num">١٠</span> المنهجية والقيود</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>المصدر</th><th>ما قدّمه</th><th>الموثوقية</th></tr></thead>
+        <tbody>
+          <tr><td class="ltr">instastatistics.com/9.bvj</td><td>عدد المتابعين، معدل التفاعل، الميادين</td><td><span style="color:var(--green)">عالية</span> (مع تحفّظ على "معدل التفاعل")</td></tr>
+          <tr><td class="ltr">imginn.com</td><td>12 منشورًا + لايكات/كومنتات + تاريخ النشر</td><td><span style="color:var(--green)">عالية</span></td></tr>
+          <tr><td class="ltr">pixnoy.com</td><td>تأكيد الأرقام + المعرّفات الرقمية للمنشورات</td><td><span style="color:var(--green)">عالية</span></td></tr>
+          <tr><td class="ltr">contentrewards.com</td><td>تفاصيل الحملة، الـCPM، السقف، الميزانية</td><td><span style="color:var(--green)">عالية (مصدر أولي)</span></td></tr>
+          <tr><td class="ltr">github.com/omar6671/tarteel-clips</td><td>وجود مواد الحملة الجاهزة للتحميل</td><td><span style="color:var(--green)">عالية</span></td></tr>
+          <tr><td class="ltr">tikvib.com</td><td>وجود حساب تيك توك بنفس الاسم</td><td><span style="color:var(--red)">ضعيفة (أرقام متناقضة)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout danger">
+      <span class="lbl">🚫 ما لم أستطع الوصول إليه</span>
+      <b>28 منشورًا قديمًا</b> من أصل 40 (كل المرايا المجانية تعرض أول ~12 فقط وتطلب تسجيل دخول). <b>المشاهدات الحقيقية</b> (ليست عامة خارج التطبيق). <b>الستوري والهايلايتس والـDM وقائمة المتابعين</b>. <b>بلد الجمهور</b>. <b>تاريخ إنشاء الحساب</b>. <b>هوية صاحب الحساب</b>.
+    </div>
+  </section>
+
+  <!-- ================= 11. OPEN QUESTIONS ================= -->
+  <section id="open">
+    <h2><span class="num">١١</span> أسئلة مفتوحة</h2>
+    <ul class="clean">
+      <li><span class="mark q">?</span><div>ما محتوى الـ<b>28 منشورًا القديمة</b>؟ وهل هي كليبينغ ترتيل فقط أم مصادر أخرى؟ <span class="muted small">(يحتاج سكرين شوت للڨريد القديم)</span></div></li>
+      <li><span class="mark q">?</span><div>ما <b>المشاهدات الدقيقة</b> للريلين الفيراليين؟ <span class="muted small">(يحتاج سكرين شوت من التطبيق)</span></div></li>
+      <li><span class="mark q">?</span><div>من هو «كريم»؟ بلد؟ فريق أم فرد؟</div></li>
+      <li><span class="mark q">?</span><div>هل الحساب منضم فعليًا لحملة Arabic Clipping؟ <span class="muted small">(الاشتراك في الحملة يعني مطابقة الكابتشنات — وهو مطابق)</span></div></li>
+      <li><span class="mark q">?</span><div>كم دخل فعليًا من الحملة؟ <span class="muted small">(لوحة Content Rewards فقط)</span></div></li>
+      <li><span class="mark q">?</span><div>هل هناك حسابات أخرى لنفس الشخص؟ <span class="muted small">(لم نجد أي رابط متقاطع)</span></div></li>
+    </ul>
+  </section>
+
+  <!-- ================= 12. PLAN ================= -->
+  <section id="plan">
+    <h2><span class="num">١٢</span> خطة العمل — من المتابعين إلى الدخل</h2>
+    <div class="check">
+      <div class="row"><div class="box"></div><div class="txt"><b>١. انشر كل كليب على 3 منصات.</b> نفس الفيديو على Instagram + TikTok + YouTube = 3 دفعات منفصلة (السقف لكل منصة).</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٢. انتقل لحملات بـCPM أعلى.</b> علي الحامد ($0.50–$1.00) و CoD MW4 ($0.80) بدل $0.40–0.50.</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٣. كرّر الوصفة الرابحة.</b> كل كليب عن القبر/الشفاعة/سورة الملك — استخرج من «وحي ٢٦ و٢٧ و٢٨» كل دقيقة عن هذه المواضيع.</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٤. أضف CTA.</b> سؤال في آخر الكليب («واش راك تحفظ من القرآن؟») — الكومنتات 0.24% فقط، وهذا يضعف قيمتك عند الرعاة.</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٥. نوّع المصدر.</b> لا تربط 100% من الحساب بحملة واحدة يمكن أن تتوقف (تطبيق ترتيل و«عيال ترتيل 2» متوقفان أصلًا).</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٦. وثّق الأرقام أسبوعيًا.</b> الملف هذا قابل للتحديث — أضف صفًا كل أسبوع في <span dir="ltr">data/reels.csv</span>.</div></div>
+      <div class="row"><div class="box"></div><div class="txt"><b>٧. احترس من الحقوق.</b> احتفظ بإثبات الانضمام للحملة قبل ما تنشر أي كليب.</div></div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer>
+    <p><b>ملف التدقيق:</b> <span dir="ltr">account-audit/9-bvj-audit.html</span> · النسخة v1.0 · أُنشئ في 24 ديسمبر 2026</p>
+    <p><b>المصادر:</b>
+      <a href="https://instagram.com/9.bvj">Instagram @9.bvj</a> ·
+      <a href="https://instastatistics.com/9.bvj">Instastatistics</a> ·
+      <a href="https://imginn.com/9.bvj/">Imginn</a> ·
+      <a href="https://www.pixnoy.com/profile/9.bvj/">Pixnoy</a> ·
+      <a href="https://contentrewards.com/c/campaigns/4e3203cd-49d4-4a58-9883-9d7cedd34b9b">Content Rewards — حملة وحي</a> ·
+      <a href="https://github.com/omar6671/tarteel-clips">GitHub — tarteel-clips</a>
+    </p>
+    <p class="small">كل الأرقام في هذا الملف مأخوذة من واجهات عامة بتاريخ 24/12/2026 وقابلة للتغيّر. التقديرات (المشاهدات، الدخل) موسومة بوضوح كتقديرات وليست أرقامًا رسمية. هذا الملف لا يحتوي أي بيانات خاصة أو مسروقة.</p>
+  </footer>
+
+</div>
+</body>
+</html>
