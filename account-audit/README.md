@@ -208,7 +208,7 @@ account-audit/
 ├── data/
 │   └── reels-visible-12.csv                 ← بيانات الريلز الـ12 المؤكدة
 └── assets/
-    └── screenshot-instastatistics-2026-12-24.png   ← دليل: 84,292 متابع / 40 منشور
+    └── screenshot-instastatistics-2026-12-24.jpg   ← دليل: 84,292 متابع / 40 منشور
 ```
 
 ### المصادر
