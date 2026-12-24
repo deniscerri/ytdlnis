@@ -1846,6 +1846,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             if (sponsorBlockURL.isNotBlank()) request.addOption("--sponsorblock-api", sponsorBlockURL)
         }
 
+        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
+        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
+
         val cache = File(FileUtil.getCacheDownloadsPath(context))
         cache.mkdirs()
         val conf = File(cache.absolutePath + "/${System.currentTimeMillis()}${UUID.randomUUID()}.txt")
@@ -1853,8 +1856,6 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         conf.writeText(request.toString())
         ytDlRequest.addOption("--config-locations", conf.absolutePath)
 
-        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
-        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
         return ytDlRequest
     }
 }
