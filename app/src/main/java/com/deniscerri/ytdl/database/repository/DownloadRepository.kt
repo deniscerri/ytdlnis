@@ -88,15 +88,15 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     suspend fun delete(id: Long){
-        val item = getItemByID(id)
         downloadDao.delete(id)
-        deleteCache(listOf(item))
+        deleteCache(listOf(id))
     }
 
-    private fun deleteCache(items: List<DownloadItem>) {
-        val cacheDir = FileUtil.getCachePath(App.instance)
-        items.forEach {
-           runCatching { File(cacheDir, it.id.toString()).deleteRecursively() }
+    // downloads are staged in <cache>/dl/<id> (DownloadWorker), so that is the folder to remove
+    private fun deleteCache(ids: List<Long>) {
+        val cacheDir = FileUtil.getCacheDownloadsPath(App.instance)
+        ids.forEach {
+           runCatching { File(cacheDir, it.toString()).deleteRecursively() }
         }
     }
 
@@ -203,7 +203,7 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     suspend fun deleteCancelled(){
         val cancelled = getCancelledDownloads()
         downloadDao.deleteCancelled()
-        deleteCache(cancelled)
+        deleteCache(cancelled.map { it.id })
     }
 
     fun getActiveDownloadsCount() : Int {
@@ -217,7 +217,7 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     suspend fun deleteErrored(){
         val errored = getErroredDownloads()
         downloadDao.deleteErrored()
-        deleteCache(errored)
+        deleteCache(errored.map { it.id })
     }
 
     suspend fun deleteQueued() {
@@ -240,6 +240,7 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
         ids.chunked(100).forEach { chunkedIds ->
             downloadDao.deleteAllWithIDs(chunkedIds)
         }
+        deleteCache(ids)
     }
 
     suspend fun cancelActiveQueued(){
