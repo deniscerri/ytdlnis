@@ -783,4 +783,19 @@
     <string name="selected_cuts">المقاطع المختارة</string>
     <string name="open_in_external_player">التشغيل مع برنامج خارجي .</string>
     <string name="use_dearrow_summary">أستبدال عنوان مقطع اليوتيوب لجذب المشاهدين مع عنوان المتوافق عليه من قبل المجتمع من DeArrow .</string>
+    <string name="show_quick_download_share_menu_summary">أضافة خاصية التنزيل المباشر في قائمة المشاركة . متخطيً واجهة التنزيل .</string>
+    <string name="webview_pot_provider">موفر NewPipe WebView POT</string>
+    <string name="webview_pot_provider_info">توليد الرمز المميز لأثبات الأصل (POT) بشكل تلقائي في كل مرة ytf-dlp يحتاج واحدً ، بأستخدام نفس التوليد المعتمد عليه WebView ك NewPipe</string>
+    <string name="installer_system_description">برنامج التثبيت الخاص للأندرويد للتطبيقات</string>
+    <string name="installer_system_unavailable">لا يوجد في هذا البناء للتطبيق ، استعمل تطبيق Shizuku أو أي تطبيق أخر متوفر في الخيارات الأتية</string>
+    <string name="installer_shizuku_description">يتم التثبيت في الخلفية من خلال تطبيق Shizuku</string>
+    <string name="installer_shizuku_not_running">تطبيق Shizuku لا يعمل حاليا ، أفتح التطبيق أولا</string>
+    <string name="allow_install_unknown_apps">يحتاج تطبيق YTDlnis خاصية الوصول لتثبيت التطبيقات ، ثم أعد المحاوله مرة ثانية</string>
+    <string name="install_cancelled">تم إلغاء التثبيت</string>
+    <string name="install_failed_code">فشل التثبيت ( الكود %1$s )</string>
+    <string name="install_failed_incompatible">فشل التثبيت : التطبيق المثبت حاليا يحتاج إلغاء التثبيت لتثبيت التطبيق الجديد . حاول مجددا بعد إلغاء تثبيت التطبيق الحالي</string>
+    <string name="install_failed_downgrade">فشل التثبيت : التحديث الأخير مثبت حاليا</string>
+    <string name="install_failed_abi">فشل التثبيت : هذا التطبيق ( apk ) لا يتوافق مع معالج جهازك الخاص</string>
+    <string name="install_failed_storage">فشل التثبيت : لا يوجد مساحة كافية للتثبيت</string>
+    <string name="installer_no_confirmation">برنامج تثبيت التطبيقات لم يوافق على التثبيت</string>
 </resources>
