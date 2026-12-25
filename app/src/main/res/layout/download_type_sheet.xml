@@ -61,6 +61,20 @@
             android:text="@string/command"
             app:drawableLeftCompat="@drawable/ic_terminal" />
 
+        <TextView
+            android:id="@+id/gallery"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="10dp"
+            android:drawablePadding="30dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:text="@string/gallery"
+            app:drawableLeftCompat="@drawable/ic_image" />
+
     </LinearLayout>
 
 

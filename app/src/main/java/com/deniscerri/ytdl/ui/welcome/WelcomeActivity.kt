@@ -110,6 +110,7 @@ class WelcomeActivity : AppCompatActivity() {
         preferences.edit(commit = true) {
             putBoolean("update_app", viewModel.updateApp)
             putBoolean("auto_update_ytdlp", viewModel.autoUpdateYtdlp)
+            putBoolean("auto_update_gallerydl", viewModel.autoUpdateGalleryDl)
             putBoolean(UpdateCheckWorker.PREF_ENABLED, viewModel.backgroundUpdateCheck)
             putStringSet(UpdateCheckWorker.PREF_TYPES, viewModel.backgroundUpdateTypes.toSet())
             putString("ytdlp_source", viewModel.ytdlpSource)
@@ -128,6 +129,7 @@ class WelcomeActivity : AppCompatActivity() {
         if (settingsRestored) {
             viewModel.updateApp = preferences.getBoolean("update_app", viewModel.updateApp)
             viewModel.autoUpdateYtdlp = preferences.getBoolean("auto_update_ytdlp", viewModel.autoUpdateYtdlp)
+            viewModel.autoUpdateGalleryDl = preferences.getBoolean("auto_update_gallerydl", viewModel.autoUpdateGalleryDl)
             viewModel.backgroundUpdateCheck = preferences.getBoolean(UpdateCheckWorker.PREF_ENABLED, viewModel.backgroundUpdateCheck)
             viewModel.backgroundUpdateTypes = preferences.getStringSet(UpdateCheckWorker.PREF_TYPES, viewModel.backgroundUpdateTypes)!!.toMutableSet()
             viewModel.ytdlpSource = preferences.getString("ytdlp_source", viewModel.ytdlpSource) ?: viewModel.ytdlpSource

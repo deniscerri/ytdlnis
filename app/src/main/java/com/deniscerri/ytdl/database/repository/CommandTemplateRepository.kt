@@ -2,6 +2,7 @@ package com.deniscerri.ytdl.database.repository
 
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.TemplateShortcut
 import kotlinx.coroutines.flow.Flow
@@ -26,8 +27,12 @@ class CommandTemplateRepository(private val commandDao: CommandTemplateDao) {
         }
     }
 
-    fun getTotalNumber() : Int {
-        return commandDao.getTotalNumber()
+    fun getTotalNumber(engine: Engine = Engine.ytdlp) : Int {
+        return commandDao.getTotalNumber(engine)
+    }
+
+    fun getAllFor(engine: Engine) : List<CommandTemplate> {
+        return commandDao.getAllTemplatesFor(engine)
     }
 
     fun getTotalShortcutNumber() : Int {

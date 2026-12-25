@@ -259,7 +259,7 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     @SuppressLint("RestrictedApi")
-    fun startDownloadWorker(queuedItems: List<DownloadItem>, context: Context, continueAfterPriorityItems: Boolean = true) : Result<String> {
+    fun startDownloadWorker(queuedItems: List<DownloadItem>, context: Context) : Result<String> {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val allowMeteredNetworks = sharedPreferences.getBoolean("metered_networks", true)
         val workManager = WorkManager.getInstance(context)
@@ -284,8 +284,6 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
 
         val workConstraints = Constraints.Builder()
         if (!allowMeteredNetworks) workConstraints.setRequiredNetworkType(NetworkType.UNMETERED)
-
-        inputData.putBoolean("continue_after_priority_ids", continueAfterPriorityItems)
 
         val workRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
             .addTag("download")

@@ -13,7 +13,9 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel.AlreadyExistsIDs
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel.QueueDownloadsResult
 import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
+import com.deniscerri.ytdl.work.engine.DownloadEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -27,6 +29,7 @@ class DownloadQueueUtil(private val context: Context) {
     private val repository = DownloadRepository(dao)
     private val historyRepository = HistoryRepository(db.historyDao)
     private val ytdlpUtil = YTDLPUtil(context, db.commandTemplateDao)
+    private val galleryDlUtil = GalleryDlUtil(context)
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
     data class Result(
@@ -127,8 +130,8 @@ class DownloadQueueUtil(private val context: Context) {
                         }
                     }
                     "config" -> {
-                        val currentCommand = ytdlpUtil.buildYTDLRequest(it)
-                        val parsedCurrentCommand = ytdlpUtil.parseYTDLRequestString(currentCommand)
+                        val engine = DownloadEngine.of(it, ytdlpUtil, galleryDlUtil)
+                        val parsedCurrentCommand = engine.describe(engine.buildRequest(it))
                         val existingDownload = activeAndQueuedDownloads.firstOrNull{d ->
                             val normalized = d.copy(
                                 id = 0,
@@ -157,7 +160,7 @@ class DownloadQueueUtil(private val context: Context) {
                             }
 
                             val existingHistoryItem = history.firstOrNull {
-                                    h -> MetadataTag.normalizeForComparison(h.command).replace("(-P \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "") == MetadataTag.normalizeForComparison(parsedCurrentCommand).replace("(-P \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "")
+                                    h -> MetadataTag.normalizeForComparison(h.command).replace("(-[Pd] \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "") == MetadataTag.normalizeForComparison(parsedCurrentCommand).replace("(-[Pd] \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "")
                             }
 
                             if (existingHistoryItem != null){

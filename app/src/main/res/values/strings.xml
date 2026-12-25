@@ -153,6 +153,12 @@
     <string name="update">Update</string>
     <string name="preferred_download_type">Preferred download type</string>
     <string name="preferred_download_type_summary">Default tab the download card will open to</string>
+    <string name="preferred_download_engine">Preferred download engine</string>
+    <string name="use_engine">Use %1$s</string>
+    <string name="status_fetching_with">Fetching with %1$s</string>
+    <string name="status_failed_trying">%1$s failed, trying %2$s</string>
+    <string name="status_nothing_trying">%1$s found nothing, trying %2$s</string>
+    <string name="status_links_done">%1$d of %2$d links done</string>
     <string name="confirm_delete_logs_desc">Delete the entire log list, permanently.</string>
     <string name="select">Select</string>
     <string name="selected">Selected</string>
@@ -226,6 +232,9 @@
     <string name="video_recommendations_summary">Get recommended videos on the home screen</string>
     <string name="preferred_search_engine">Preferred search engine</string>
     <string name="preferred_search_engine_summary">The search engine to use for in-app searches</string>
+    <string name="preferred_gallery_search_engine">Preferred gallery-dl search engine</string>
+    <string name="gallery_safe_search">Safe search</string>
+    <string name="gallery_safe_search_summary">Hide mature images in gallery-dl searches, on sites that rate them</string>
     <string name="format_filtering_hint">All items must be of the same type to use this option</string>
     <string name="preferred_home_screen">Preferred home screen</string>
     <string name="undo">Undo</string>
@@ -667,6 +676,7 @@
     <string name="channel_master">Master</string>
     <string name="channel_beta">Beta</string>
     <string name="ytdlp" translatable="false">yt-dlp</string>
+    <string name="gallerydl" translatable="false">gallery-dl</string>
     <string name="temporary_files">Temporary files</string>
     <string name="temporary_files_description">Working files held by the app. Temporary configurations and other yt-dlp related data.</string>
     <string name="unfinished_downloads">Unfinished downloads</string>
@@ -689,6 +699,7 @@
     </plurals>
     <string name="retry">Retry</string>
     <string name="retry_all">Retry all</string>
+    <string name="load_more">Load more</string>
     <string name="download_anyway">Download anyway</string>
     <string name="write_ytdlp_terminal">Auto write yt-dlp in terminal</string>
     <string name="clear">Clear</string>
@@ -779,4 +790,34 @@
     <string name="metadata_enable_tag">Write this tag</string>
     <string name="use_downloaded_package">Use downloaded version</string>
     <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
+    <string name="gallery">Gallery</string>
+    <string name="gallery_files">%1$d files</string>
+    <string name="gallery_files_unknown">Files are listed when the download starts</string>
+    <string name="gallery_range">Range</string>
+    <string name="gallery_images">Images</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_animated">Animated</string>
+    <string name="gallery_folder_layout">Folders</string>
+    <string name="gallery_layout_default">By site and author</string>
+    <string name="gallery_layout_flat">All in one folder</string>
+    <string name="gallery_layout_post">One folder per post</string>
+    <string name="gallery_bundle">Bundle</string>
+    <string name="gallery_bundle_none">Separate files</string>
+    <string name="gallery_bundle_zip">ZIP archive</string>
+    <string name="gallery_bundle_cbz">CBZ comic archive</string>
+    <string name="gallery_directory">Gallery directory</string>
+    <string name="gallery_settings_summary">Folders, bundling, file types</string>
+    <string name="gallery_default_file_types">File types</string>
+    <string name="gallery_default_file_types_summary">Which files to download by default. None selected downloads everything</string>
+    <string name="gallery_write_metadata">Write metadata</string>
+    <string name="gallery_write_metadata_summary">Save a JSON file with each image\'s details next to it</string>
+    <string name="gallery_dl_not_installed">Not downloaded yet. Tap to download</string>
+    <string name="gallery_position" translatable="false">%1$d / %2$d</string>
+    <string name="adjust_gallery">Adjust gallery</string>
+    <string name="downloader">Downloader</string>
+    <string name="auto_update_gallerydl">Auto-update gallery-dl</string>
+    <string name="auto_update_gallerydl_summary">gallery-dl downloads image galleries. Sites change often, so keep it updated. The data comes from PyPI.</string>
+    <string name="gallery_select_files">Select at least one file</string>
+    <string name="select_files">Select files</string>
+    <string name="gallery_selected_of">%1$d of %2$s selected</string>
 </resources>

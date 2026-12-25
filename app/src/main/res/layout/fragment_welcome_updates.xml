@@ -74,6 +74,20 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
             android:layout_marginTop="24dp"
+            android:text="@string/gallerydl"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?android:attr/colorAccent"
+            android:textStyle="bold" />
+
+        <include
+            android:id="@+id/update_gallerydl"
+            layout="@layout/preference_search_result_switch" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="24dp"
             android:text="@string/background"
             android:textAppearance="?attr/textAppearanceTitleSmall"
             android:textColor="?android:attr/colorAccent"
