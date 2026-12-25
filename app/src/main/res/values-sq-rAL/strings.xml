@@ -683,7 +683,7 @@
     <string name="lyrics_no_preview">Paraqitja e paarritshme, teksti do të shtohet gjatë shkarkimit</string>
     <string name="lyrics_synced">E sinkronizuar</string>
     <string name="lyrics_plain">Tekst i thjeshtë</string>
-    <string name="embed_lyrics_summary">Merr tekste nga lrclib.net dhe ngjiti ato në shkarkimet audio</string>
+    <string name="embed_lyrics_summary">Merr tekstet e këngëve dhe përfshiji ato në skedarët audio të shkarkuar</string>
     <string name="save_lrc_file_summary">Ruaj tekstet e sinkronizuara si skedar .lrc pranë skedarit audio</string>
     <plurals name="updates_available_summary">
         <item quantity="one">%d përditësim i ri</item>
@@ -758,4 +758,21 @@
     <string name="open_in_external_player">Hap në aplikacion tjetër</string>
     <string name="no_external_player">Nuk u gjet asnjë aplikacion që luan këtë video</string>
     <string name="use_dearrow">Titujt e DeArrow</string>
+    <string name="use_dearrow_summary">Zëvendëso titujt \"clickbait\" e YouTube me tituj të konfirmuar nga komuniteti përmes DeArrow</string>
+    <string name="show_quick_download_share_menu_summary">Shton një opsion në menunë e ndarjes, i cili e shkarkon skedarin menjëherë, duke anashkaluar kartën e shkarkimit</string>
+    <string name="webview_pot_provider">Ofruesi POT për WebView në NewPipe</string>
+    <string name="webview_pot_provider_info">Gjeneron automatikisht shenja të vërtetimit të origjinës (POT) sa herë që yt-dlp ka nevojë për to, duke përdorur të njëjtin gjenerues të bazuar në WebView si ai i NewPipe.</string>
+    <string name="lyrics_need_item_data">Përditëso të dhënat e artikullit për të gjetur automatikisht tekstet, ose kërkojini ato</string>
+    <string name="lyrics_from">Teksti i këngës nga %1$s</string>
+    <string name="preview_unavailable">Pamja paraprake nuk është e disponueshme</string>
+    <string name="lyrics_providers">Ofruesit e teksteve të këngëve</string>
+    <string name="lyrics_providers_summary">Tërhiqni për të përcaktuar rendin e provimit; hiqni shenjën nga ato që dëshironi të anashkaloni</string>
+    <string name="lyrics_level">Niveli i preferuar i tekstit</string>
+    <string name="lyrics_word_synced">Fjalë për fjalë</string>
+    <string name="lyrics_line_synced">Rresht pas rreshti</string>
+    <string name="metadata_tag_disabled">Nuk do të shkruhet</string>
+    <string name="metadata_disable_tag">Mos e shkruaj këtë etiketë</string>
+    <string name="metadata_enable_tag">Shkruaj këtë etiketë</string>
+    <string name="use_downloaded_package">Përdorni versionin e shkarkuar</string>
+    <string name="use_downloaded_package_summary">Si parazgjedhje, përdoret versioni më i ri midis atyre të përfshira dhe atyre të shkarkuara</string>
 </resources>
