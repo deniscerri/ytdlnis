@@ -15,14 +15,14 @@ class MetadataTagTest {
     @Test
     fun escapesPercentColonAndBackslash() {
         assertEquals(
-            """ 100%% \\: a\\b:(?s)^ (?P<meta_album>.+)""",
+            """ 100%% \\: a\\b:(?s) (?P<meta_album>.+)""",
             MetadataTag.toParseMetadataArg("album", """100% : a\b""")
         )
     }
 
     @Test
     fun trailingBackslashCannotEscapeSeparator() {
-        assertEquals(" a:(?s)^ (?P<meta_album>.+)", MetadataTag.toParseMetadataArg("album", "a\\\\"))
+        assertEquals(" a:(?s) (?P<meta_album>.+)", MetadataTag.toParseMetadataArg("album", "a\\\\"))
     }
 
     @Test
@@ -46,7 +46,7 @@ class MetadataTagTest {
 
     @Test
     fun setFieldDropsTheLeadingSpaceInItsRegex() {
-        assertEquals(" Rose:(?s)^ (?P<uploader>.+)", MetadataTag.setFieldArg("uploader", "Rose"))
+        assertEquals(" Rose:(?s) (?P<uploader>.+)", MetadataTag.setFieldArg("uploader", "Rose"))
     }
 
     @Test
@@ -55,6 +55,13 @@ class MetadataTagTest {
         val new = """--parse-metadata " My Title:(?s)^ (?P<title>.+)" --parse-metadata "%(title)s:%(meta_title)s" -o "a.%(ext)s""""
         assertEquals(old, MetadataTag.normalizeForComparison(new))
         assertEquals(old, MetadataTag.normalizeForComparison(old))
+    }
+
+    @Test
+    fun currentSetFieldFormComparesEqualToOlderForms() {
+        val old = """--parse-metadata " My Title:title" -o "a.%(ext)s""""
+        val current = """--parse-metadata "${MetadataTag.setFieldArg("title", "My Title")}" -o "a.%(ext)s""""
+        assertEquals(old, MetadataTag.normalizeForComparison(current))
     }
 
     @Test
