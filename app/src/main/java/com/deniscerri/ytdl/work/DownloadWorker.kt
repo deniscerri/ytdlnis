@@ -268,7 +268,10 @@ class DownloadWorker(
 
 
                         runBlocking {
-                            if (logDownloads) logItem.id = logRepo.insert(logItem)
+                            if (logDownloads) {
+                                logItem.id = logRepo.insert(logItem)
+                                request.addOption("-v")
+                            }
                             downloadItem.logID = logItem.id
                             dao.update(downloadItem)
                         }
