@@ -779,4 +779,14 @@
     <string name="metadata_enable_tag">Write this tag</string>
     <string name="use_downloaded_package">Use downloaded version</string>
     <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
+    <string name="wifi_queue_feature">Wi-Fi detection for the queue</string>
+    <string name="wifi_queue_feature_summary">Adds the \"Download on Wi-Fi\" button and pauses Wi-Fi-only downloads on mobile data. When off, only the metered networks setting applies</string>
+    <string name="download_on_wifi">Download on Wi-Fi</string>
+    <string name="download_on_wifi_queued">Queued. Download starts once you are on Wi-Fi</string>
+    <string name="waiting_for_wifi">Waiting for Wi-Fi (%d)</string>
+    <string name="waiting_for_wifi_summary">You are on mobile data. These downloads start automatically on Wi-Fi.</string>
+    <string name="download_via_mobile_data">Download via mobile data</string>
+    <string name="mobile_data_only_this_video">Only one video</string>
+    <string name="mobile_data_whole_queue">Until the end of the queue</string>
+    <string name="mobile_data_choose_video">Which video?</string>
 </resources>

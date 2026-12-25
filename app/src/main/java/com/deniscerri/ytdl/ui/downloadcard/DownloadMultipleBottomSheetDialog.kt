@@ -63,6 +63,7 @@ import com.deniscerri.ytdl.ui.BaseActivity
 import com.deniscerri.ytdl.ui.adapter.ConfigureMultipleDownloadsAdapter
 import com.deniscerri.ytdl.util.Extensions.enableFastScroll
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.bottomappbar.BottomAppBar
@@ -102,6 +103,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
     private var itemsFileSize: Long = 0L
     private lateinit var count : TextView
     private lateinit var downloadBtn : MaterialButton
+    private lateinit var wifiBtn : MaterialButton
     private lateinit var scheduleBtn : MaterialButton
     private lateinit var title: TextView
     private lateinit var subtitle: TextView
@@ -189,6 +191,8 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
 
         scheduleBtn = view.findViewById(R.id.bottomsheet_schedule_button)
         downloadBtn = view.findViewById(R.id.bottomsheet_download_button)
+        wifiBtn = view.findViewById(R.id.bottomsheet_wifi_button)
+        wifiBtn.isVisible = NetworkUtil.isFeatureEnabled(preferences)
         bottomAppBar = view.findViewById(R.id.bottomAppBar)
 
         val preferredDownloadType = bottomAppBar.menu.findItem(R.id.preferred_download_type)
@@ -293,13 +297,16 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
             }
         }
 
-        downloadBtn.setOnClickListener {
+        val queueNow: (wifiOnly: Boolean) -> Unit = { wifiOnly ->
             toggleLoading(true)
+            if (wifiOnly && !NetworkUtil.isOnUnmetered(requireContext())) {
+                Toast.makeText(requireContext(), getString(R.string.download_on_wifi_queued), Toast.LENGTH_LONG).show()
+            }
             lifecycleScope.launch {
                 withContext(Dispatchers.IO){
                     downloadViewModel.deleteAllWithID(currentDownloadIDs)
                     historyViewModel.deleteAllWithIDsCheckFiles(currentHistoryIDs)
-                    val result = downloadViewModel.queueProcessingDownloads(ignoreDuplicates)
+                    val result = downloadViewModel.queueProcessingDownloads(ignoreDuplicates, wifiOnly)
                     if (result.message.isNotBlank()){
                         lifecycleScope.launch {
                             withContext(Dispatchers.Main) {
@@ -315,6 +322,9 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                 }
             }
         }
+
+        downloadBtn.setOnClickListener { queueNow(false) }
+        wifiBtn.setOnClickListener { queueNow(true) }
 
         downloadBtn.setOnLongClickListener {
             val dd = MaterialAlertDialogBuilder(requireContext())
@@ -1146,6 +1156,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
         }
 
         scheduleBtn.isEnabled = !loading
+        wifiBtn.isEnabled = !loading
         downloadBtn.isEnabled = !loading
         bottomAppBar.menu.children.forEach { m -> m.isEnabled = !loading }
     }

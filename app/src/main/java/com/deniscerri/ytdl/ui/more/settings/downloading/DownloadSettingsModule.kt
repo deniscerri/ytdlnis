@@ -26,7 +26,10 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import androidx.core.content.edit
 import androidx.preference.EditTextPreference
+import android.os.Handler
+import android.os.Looper
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.ui.more.settings.SettingHost
 
 object DownloadSettingsModule : SettingModule {
@@ -162,6 +165,13 @@ object DownloadSettingsModule : SettingModule {
                         )
                     }
                     host.refreshUI()
+                    true
+                }
+            }
+            NetworkUtil.PREF_FEATURE_ENABLED, NetworkUtil.PREF_ALLOW_METERED -> {
+                pref.setOnPreferenceChangeListener { _, _ ->
+                    // the value is persisted after this listener returns
+                    Handler(Looper.getMainLooper()).post { NetworkUtil.restartQueue(context) }
                     true
                 }
             }

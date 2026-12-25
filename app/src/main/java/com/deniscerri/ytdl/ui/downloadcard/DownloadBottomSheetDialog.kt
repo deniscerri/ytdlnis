@@ -44,6 +44,7 @@ import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.receiver.ShareActivity
 import com.deniscerri.ytdl.ui.BaseActivity
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -373,18 +374,27 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
             }
         }
-        downloadBtn.setOnClickListener {
+        val wifiBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_wifi_button)
+        wifiBtn.isVisible = NetworkUtil.isFeatureEnabled(sharedPreferences)
+
+        val queueNow: (wifiOnly: Boolean) -> Unit = { wifiOnly ->
             lifecycleScope.launch {
                 resultViewModel.cancelUpdateItemData()
                 formatViewModel.cancelUpdateFormats()
                 scheduleBtn.isEnabled = false
+                wifiBtn.isEnabled = false
                 downloadBtn.isEnabled = false
                 val item: DownloadItem = getDownloadItem()
+                item.wifiOnly = wifiOnly
+                if (wifiOnly && !NetworkUtil.isOnUnmetered(requireContext())) {
+                    Toast.makeText(requireContext(), getString(R.string.download_on_wifi_queued), Toast.LENGTH_LONG).show()
+                }
                 if (item.videoPreferences.alsoDownloadAsAudio){
                     val itemsToQueue = mutableListOf<DownloadItem>()
                     itemsToQueue.add(item)
 
                     getAlsoAudioDownloadItem(finished = {
+                        it.wifiOnly = wifiOnly
                         itemsToQueue.add(it)
 
                         lifecycleScope.launch {
@@ -404,6 +414,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             }
         }
+
+        downloadBtn.setOnClickListener { queueNow(false) }
+        wifiBtn.setOnClickListener { queueNow(true) }
 
         downloadBtn.setOnLongClickListener {
             val dd = MaterialAlertDialogBuilder(requireContext())

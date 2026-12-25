@@ -133,20 +133,29 @@ interface DownloadDao {
     """)
     fun getQueuedDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
+    @RewriteQueriesToDropUnusedColumns
+    @Query("SELECT * FROM downloads WHERE status='Queued' ORDER BY queueOrder, id")
+    fun getQueuedDownloadsSimpleFlow() : Flow<List<DownloadItemSimple>>
+
+    @Query("UPDATE downloads SET allowMetered = 1 WHERE id = :id")
+    suspend fun setAllowMetered(id: Long)
+
     @Query("SELECT id, format FROM downloads WHERE status in ('Queued', 'QueuedPaused') AND id > :afterId ORDER BY id LIMIT :limit")
     fun getSelectedFormatFromQueuedPaged(afterId: Long, limit: Int) : List<DownloadIdFormat>
 
     @Query("""
         SELECT * FROM downloads 
         WHERE status in ('Queued', 'Scheduled') AND downloadStartTime <= :currentTime 
+        AND (allowMetered = 1 OR (wifiOnly = 1 AND :includeWifiOnly) OR (wifiOnly = 0 AND :includeOthers))
         ORDER BY downloadStartTime, queueOrder, id
         LIMIT 10
     """)
-    fun getQueuedScheduledDownloadsUntil(currentTime: Long) : Flow<List<DownloadItem>>
+    fun getQueuedScheduledDownloadsUntil(currentTime: Long, includeWifiOnly: Boolean, includeOthers: Boolean) : Flow<List<DownloadItem>>
 
     @Query("""
         SELECT * FROM downloads 
         WHERE status in ('Queued', 'Scheduled') AND downloadStartTime <= :currentTime 
+        AND (allowMetered = 1 OR (wifiOnly = 1 AND :includeWifiOnly) OR (wifiOnly = 0 AND :includeOthers))
         ORDER BY 
             CASE
                 WHEN id in (:priorityItems) THEN 0
@@ -155,7 +164,10 @@ interface DownloadDao {
             downloadStartTime, queueOrder, id
         LIMIT 10
     """)
-    fun getQueuedScheduledDownloadsUntilWithPriority(currentTime: Long, priorityItems: List<Long>) : Flow<List<DownloadItem>>
+    fun getQueuedScheduledDownloadsUntilWithPriority(currentTime: Long, priorityItems: List<Long>, includeWifiOnly: Boolean, includeOthers: Boolean) : Flow<List<DownloadItem>>
+
+    @Query("SELECT COUNT(id) FROM downloads WHERE status in ('Queued', 'Scheduled') AND downloadStartTime <= :currentTime")
+    suspend fun getQueuedScheduledDownloadsCountUntil(currentTime: Long) : Int
 
     @Query("SELECT * FROM downloads WHERE status in ('Queued', 'QueuedPaused') ORDER BY downloadStartTime, id LIMIT :limit OFFSET :offset")
     fun getQueuedDownloadsListPaged(limit: Int, offset: Int) : List<DownloadItem>

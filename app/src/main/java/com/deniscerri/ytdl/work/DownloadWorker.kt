@@ -35,16 +35,21 @@ import com.deniscerri.ytdl.util.Extensions.fixYtdlpPath
 import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.NetworkUtil
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.WorkerEventBus
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -77,7 +82,7 @@ class DownloadWorker(
 
 
 
-    @OptIn(ExperimentalStdlibApi::class)
+    @OptIn(ExperimentalStdlibApi::class, ExperimentalCoroutinesApi::class)
     @SuppressLint("RestrictedApi")
     override suspend fun runWork(): Result {
         val workManager = WorkManager.Companion.getInstance(context)
@@ -104,10 +109,16 @@ class DownloadWorker(
         val time = System.currentTimeMillis() + 6000
         val priorityItemIDs = (inputData.getLongArray("priority_item_ids") ?: longArrayOf()).toMutableList()
         val continueAfterPriorityIds = inputData.getBoolean("continue_after_priority_ids", true)
-        val queuedItems = if (priorityItemIDs.isEmpty()) {
-            dao.getQueuedScheduledDownloadsUntil(time)
-        }else {
-            dao.getQueuedScheduledDownloadsUntilWithPriority(time, priorityItemIDs)
+        val initialPriorityIDs = priorityItemIDs.toList()
+        val queuedItems = { unmetered: Boolean ->
+            // filtered in the query, otherwise items waiting for Wi-Fi could fill up its LIMIT
+            val includeWifiOnly = NetworkUtil.canDownloadNow(true, false, sharedPreferences, unmetered)
+            val includeOthers = NetworkUtil.canDownloadNow(false, false, sharedPreferences, unmetered)
+            if (initialPriorityIDs.isEmpty()) {
+                dao.getQueuedScheduledDownloadsUntil(time, includeWifiOnly, includeOthers)
+            }else {
+                dao.getQueuedScheduledDownloadsUntilWithPriority(time, initialPriorityIDs, includeWifiOnly, includeOthers)
+            }
         }
 
         // this is needed for observe sources call, so it wont create result items
@@ -134,11 +145,25 @@ class DownloadWorker(
         val maxDelay = downloadDelay.split("-")[1].toFloat()
         val hasDownloadDelay = minDelay > 0 || maxDelay > 0
 
-        queuedItems.collectLatest { items ->
+        combine(
+            NetworkUtil.unmeteredFlow(context),
+            NetworkUtil.prefsFlow(sharedPreferences)
+        ) { unmetered, _ -> unmetered }.flatMapLatest { unmetered ->
+            queuedItems(unmetered).map { it to unmetered }
+        }.collectLatest { (items, unmetered) ->
             if (this@DownloadWorker.isStopped) return@collectLatest
 
+            // pause running downloads that are not allowed on mobile data, they resume from the .part file on Wi-Fi
+            val activeDownloads = dao.getActiveDownloadsList().filter { active ->
+                if (NetworkUtil.canDownloadNow(active, sharedPreferences, unmetered)) return@filter true
+                RuntimeManager.getInstance().destroyProcessById(active.id.toString())
+                notificationUtil.cancelDownloadNotification(active.id.toInt())
+                active.status = DownloadRepository.Status.Queued.toString()
+                dao.update(active)
+                false
+            }
+
             runningYTDLInstances.clear()
-            val activeDownloads = dao.getActiveDownloadsList()
             activeDownloads.forEach {
                 runningYTDLInstances.add(it.id)
             }
@@ -146,6 +171,12 @@ class DownloadWorker(
             val running = ArrayList(runningYTDLInstances)
             val useScheduler = sharedPreferences.getBoolean("use_scheduler", false)
             if (items.isEmpty() && running.isEmpty()) {
+                if (dao.getQueuedScheduledDownloadsCountUntil(time) > 0) {
+                    NetworkUtil.scheduleWifiWaiter(context)
+                } else {
+                    // queue override only lasts until the queue is empty
+                    sharedPreferences.edit().putBoolean(NetworkUtil.PREF_QUEUE_OVERRIDE, false).apply()
+                }
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                 return@collectLatest
             }

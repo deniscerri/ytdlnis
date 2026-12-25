@@ -23,5 +23,7 @@ data class DownloadItemSimple(
     @ColumnInfo(defaultValue = "0")
     var downloadStartTime: Long,
     var incognito: Boolean = false,
-    var queueOrder: Int = 0
+    var queueOrder: Int = 0,
+    var wifiOnly: Boolean = false,
+    var allowMetered: Boolean = false
 )
