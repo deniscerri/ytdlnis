@@ -129,6 +129,7 @@ class DownloadQueueUtil(private val context: Context) {
                     "config" -> {
                         val currentCommand = ytdlpUtil.buildYTDLRequest(it)
                         val parsedCurrentCommand = ytdlpUtil.parseYTDLRequestString(currentCommand)
+                        FileUtil.deleteConfigFiles(currentCommand)
                         val existingDownload = activeAndQueuedDownloads.firstOrNull{d ->
                             val normalized = d.copy(
                                 id = 0,

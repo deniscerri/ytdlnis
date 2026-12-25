@@ -853,6 +853,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             return response.out.replace(FileUtil.getCacheDownloadsPath(context) + "/${item.id}/", "").trim()
         } catch (ex: Exception) {
             return ex.message ?: ""
+        } finally {
+            FileUtil.deleteConfigFiles(request)
         }
     }
 

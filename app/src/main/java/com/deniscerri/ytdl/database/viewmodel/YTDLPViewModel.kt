@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 
 
@@ -21,7 +22,12 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
 
     fun parseYTDLRequestString(item: DownloadItem) : String {
         val req = ytdlpUtil.buildYTDLRequest(item)
-        return ytdlpUtil.parseYTDLRequestString(req)
+        // building the request writes a temporary config file, which is only read here
+        try {
+            return ytdlpUtil.parseYTDLRequestString(req)
+        } finally {
+            FileUtil.deleteConfigFiles(req)
+        }
     }
 
     suspend fun getMetadata(item: DownloadItem) : Map<String, String> {
