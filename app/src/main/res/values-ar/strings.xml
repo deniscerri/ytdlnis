@@ -798,4 +798,16 @@
     <string name="install_failed_abi">فشل التثبيت : هذا التطبيق ( apk ) لا يتوافق مع معالج جهازك الخاص</string>
     <string name="install_failed_storage">فشل التثبيت : لا يوجد مساحة كافية للتثبيت</string>
     <string name="installer_no_confirmation">برنامج تثبيت التطبيقات لم يوافق على التثبيت</string>
+    <string name="lyrics_need_item_data">تحديث بيانات الملف لأيجاد كلمات المقطع بشكل تلقائي، أو البحث عنهم</string>
+    <string name="lyrics_from">الكلمات من %1$s</string>
+    <string name="preview_unavailable">المعاينة غير متوفرة</string>
+    <string name="lyrics_providers">موفر كلمات الأغاني</string>
+    <string name="lyrics_level">مستوى الكلمات المفضل</string>
+    <string name="lyrics_word_synced">كلمة بكلمة</string>
+    <string name="lyrics_line_synced">سطرًا بسطر</string>
+    <string name="metadata_tag_disabled">لن يُكتب</string>
+    <string name="metadata_disable_tag">لا تكتب هذا الوسم</string>
+    <string name="metadata_enable_tag">أكتب هذا الوسم</string>
+    <string name="use_downloaded_package">أستعمل النسخة المثبتة</string>
+    <string name="use_downloaded_package_summary">تلقائياً، يتم استخدام النسخة الأحدث بين النسخة المدمجة والنسخة المنزّلة</string>
 </resources>
