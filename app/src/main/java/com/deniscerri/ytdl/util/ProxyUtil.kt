@@ -2,8 +2,9 @@ package com.deniscerri.ytdl.util
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 
 data class ProxyPreset(
     val name: String,
@@ -24,12 +25,14 @@ object ProxyUtil {
         val raw = prefs.getString(KEY_PRESETS, null)
         if (!raw.isNullOrBlank()) {
             runCatching {
-                val arr = JSONArray(raw)
-                for (i in 0 until arr.length()) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    val url = obj.optString("url").trim()
+                val arr = JsonParser.parseString(raw).asJsonArray
+                for (element in arr) {
+                    if (!element.isJsonObject) continue
+                    val obj = element.asJsonObject
+                    val url = obj.get("url")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
                     if (url.isNotBlank()) {
-                        val name = obj.optString("name").trim().ifBlank { defaultLabel(url) }
+                        val rawName = obj.get("name")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+                        val name = rawName.ifBlank { defaultLabel(url) }
                         if (list.none { it.url == url }) {
                             list.add(ProxyPreset(name, url))
                         }
@@ -161,11 +164,11 @@ object ProxyUtil {
     }
 
     private fun savePresets(prefs: SharedPreferences, presets: List<ProxyPreset>) {
-        val arr = JSONArray()
+        val arr = JsonArray()
         presets.forEach { preset ->
-            arr.put(JSONObject().apply {
-                put("name", preset.name)
-                put("url", preset.url)
+            arr.add(JsonObject().apply {
+                addProperty("name", preset.name)
+                addProperty("url", preset.url)
             })
         }
         prefs.edit { putString(KEY_PRESETS, arr.toString()) }
