@@ -415,10 +415,31 @@ object FileUtil {
         return path
     }
 
+    fun isDirectoryWritable(path: String): Boolean {
+        if (path.isBlank() || isForeignProvider(path)) return false
+        val formatted = formatPath(path)
+        val dir = File(formatted)
+        if (!dir.exists() && !dir.mkdirs()) return false
+        if (!dir.isDirectory || !dir.canWrite()) return false
+        return runCatching {
+            val probe = File(dir, ".ytdlnis_write_probe")
+            if (probe.exists()) probe.delete()
+            val created = probe.createNewFile()
+            probe.delete()
+            created
+        }.getOrDefault(false)
+    }
+
     fun getCachePath(context: Context) : String {
         val preference = PreferenceManager.getDefaultSharedPreferences(context).getString("cache_path", "")
-        if (!preference.isNullOrBlank()) {
-            return formatPath(preference)
+        if (!preference.isNullOrBlank() && !isForeignProvider(preference)) {
+            val formatted = formatPath(preference).let {
+                if (it.endsWith(File.separator)) it else "$it${File.separator}"
+            }
+            val dir = File(formatted)
+            if ((dir.exists() || dir.mkdirs()) && dir.isDirectory && dir.canWrite()) {
+                return formatted
+            }
         }
 
         val externalPath = context.getExternalFilesDir(null)

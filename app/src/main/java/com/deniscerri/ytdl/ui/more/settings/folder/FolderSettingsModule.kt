@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.MultiSelectListPreference
@@ -319,8 +320,17 @@ object FolderSettingsModule: SettingModule {
     }
 
     private fun changePath(host: SettingHost, p: Preference?, data: Intent?, requestCode: Int) {
-        val path = data!!.data.toString()
-        p!!.summary = FileUtil.formatPath(data.data.toString())
+        val uri = data?.data ?: return
+        val path = uri.toString()
+        if (requestCode == CACHE_PATH_CODE && !FileUtil.isDirectoryWritable(path)) {
+            Toast.makeText(
+                host.getHostContext(),
+                R.string.cache_directory_not_writable,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        p?.summary = FileUtil.formatPath(path)
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
         val editor = sharedPreferences.edit()
         when (requestCode) {
