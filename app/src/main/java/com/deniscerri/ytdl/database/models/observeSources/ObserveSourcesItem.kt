@@ -38,5 +38,9 @@ data class ObserveSourcesItem(
     var ignoredLinks: MutableList<String>,
     var alreadyProcessedLinks : MutableList<String>,
     @ColumnInfo(defaultValue = "0")
-    var syncWithSource: Boolean
+    var syncWithSource: Boolean,
+    // How many of the most recent items to observe each run (#1434).
+    // 0 = observe everything, which is the previous behaviour.
+    @ColumnInfo(defaultValue = "0")
+    var observeItemLimit: Int = 0
 ) : Parcelable
