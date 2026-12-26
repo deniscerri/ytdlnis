@@ -246,6 +246,10 @@ abstract class PackageBase {
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag", "Range")
+    fun getReleaseApkFileName(release: PackageRelease): String {
+        return "${packageFolderName}_${release.version.replace(".", "")}.apk"
+    }
+
     suspend fun downloadReleaseApk(release: PackageRelease, onProgress: (Long) -> Unit) : Result<File> {
         return withContext(Dispatchers.IO) {
             try {

@@ -118,6 +118,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.deniscerri.ytdl.work.PackageDownloadWorker
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -3133,20 +3140,23 @@ object UiUtil {
         installLauncher: ActivityResultLauncher<Intent>,
         onResult: (result: Result<Unit>) -> Unit
     ) {
-        var tmpDownloadJob : Job? = null
-
-        var positiveButton: Button? = null
-        var negativeButton: Button? = null
+        val workManager = WorkManager.getInstance(context)
+        val instance = packageItem.getInstance()
+        val filename = instance.getReleaseApkFileName(item)
+        val uniqueWorkName = PackageDownloadWorker.uniqueWorkName(filename)
+        var installStarted = false
+        var activeInDialog = false
 
         val updateDialog = MaterialAlertDialogBuilder(context)
             .setTitle("${item.tag_name} (${FileUtil.convertFileSize(item.downloadSize)})")
             .setMessage(item.body)
             .setIcon(R.drawable.ic_update_app)
-            .setCancelable(false)
+            .setCancelable(true)
             .setNegativeButton(context.getString(R.string.cancel)) { _: DialogInterface?, _: Int ->
-                tmpDownloadJob?.cancel()
+                workManager.cancelUniqueWork(uniqueWorkName)
                 ApkInstallUtil.cancelPendingInstall(context)
             }
+            .setNeutralButton(context.getString(R.string.download_in_background), null)
             .setPositiveButton(context.getString(R.string.download), null)
         val view = updateDialog.show()
         val textView = view.findViewById<TextView>(android.R.id.message)
@@ -3162,48 +3172,89 @@ object UiUtil {
         }).build()
         mw.setMarkdown(textView, item.body)
 
-        val lifecycleScope = lifecycleOwner.lifecycleScope
+        val positiveButton = view.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+        val neutralButton = view.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
+        neutralButton?.visibility = View.GONE
 
-        positiveButton = view.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        negativeButton = view.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)
+        neutralButton?.setOnClickListener {
+            view.dismiss()
+            val snackbar = Snackbar.make(
+                activityView,
+                context.getString(R.string.package_downloading_in_background, item.tag_name),
+                Snackbar.LENGTH_SHORT
+            )
+            snackbar.anchorView = snackbarAnchorView
+            snackbar.show()
+        }
 
-        positiveButton?.setOnClickListener {
-            positiveButton.isEnabled = false
-            positiveButton.text = "0%"
-
-            tmpDownloadJob = lifecycleScope.launch {
-                val instance = packageItem.getInstance()
-                val fileResp = instance.downloadReleaseApk(item) { progress ->
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.Main) {
-                            positiveButton.text = "$progress%"
+        workManager.getWorkInfosForUniqueWorkLiveData(uniqueWorkName)
+            .observe(lifecycleOwner) { infos ->
+                val info = infos.firstOrNull() ?: return@observe
+                when (info.state) {
+                    WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING -> {
+                        activeInDialog = true
+                        val progress = info.progress.getInt(PackageDownloadWorker.KEY_PROGRESS, 0)
+                        positiveButton?.isEnabled = false
+                        positiveButton?.text = "$progress%"
+                        neutralButton?.visibility = View.VISIBLE
+                    }
+                    WorkInfo.State.SUCCEEDED -> {
+                        if (!activeInDialog) return@observe
+                        val outputPath = info.outputData.getString(PackageDownloadWorker.KEY_OUTPUT_PATH)
+                        if (view.isShowing && !installStarted && !outputPath.isNullOrBlank()) {
+                            installStarted = true
+                            NotificationManagerCompat.from(context)
+                                .cancel(PackageDownloadWorker.finishedNotificationIdFor(filename))
+                            positiveButton?.text = context.getString(R.string.please_wait)
+                            neutralButton?.visibility = View.GONE
+                            ApkInstallUtil.installApk(context, File(outputPath), installLauncher, lifecycleOwner) { result ->
+                                onResult(result)
+                                if (view.isShowing) view.dismiss()
+                            }
                         }
                     }
-                }
-
-                fileResp.onFailure {
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.Main) {
+                    WorkInfo.State.FAILED -> {
+                        if (!activeInDialog) return@observe
+                        if (view.isShowing) {
                             view.dismiss()
-                            val snackbar = Snackbar.make(activityView, it.message ?: context.getString(R.string.errored), Snackbar.LENGTH_LONG)
+                            val err = info.outputData.getString(PackageDownloadWorker.KEY_ERROR)
+                                ?: context.getString(R.string.errored)
+                            val snackbar = Snackbar.make(activityView, err, Snackbar.LENGTH_LONG)
                             snackbar.anchorView = snackbarAnchorView
                             snackbar.show()
                         }
                     }
-                }
-
-                fileResp.onSuccess { file ->
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.Main) {
-                            positiveButton.text = context.getString(R.string.please_wait)
-                            ApkInstallUtil.installApk(context, file, installLauncher, lifecycleOwner) { result ->
-                                onResult(result)
-                                view.dismiss()
-                            }
-                        }
+                    WorkInfo.State.CANCELLED -> {
+                        if (activeInDialog && view.isShowing) view.dismiss()
                     }
+                    else -> {}
                 }
             }
+
+        positiveButton?.setOnClickListener {
+            val asset = item.assets.firstOrNull()
+            if (asset == null) {
+                Toast.makeText(context, context.getString(R.string.errored), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            activeInDialog = true
+            positiveButton.isEnabled = false
+            positiveButton.text = "0%"
+            neutralButton?.visibility = View.VISIBLE
+
+            val request = OneTimeWorkRequestBuilder<PackageDownloadWorker>()
+                .setInputData(
+                    workDataOf(
+                        PackageDownloadWorker.KEY_URL to asset.browser_download_url,
+                        PackageDownloadWorker.KEY_SIZE to asset.size,
+                        PackageDownloadWorker.KEY_TITLE to item.tag_name,
+                        PackageDownloadWorker.KEY_FILENAME to filename
+                    )
+                )
+                .build()
+
+            workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, request)
         }
     }
 

@@ -821,4 +821,8 @@
     <string name="select_files">Select files</string>
     <string name="gallery_selected_of">%1$d of %2$s selected</string>
     <string name="cache_directory_not_writable">Selected cache directory is not writable</string>
+    <string name="download_in_background">Background</string>
+    <string name="package_downloading_in_background">Downloading %1$s in background</string>
+    <string name="package_downloading_progress">Downloading… %1$d%%</string>
+    <string name="package_download_ready_to_install">Download complete. Tap to install.</string>
 </resources>
