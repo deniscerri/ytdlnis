@@ -779,4 +779,13 @@
     <string name="metadata_enable_tag">Write this tag</string>
     <string name="use_downloaded_package">Use downloaded version</string>
     <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_presets">Proxy presets</string>
+    <string name="proxy_add_preset">Add proxy preset</string>
+    <string name="proxy_remove">Remove</string>
+    <string name="proxy_tap_to_configure">Tap to add a proxy</string>
+    <string name="proxy_off_preset">Off • %1$s</string>
+    <string name="proxy_preset_name_hint">Name (optional)</string>
+    <string name="proxy_preset_url_hint">Proxy URL (e.g. socks5://127.0.0.1:1080)</string>
+    <string name="proxy_url_required">Proxy URL is required</string>
 </resources>
