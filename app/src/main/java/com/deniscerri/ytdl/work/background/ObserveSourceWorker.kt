@@ -27,6 +27,7 @@ import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
 import com.deniscerri.ytdl.util.Extensions.hasReachedEnd
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
+import com.deniscerri.ytdl.util.ObserveSourceLogic
 import com.deniscerri.ytdl.util.ObserveAlarmScheduler
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.work.YTDLPCoroutineWorker
@@ -71,11 +72,20 @@ class ObserveSourceWorker(
         var finished = false
         try {
 
-            val list = runCatching {
+            val fetched = runCatching {
                 resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false)
-            }.onFailure {
-                Log.e("observe", it.toString())
-            }.getOrElse { listOf() }.reversed()
+            }
+            if (fetched.isFailure) {
+                // Do not count a failed fetch as a run: with "only new uploads"
+                // the first successful run must still establish the baseline,
+                // otherwise the whole back catalogue gets queued next time.
+                Log.e("observe", fetched.exceptionOrNull().toString())
+                if (item.status == ObserveSourcesRepository.SourceStatus.ACTIVE) {
+                    ObserveAlarmScheduler(context).schedule(item)
+                }
+                return Result.success()
+            }
+            val list = ObserveSourceLogic.distinctByUrl(fetched.getOrThrow()) { it.url }.reversed()
 
             //delete downloaded items not present in source if sync is enabled
             if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
@@ -104,8 +114,10 @@ class ObserveSourceWorker(
                 val hasHistory = history.isNotEmpty()
                 val hasExistingFile = history.any { h -> h.downloadPath.any { path -> FileUtil.exists(path) }}
 
-                // First-run "only new uploads" — ONLY if truly new (no history exists)
-                if (item.getOnlyNewUploads && item.runCount == 0 && !hasHistory) {
+                // First-run "only new uploads": baseline everything that
+                // already exists, including items already in history.
+                if (ObserveSourceLogic.shouldBaseline(item.getOnlyNewUploads, item.runCount,
+                        item.retryMissingDownloads, hasExistingFile)) {
                     item.ignoredLinks.add(result.url)
                     continue
                 }
@@ -150,7 +162,7 @@ class ObserveSourceWorker(
                 item.alreadyProcessedLinks.addAll(downloadItems.map { it.url })
             }
 
-            item.runCount += 1
+            item.runCount = ObserveSourceLogic.runCountAfterFetch(item.runCount, fetchSucceeded = true)
             val currentTime = System.currentTimeMillis()
             finished = item.hasReachedEnd(currentTime)
             if (finished) item.status = ObserveSourcesRepository.SourceStatus.STOPPED
