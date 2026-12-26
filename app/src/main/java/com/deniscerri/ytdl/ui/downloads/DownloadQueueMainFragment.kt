@@ -222,6 +222,25 @@ class DownloadQueueMainFragment : Fragment(){
                             downloadViewModel.cancelAllDownloads()
                         }
                     }
+                    R.id.remove_duplicates -> {
+                        lifecycleScope.launch {
+                            val count = downloadViewModel.countDuplicateDownloads()
+                            if (count == 0){
+                                Toast.makeText(context, R.string.no_duplicates_found, Toast.LENGTH_SHORT).show()
+                            }else{
+                                UiUtil.showRemoveDuplicatesDialog(requireContext(), count) {
+                                    lifecycleScope.launch {
+                                        val removed = downloadViewModel.deleteDuplicateDownloads()
+                                        Toast.makeText(
+                                            context,
+                                            resources.getQuantityString(R.plurals.duplicates_removed, removed, removed),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }catch (e: Exception){
                 Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
