@@ -487,7 +487,7 @@
     <string name="get_data_sync_id">訪問者データの同期IDを取得</string>
     <string name="desktop">デスクトップ</string>
     <string name="url_regex">URL 正規表現</string>
-    <string name="disable_flat_playlist_summary">--flat-playlist を使用しない。データ取得は遅くなりますが、より豊富なデータが得られます。</string>
+    <string name="disable_flat_playlist_summary">--flat-playlist を使用しない。データ取得は遅くなりますが、より豊富なデータが得られます</string>
     <string name="disable_flat_playlist">flat playlist を無効化</string>
     <string name="chapters">章</string>
     <string name="prefer_drc_audio">オーディオDRCを優先</string>
@@ -525,5 +525,22 @@
     <string name="preferred_format_size_audio">優先音声フォーマットサイズ</string>
     <string name="x_offset">Xオフセット</string>
     <string name="y_offset">Yオフセット</string>
-    <string name="crop_unavailable_please_update_item">切り抜き機能を使用するには、アイテムのデータを更新する必要があります。</string>
+    <string name="crop_unavailable_please_update_item">切り抜き機能を使用するには、アイテムのデータを更新する必要があります</string>
+    <string name="optional">オプション</string>
+    <string name="no_external_player">このビデオを再生できるアプリが見つかりません</string>
+    <string name="reorder_queue">キューの並べ替え</string>
+    <string name="translators">翻訳者</string>
+    <string name="translators_summary">Weblateでこのアプリの翻訳に協力してくれた人たち</string>
+    <string name="translators_unavailable">このバージョンでは翻訳者リストは利用できません。Weblateでは引き続き貢献者全員を確認できます。</string>
+    <string name="no_cookies_found">このサイトのCookieが見つかりませんでした。サインインを完了してから、もう一度お試しください</string>
+    <string name="toggle_all">全て切り替える</string>
+    <string name="all_artists_in_album_artist">すべてのアーティストをアルバムアーティストに保存</string>
+    <plurals name="queue_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d件</item>
+    </plurals>
+    <string name="all_artists_in_album_artist_summary">アルバムアーティストのタグに、最初の1人だけでなくすべてのアーティストを使用</string>
+    <string name="use_dearrow_summary">釣りタイトルのYouTube動画を、DeArrowのコミュニティ確認済みタイトルに置き換え</string>
+    <string name="player_client_already_created">Player Clientはすでに作成されています</string>
+    <string name="rescan_from_scratch">最初から再スキャン</string>
 </resources>
