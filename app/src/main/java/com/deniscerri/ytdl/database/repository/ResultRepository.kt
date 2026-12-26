@@ -3,8 +3,13 @@ package com.deniscerri.ytdl.database.repository
 import android.content.Context
 import android.util.Patterns
 import androidx.preference.PreferenceManager
+import androidx.paging.PagingSource
+import androidx.sqlite.db.SimpleSQLiteQuery
 import com.deniscerri.ytdl.database.DBManager.SORTING
 import com.deniscerri.ytdl.database.Pagination
+import com.deniscerri.ytdl.database.ResultSortOrder
+import com.deniscerri.ytdl.database.ResultSortType
+import com.deniscerri.ytdl.database.ResultSorting
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.dao.ResultDao
 import com.deniscerri.ytdl.database.models.ChapterItem
@@ -73,8 +78,22 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         return resultDao.getFirstResult()
     }
 
-    fun getFilteredIDs (playlistTitle: String) : List<Long> {
-        return resultDao.getFilteredListIds(playlistTitle)
+    fun getFilteredIDs(
+        playlistTitle: String,
+        sortType: ResultSortType = ResultSortType.RELEVANCE,
+        sortOrder: ResultSortOrder = ResultSortOrder.ASC
+    ) : List<Long> {
+        val (sql, args) = ResultSorting.idsQuery(playlistTitle, sortType, sortOrder)
+        return resultDao.getFilteredListIdsSorted(SimpleSQLiteQuery(sql, args))
+    }
+
+    fun getPaginatedSource(
+        playlistTitle: String,
+        sortType: ResultSortType,
+        sortOrder: ResultSortOrder
+    ) : PagingSource<Int, ResultItem> {
+        val (sql, args) = ResultSorting.paginatedQuery(playlistTitle, sortType, sortOrder)
+        return resultDao.getPaginatedFilteredSorted(SimpleSQLiteQuery(sql, args))
     }
 
     fun getURLs() : List<String> {
