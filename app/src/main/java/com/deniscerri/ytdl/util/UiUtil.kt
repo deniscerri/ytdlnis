@@ -756,12 +756,11 @@ object UiUtil {
                 download.text = context.getString(R.string.download_now)
             }
             DownloadRepository.Status.Error -> {
-                download?.setOnClickListener {
-                    longClickDownloadButton(item)
-                    bottomSheet.cancel()
-                }
+                // Tapping "Redownload" retries the failed download right
+                // away (see the click listener below); long pressing opens
+                // the configure card, like cancelled/saved downloads.
                 download?.setOnLongClickListener {
-                    downloadItem(item)
+                    longClickDownloadButton(item)
                     bottomSheet.cancel()
                     true
                 }
@@ -775,7 +774,7 @@ object UiUtil {
             }
         }
 
-        if (status != DownloadRepository.Status.Queued && status != DownloadRepository.Status.QueuedPaused && status != DownloadRepository.Status.Error){
+        if (RedownloadButtonLogic.clickAction(status.name) == RedownloadButtonLogic.Action.DOWNLOAD){
             download?.setOnClickListener {
                 bottomSheet.dismiss()
                 downloadItem(item)
