@@ -172,6 +172,7 @@
     <string name="clear_cancelled">Clear cancelled</string>
     <string name="clear_errored">Clear errored</string>
     <string name="split_by_chapters">Split by chapters</string>
+    <string name="create_playlist_m3u">Create playlist .m3u</string>
     <string name="items_imported">Items imported</string>
     <string name="help_translate">Help translate</string>
     <string name="help_translate_summary">Translate this app on your language using Weblate</string>

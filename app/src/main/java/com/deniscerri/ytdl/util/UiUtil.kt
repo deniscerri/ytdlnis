@@ -2062,6 +2062,14 @@ object UiUtil {
             splitByChaptersClicked(splitByChapters.isChecked)
         }
 
+        val createPlaylistM3u = view.findViewById<Chip>(R.id.create_playlist_m3u)
+        createPlaylistM3u?.apply {
+            isChecked = items.all { it.audioPreferences.createPlaylistM3u }
+            setOnClickListener {
+                items.forEach { it.audioPreferences.createPlaylistM3u = isChecked }
+            }
+        }
+
         val bitrate = view.findViewById<Chip>(R.id.audio_bitrate)
         bitrate.apply {
             fun changeLabelText(newVal: String) {
