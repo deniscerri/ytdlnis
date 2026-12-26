@@ -169,16 +169,24 @@ interface DownloadDao {
     fun getQueuedDownloadsListIDs() : List<Long>
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM downloads WHERE status='Cancelled' ORDER BY id DESC")
-    fun getCancelledDownloads() : PagingSource<Int, DownloadItemSimple>
+    @Query("""
+        SELECT * FROM downloads WHERE status='Cancelled'
+        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
+        ORDER BY id DESC
+    """)
+    fun getCancelledDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE status='Cancelled' AND id < :beforeId ORDER BY id DESC LIMIT :limit")
     fun getCancelledDownloadsListPaged(beforeId: Long, limit: Int) : List<DownloadItem>
 
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM downloads WHERE status='Error' ORDER BY id DESC")
-    fun getErroredDownloads() : PagingSource<Int, DownloadItemSimple>
+    @Query("""
+        SELECT * FROM downloads WHERE status='Error'
+        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
+        ORDER BY id DESC
+    """)
+    fun getErroredDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE status='Error' AND id < :beforeId ORDER BY id DESC LIMIT :limit")
     fun getErroredDownloadsListPaged(beforeId: Long, limit: Int) : List<DownloadItem>
@@ -189,8 +197,12 @@ interface DownloadDao {
     fun getScheduledDownloadIDs(): List<Long>
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM downloads WHERE status='Saved' ORDER BY id DESC")
-    fun getSavedDownloads() : PagingSource<Int, DownloadItemSimple>
+    @Query("""
+        SELECT * FROM downloads WHERE status='Saved'
+        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
+        ORDER BY id DESC
+    """)
+    fun getSavedDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
 
     @Query("SELECT * FROM downloads WHERE status='Saved' AND id < :beforeId ORDER BY id DESC LIMIT :limit")
@@ -198,8 +210,12 @@ interface DownloadDao {
 
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM downloads WHERE status='Scheduled' ORDER BY downloadStartTime, id DESC")
-    fun getScheduledDownloads() : PagingSource<Int, DownloadItemSimple>
+    @Query("""
+        SELECT * FROM downloads WHERE status='Scheduled'
+        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
+        ORDER BY downloadStartTime, id DESC
+    """)
+    fun getScheduledDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE id=:id LIMIT 1")
     fun getDownloadById(id: Long) : DownloadItem
