@@ -639,54 +639,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         lifecycleScope.launch {
             resultViewModel.updatingFormats.collectLatest {
-                kotlin.runCatching {
-                    if (it){
-                        delay(500)
-                        runCatching {
-                            (fragmentAdapter.fragments[0] as DownloadAudioFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
-                                    isVisible = true
-                                    isClickable = true
-                                    setOnClickListener {
-                                        lifecycleScope.launch {
-                                            resultViewModel.cancelUpdateFormatsItemData()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        runCatching {
-                            (fragmentAdapter.fragments[1] as DownloadVideoFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
-                                    isVisible = true
-                                    isClickable = true
-                                    setOnClickListener {
-                                        lifecycleScope.launch {
-                                            resultViewModel.cancelUpdateFormatsItemData()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }else{
-                        runCatching {
-                            (fragmentAdapter.fragments[0] as DownloadAudioFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
-                                    isVisible = false
-                                    isClickable = false
-                                }
-                            }
-                        }
-                        runCatching {
-                            (fragmentAdapter.fragments[1] as DownloadVideoFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
-                                    isVisible = false
-                                    isClickable = false
-                                }
-                            }
-                        }
-                    }
-                }
+                if (it) delay(500)
+                // YTindir: no line once YouTube's first answer shows the qualities: the rest is read unseen
+                showFormatsLoading(it && earlyFormats.isEmpty())
             }
         }
 
@@ -705,6 +660,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         thumb = result.thumb.ifBlank { early.thumb })
                     earlyFormats = early.formats
                     earlyTitle = res.title
+                    if (earlyFormats.isNotEmpty()) showFormatsLoading(false)
                     fragmentAdapter.setResultItem(res, early = true)
                     bindHeader(res.title, res.author, res)
                     showHeaderText()
@@ -940,6 +896,21 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
             fragmentManager?.registerFragmentLifecycleCallbacks(fragmentLifecycleCallback, true)
             viewPager2.setCurrentItem(0, true)
+        }
+    }
+
+    /** the line under the audio and video tabs' qualities while the formats are read (a tap stops it) */
+    private fun showFormatsLoading(show: Boolean) {
+        listOf(0, 1).forEach { tab ->
+            runCatching {
+                fragmentAdapter.fragments[tab].view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
+                    isVisible = show
+                    isClickable = show
+                    if (show) setOnClickListener {
+                        lifecycleScope.launch { resultViewModel.cancelUpdateFormatsItemData() }
+                    }
+                }
+            }
         }
     }
 

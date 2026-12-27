@@ -32,6 +32,17 @@ object ThemeUtil {
     const val ACCENT_MODERN_RED = "modern_red"
     const val ACCENT_CLASSIC = "ytindr"
 
+    /** YTindir: the Modern look's other accents: the style put over it (nothing else changes) */
+    private val modernAccents = mapOf(
+        ACCENT_MODERN_RED to R.style.YTindir_Modern_Red,
+        "modern_blue" to R.style.YTindir_Modern_Blue,
+        "modern_purple" to R.style.YTindir_Modern_Purple,
+        "modern_yellow" to R.style.YTindir_Modern_Yellow,
+        "modern_orange" to R.style.YTindir_Modern_Orange,
+        "modern_pink" to R.style.YTindir_Modern_Pink,
+        "modern_turquoise" to R.style.YTindir_Modern_Turquoise,
+    )
+
     /** YTindir: true with the Modern look (the default) */
     fun isModern(context: Context): Boolean {
         val accent = PreferenceManager.getDefaultSharedPreferences(context).getString("theme_accent", ACCENT_MODERN)
@@ -143,7 +154,7 @@ object ThemeUtil {
         } else {
             activity.setTheme(R.style.Theme_YTindir)
             if (accent != ACCENT_CLASSIC) activity.theme.applyStyle(R.style.YTindir_Modern, true)
-            if (accent == ACCENT_MODERN_RED) activity.theme.applyStyle(R.style.YTindir_Modern_Red, true)
+            modernAccents[accent]?.let { activity.theme.applyStyle(it, true) }
         }
 
         //high contrast theme
@@ -197,7 +208,7 @@ object ThemeUtil {
             accent == "Default" && DynamicColors.isDynamicColorAvailable() ->
                 getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
             // the brand colours in both themes (the glow only in the dark one)
-            accent == ACCENT_MODERN_RED -> 0xFFFF0040.toInt()
+            modernAccents.containsKey(accent) -> getThemeColor(context, R.attr.ytindirAccent)
             else -> 0xFF00E686.toInt()
         }
         val (start, end) = color to color

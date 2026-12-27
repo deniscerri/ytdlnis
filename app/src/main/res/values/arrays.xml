@@ -1639,16 +1639,28 @@
     </string-array>
 
 
-    <!-- YTindir: only our own tone and Material You -->
+    <!-- YTindir: our own tones and Material You -->
     <array name="ytindr_accents">
         <item>@string/accent_modern</item>
         <item>@string/accent_modern_red</item>
+        <item>@string/accent_modern_blue</item>
+        <item>@string/accent_modern_purple</item>
+        <item>@string/accent_modern_yellow</item>
+        <item>@string/accent_modern_orange</item>
+        <item>@string/accent_modern_pink</item>
+        <item>@string/accent_modern_turquoise</item>
         <item>@string/accent_classic</item>
         <item>@string/material_you</item>
     </array>
     <array name="ytindr_accents_values">
         <item>modern</item>
         <item>modern_red</item>
+        <item>modern_blue</item>
+        <item>modern_purple</item>
+        <item>modern_yellow</item>
+        <item>modern_orange</item>
+        <item>modern_pink</item>
+        <item>modern_turquoise</item>
         <item>ytindr</item>
         <item>Default</item>
     </array>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/glass_text_faint" android:state_enabled="false" />
-    <item android:color="@color/ytindir_dark" />
+    <item android:color="?attr/ytindirOnAccent" />
 </selector>

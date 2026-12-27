@@ -857,6 +857,12 @@
     <string name="download_card_videos">Видео</string>
     <string name="accent_modern">Современная</string>
     <string name="accent_modern_red">Современная красная</string>
+    <string name="accent_modern_blue">Современная синяя</string>
+    <string name="accent_modern_purple">Современная фиолетовая</string>
+    <string name="accent_modern_yellow">Современная жёлтая</string>
+    <string name="accent_modern_orange">Современная оранжевая</string>
+    <string name="accent_modern_pink">Современная розовая</string>
+    <string name="accent_modern_turquoise">Современная бирюзовая</string>
     <string name="accent_classic">Классическая</string>
     <string name="download_card_container_locked">Обрезка и режим совместимости фиксируют тип файла</string>
     <string name="download_card_no_space">Недостаточно места · свободно %1$s</string>

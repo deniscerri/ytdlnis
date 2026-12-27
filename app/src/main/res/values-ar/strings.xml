@@ -773,4 +773,10 @@
     <string name="metadata_tag_disabled">لن يُكتب</string>
     <string name="metadata_disable_tag">عدم كتابة هذا الوسم</string>
     <string name="metadata_enable_tag">كتابة هذا الوسم</string>
+    <string name="accent_modern_blue">عصري أزرق</string>
+    <string name="accent_modern_purple">عصري بنفسجي</string>
+    <string name="accent_modern_yellow">عصري أصفر</string>
+    <string name="accent_modern_orange">عصري برتقالي</string>
+    <string name="accent_modern_pink">عصري وردي</string>
+    <string name="accent_modern_turquoise">عصري فيروزي</string>
 </resources>

@@ -13,6 +13,7 @@
         <item name="snackbarStyle">@style/snackBarStyle</item>
         <item name="preferenceTheme">@style/PreferenceTheme</item>
         <item name="ytindirAccent">@color/ytindir_green</item>
+        <item name="ytindirOnAccent">@color/ytindir_dark</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
     </style>
 
@@ -342,11 +343,74 @@
     <!-- YTindir: "Modern · Red": the Modern look with #FF0040 in place of the green -->
     <style name="YTindir.Modern.Red" parent="">
         <item name="ytindirAccent">#FF0040</item>
+        <item name="ytindirOnAccent">#FFFFFF</item>
         <item name="colorPrimary">#FF0040</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryInverse">#FF0040</item>
         <item name="colorPrimaryContainer">#FFE5EB</item>
         <item name="colorOnPrimaryContainer">#0F0F0F</item>
         <item name="colorTertiary">#FF5C7F</item>
+    </style>
+
+    <!-- YTindir: the Modern look in the other accents: only what "Modern · Red" changes -->
+    <style name="YTindir.Modern.Blue" parent="">
+        <item name="ytindirAccent">#0088FF</item>
+        <item name="ytindirOnAccent">#FFFFFF</item>
+        <item name="colorPrimary">#0088FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#0088FF</item>
+        <item name="colorPrimaryContainer">#E5F3FF</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#5CB3FF</item>
+    </style>
+    <style name="YTindir.Modern.Purple" parent="">
+        <item name="ytindirAccent">#8844FF</item>
+        <item name="ytindirOnAccent">#FFFFFF</item>
+        <item name="colorPrimary">#8844FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#8844FF</item>
+        <item name="colorPrimaryContainer">#F1E9FF</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#B085FF</item>
+    </style>
+    <style name="YTindir.Modern.Yellow" parent="">
+        <item name="ytindirAccent">#FFCC00</item>
+        <item name="ytindirOnAccent">#0F0F0F</item>
+        <item name="colorPrimary">#FFCC00</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
+        <item name="colorPrimaryInverse">#FFCC00</item>
+        <item name="colorPrimaryContainer">#FFF9E0</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#FFDD55</item>
+    </style>
+    <style name="YTindir.Modern.Orange" parent="">
+        <item name="ytindirAccent">#FF8800</item>
+        <item name="ytindirOnAccent">#0F0F0F</item>
+        <item name="colorPrimary">#FF8800</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
+        <item name="colorPrimaryInverse">#FF8800</item>
+        <item name="colorPrimaryContainer">#FFF2E3</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#FFAD55</item>
+    </style>
+    <style name="YTindir.Modern.Pink" parent="">
+        <item name="ytindirAccent">#FF0099</item>
+        <item name="ytindirOnAccent">#FFFFFF</item>
+        <item name="colorPrimary">#FF0099</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#FF0099</item>
+        <item name="colorPrimaryContainer">#FFE5F5</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#FF5CBE</item>
+    </style>
+    <style name="YTindir.Modern.Turquoise" parent="">
+        <item name="ytindirAccent">#00CCCC</item>
+        <item name="ytindirOnAccent">#0F0F0F</item>
+        <item name="colorPrimary">#00CCCC</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
+        <item name="colorPrimaryInverse">#00CCCC</item>
+        <item name="colorPrimaryContainer">#E3F9F9</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#55DDDD</item>
     </style>
 </resources>

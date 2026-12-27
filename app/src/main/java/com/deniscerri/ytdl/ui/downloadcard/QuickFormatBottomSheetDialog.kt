@@ -125,10 +125,16 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
             dismiss()
         }
 
+        // no line once the qualities are there (YouTube's first answer): the rest is read unseen
+        fun showProgress() {
+            progress.isVisible = loading.value && itemProvider?.invoke()?.let { QuickFormats.hasNoRealFormats(it) } != false
+        }
+
         // the list again whenever the card's item changed (and once now)
         viewLifecycleOwner.lifecycleScope.launch {
             formatViewModel.quickItemVersion.collect {
                 itemProvider?.invoke()?.let { render(view, it, loading.value) }
+                showProgress()
             }
         }
         // a progress bar while the link's data or formats are read
@@ -136,7 +142,7 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
             combine(resultViewModel.updatingData, resultViewModel.updatingFormats) { data, formats -> data || formats }
                 .collect { isLoading ->
                     loading.value = isLoading
-                    progress.isVisible = isLoading
+                    showProgress()
                     itemProvider?.invoke()?.let { renderHeader(view, it, isLoading) }
                 }
         }

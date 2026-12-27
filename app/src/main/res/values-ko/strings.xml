@@ -758,4 +758,10 @@
     <string name="metadata_tag_disabled">쓰지 않음</string>
     <string name="metadata_disable_tag">이 태그 쓰지 않기</string>
     <string name="metadata_enable_tag">이 태그 쓰기</string>
+    <string name="accent_modern_blue">모던 파란색</string>
+    <string name="accent_modern_purple">모던 보라색</string>
+    <string name="accent_modern_yellow">모던 노란색</string>
+    <string name="accent_modern_orange">모던 주황색</string>
+    <string name="accent_modern_pink">모던 분홍색</string>
+    <string name="accent_modern_turquoise">모던 청록색</string>
 </resources>

@@ -1980,7 +1980,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         }
                         // YTindir: a YouTube stream that is gone when the download starts: the same quality in another
                         // one, before the 360p file with sound in it
-                        if (downloadItem.url.isYoutubeURL()) {
+                        // (Facebook: before its "hd" file)
+                        if (downloadItem.url.isYoutubeURL() || SocialMediaUtil.siteOf(downloadItem.url) == SocialMediaUtil.Site.FACEBOOK) {
                             downloadItem.format.height?.takeIf { it > 0 }?.let { f.append("bv[height<=$it]+ba/") }
                         }
                         f.append("$videoF/b")
@@ -2124,6 +2125,12 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     formatSorting.addAll(0, listOf("res:$hasGenericResulutionFormat", "fps", "hdr:SDR", "vcodec:$quickVideoCodec"))
                 }
 
+                // YTindir: Facebook without a chosen format, as the card picks it: the highest quality, SDR, H.264
+                // before the others
+                if (usingGenericFormat && socialSite == SocialMediaUtil.Site.FACEBOOK) {
+                    formatSorting.addAll(0, listOf("res", "hdr:SDR", "vcodec:h264"))
+                }
+
                 if (downloadItem.format.format_id == context.resources.getString(R.string.worst_quality) || downloadItem.format.format_id == "worst") {
                     formatSorting.remove("+size")
                     formatSorting.remove("size")
@@ -2155,8 +2162,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 if (usingGenericFormat && !downloadItem.videoPreferences.removeAudio) {
                     when (socialSite) {
                         SocialMediaUtil.Site.FACEBOOK -> {
-                            val plain = SocialMediaUtil.PLAIN_VIDEO_FILTER
-                            formatString = "bv*[format_note*=DASH]$plain+ba/bv*[format_note*=DASH]+ba/b[format_note*=DASH]/$formatString"
+                            // the order (-S, above) picks its highest quality, as on the card
+                            formatString = "bv*[format_note*=DASH]+ba/b[format_note*=DASH]/$formatString"
                         }
                         // Instagram: H.264 / 8-bit VP9 first (its app API also has AV1 and HDR VP9)
                         SocialMediaUtil.Site.INSTAGRAM ->

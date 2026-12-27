@@ -755,4 +755,10 @@
     <string name="metadata_tag_disabled">Ne sera pas écrite</string>
     <string name="metadata_disable_tag">Ne pas écrire cette étiquette</string>
     <string name="metadata_enable_tag">Écrire cette étiquette</string>
+    <string name="accent_modern_blue">Moderne bleu</string>
+    <string name="accent_modern_purple">Moderne violet</string>
+    <string name="accent_modern_yellow">Moderne jaune</string>
+    <string name="accent_modern_orange">Moderne orange</string>
+    <string name="accent_modern_pink">Moderne rose</string>
+    <string name="accent_modern_turquoise">Moderne turquoise</string>
 </resources>

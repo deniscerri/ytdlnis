@@ -226,14 +226,20 @@ class FormatUtil(private var context: Context) {
         // Instagram's and Facebook's dash, VK's hls/dash and TikTok's non watermarked files win over any resolution,
         // X's hls only over the http file of the same resolution
         val protocolFirst = site != SocialMediaUtil.Site.X
-        val plainCodecFirst = site == SocialMediaUtil.Site.INSTAGRAM || site == SocialMediaUtil.Site.FACEBOOK
+        val plainCodecFirst = site == SocialMediaUtil.Site.INSTAGRAM
+        // Facebook: the download card's first capsule: the highest quality it has, in the stream that quality
+        // stands for. Newer videos have only AV1 streams beside "hd" and "sd", files with no size or resolution
+        val best = if (site == SocialMediaUtil.Site.FACEBOOK) QuickFormats.realVideoChoices(formats, lowest = 144).firstOrNull() else null
         return formats.sortedWith(
             compareByDescending<Format> { videoFormatIDPreference.contains(it.format_id) }
                 .thenByDescending { SocialMediaUtil.isTikTokOriginal(it.format_id) }
-                // Instagram and Facebook: H.264 / 8-bit VP9 over AV1, HEVC and HDR VP9
+                .thenByDescending { best != null && it === best }
+                // Instagram: H.264 / 8-bit VP9 over AV1, HEVC and HDR VP9
                 .thenByDescending { !plainCodecFirst || SocialMediaUtil.isPlainVideoCodec(it.vcodec) }
                 .thenByDescending { protocolFirst && preferredProtocol(it) }
                 .thenByDescending { it.shortSide() }
+                // Facebook videos with no other streams: "hd" over "sd"
+                .thenByDescending { site == SocialMediaUtil.Site.FACEBOOK && it.format_id.startsWith("hd") }
                 .thenByDescending { preferredProtocol(it) }
                 .thenByDescending { it.bitrateValue() }
                 .thenByDescending { it.filesize }

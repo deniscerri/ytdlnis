@@ -153,7 +153,7 @@ object SocialMediaUtil {
     }
 
     /**
-     * Instagram's app API (and Facebook) also offer AV1, HEVC and 10-bit VP9 (profile 2, HDR) streams,
+     * Instagram's app API also offers AV1, HEVC and 10-bit VP9 (profile 2, HDR) streams,
      * whose colours come out wrong in many players: H.264 and 8-bit VP9 come first, as on the website.
      */
     fun isPlainVideoCodec(vcodec: String?): Boolean {

@@ -165,7 +165,7 @@
                 android:outlineSpotShadowColor="?attr/ytindirAccent"
                 android:stateListAnimator="@null"
                 android:text="@string/ok"
-                android:textColor="@color/ytindir_dark"
+                android:textColor="?attr/ytindirOnAccent"
                 android:textSize="19sp"
                 android:paddingStart="16dp"
                 android:paddingEnd="18dp"
@@ -180,7 +180,7 @@
                 app:icon="@drawable/ic_check"
                 app:iconGravity="textStart"
                 app:iconSize="22dp"
-                app:iconTint="@color/ytindir_dark"
+                app:iconTint="?attr/ytindirOnAccent"
                 app:rippleColor="#33000000" />
 
         </LinearLayout>

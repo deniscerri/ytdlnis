@@ -834,6 +834,12 @@
     <string name="download_card_videos">Vídeos</string>
     <string name="accent_modern">Moderno</string>
     <string name="accent_modern_red">Moderno Rojo</string>
+    <string name="accent_modern_blue">Moderno Azul</string>
+    <string name="accent_modern_purple">Moderno Morado</string>
+    <string name="accent_modern_yellow">Moderno Amarillo</string>
+    <string name="accent_modern_orange">Moderno Naranja</string>
+    <string name="accent_modern_pink">Moderno Rosa</string>
+    <string name="accent_modern_turquoise">Moderno Turquesa</string>
     <string name="accent_classic">Clásico</string>
     <string name="download_card_container_locked">Recortar y el modo de compatibilidad fijan el tipo de archivo</string>
     <string name="download_card_no_space">No hay espacio suficiente · %1$s libres</string>

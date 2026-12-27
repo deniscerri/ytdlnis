@@ -3,6 +3,8 @@
     <bool name="isTablet">false</bool>
     <bool name="is_right_to_left">false</bool>
     <bool name="uses_side_nav">false</bool>
-    <!-- YTindir: the accent of the glass UI: green, or #FF0040 with "Modern · Red" -->
+    <!-- YTindir: the accent of the glass UI: green, or the colour of the chosen "Modern" accent -->
     <attr name="ytindirAccent" format="color" />
+    <!-- YTindir: texts and icons on that accent: dark on a bright one (green), white on a deep one (red) -->
+    <attr name="ytindirOnAccent" format="color" />
 </resources>
