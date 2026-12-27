@@ -112,7 +112,7 @@
 
             <Button
                 android:id="@+id/okButton"
-                style="@style/Widget.Material3Expressive.Button.ElevatedButton"
+                style="@style/Widget.App.Button.ElevatedButton.Flat"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:autoLink="all"

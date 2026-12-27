@@ -28,6 +28,18 @@
                 android:keepScreenOn="true"
                 app:use_controller="false" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sb_mute"
+                style="@style/Widget.Material3Expressive.Button.IconButton.Filled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="6dp"
+                android:contentDescription="@string/remove_audio"
+                app:backgroundTint="#80000000"
+                app:icon="@drawable/ic_music"
+                app:iconTint="@color/white" />
+
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout

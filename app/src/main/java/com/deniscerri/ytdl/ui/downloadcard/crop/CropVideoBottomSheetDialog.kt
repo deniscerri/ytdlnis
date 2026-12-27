@@ -289,15 +289,7 @@ class CropVideoBottomSheetDialog(
             if (player.isPlaying) player.pause() else stream.play()
         }
 
-        muteBtn.setOnClickListener {
-            if (player.volume > 0F) {
-                muteBtn.setIconResource(R.drawable.baseline_music_off_24)
-                player.volume = 0F
-            } else {
-                muteBtn.setIconResource(R.drawable.ic_music)
-                player.volume = 1F
-            }
-        }
+        VideoPlayerUtil.bindMuteButton(muteBtn, player)
 
         playPauseBtn.setOnClickListener {
             if (player.isPlaying) {
