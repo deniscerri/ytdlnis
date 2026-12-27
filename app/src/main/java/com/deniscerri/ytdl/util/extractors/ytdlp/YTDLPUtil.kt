@@ -24,7 +24,6 @@ import com.deniscerri.ytdl.database.models.matchingUrl
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.ResultItem
-import com.deniscerri.ytdl.database.models.YoutubeGeneratePoTokenItem
 import com.deniscerri.ytdl.database.models.YoutubePlayerClientItem
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
@@ -931,31 +930,6 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 //            extractorArgs.add("data_sync_id=${dataSyncID}")
 //        }
 
-        val generatedPoTokensRaw = sharedPreferences.getString("youtube_generated_po_tokens", "[]")!!.ifEmpty { "[]" }
-        kotlin.runCatching {
-            val generatedPoTokens = Gson().fromJson(generatedPoTokensRaw,Array<YoutubeGeneratePoTokenItem>::class.java).toMutableList()
-            if (generatedPoTokens.isNotEmpty()) {
-                for (value in generatedPoTokens) {
-                    if (value.enabled) {
-                        for (cl in value.clients) {
-                            playerClients.add(cl)
-                            for (pt in value.poTokens) {
-                                if (pt.token.isNotBlank()) {
-                                    poTokens.add("${cl}.${pt.context}+${pt.token}")
-                                }
-                            }
-                        }
-
-//                        if (dataSyncID.isBlank() && value.useVisitorData) {
-//                            extractorArgs.add("player_skip=webpage,configs")
-//                            extractorArgs.add("visitor_data=${value.visitorData}")
-//                        }
-
-                    }
-                }
-            }
-        }
-
         if (playerClients.isNotEmpty()){
             extractorArgs.add("player_client=${playerClients.joinToString(",")}")
         }else{
@@ -1853,6 +1827,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             if (sponsorBlockURL.isNotBlank()) request.addOption("--sponsorblock-api", sponsorBlockURL)
         }
 
+        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
+        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
+
         val cache = File(FileUtil.getCacheDownloadsPath(context))
         cache.mkdirs()
         val conf = File(cache.absolutePath + "/${System.currentTimeMillis()}${UUID.randomUUID()}.txt")
@@ -1860,8 +1837,6 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         conf.writeText(request.toString())
         ytDlRequest.addOption("--config-locations", conf.absolutePath)
 
-        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
-        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
         return ytDlRequest
     }
 }
