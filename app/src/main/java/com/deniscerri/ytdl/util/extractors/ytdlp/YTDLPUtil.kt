@@ -535,11 +535,13 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         return Result.success(formatCollection)
     }
 
-    suspend fun getFormats(url: String, ignoreInfoJSON: Boolean) : List<Format> {
+    suspend fun getFormats(url: String, ignoreInfoJSON: Boolean, onLog: ((String) -> Unit)? = null) : List<Format> {
         val request = YTDLRequest(url)
         request.addOption("--print", formatsPrintTemplate)
         request.addOption("--print", "%(duration)s")
         request.applyDefaultOptionsForFetchingData(url)
+        // same as getFromYTDL, the progress lines go to stderr
+        if (onLog != null) request.addOption("--verbose")
         if (url.isYoutubeURL()) {
             request.setYoutubeExtractorArgs(url)
         }
@@ -556,7 +558,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
         val formats = try {
             RuntimeManager.getInstance().runKillable { processId ->
-                RuntimeManager.getInstance().executeStreaming(request, processId) { stream ->
+                RuntimeManager.getInstance().executeStreaming(request, processId, onErrLine = onLog) { stream ->
                     JsonReader(InputStreamReader(stream, StandardCharsets.UTF_8)).use { reader ->
                         reader.strictness = Strictness.LENIENT
                         readFormatsList(reader)

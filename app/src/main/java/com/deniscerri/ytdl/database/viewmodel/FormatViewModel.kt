@@ -26,6 +26,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
@@ -56,6 +57,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
     private var updateFormatsJob: Job? = null
     // urls being updated right now, empty when idle
     val updatingFormatsUrls = MutableStateFlow<Set<String>>(emptySet())
+    val searchStatus: StateFlow<String?> get() = resultRepository.searchStatus
     // done / total, only while updating several items
     val updateFormatsProgress = MutableStateFlow<Pair<Int, Int>?>(null)
     private val _formatUpdates = MutableSharedFlow<FormatUpdateEvent>(extraBufferCapacity = 64)
@@ -237,6 +239,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
         val distinctUrls = urls.distinct().filter { it.isNotBlank() }
         if (distinctUrls.isEmpty()) return
 
+        resultRepository.searchStatus.value = null
         updatingFormatsUrls.value = distinctUrls.toSet()
         updateFormatsJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -258,6 +261,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                             applyUpdatedFormats(it.url, it.formats.filter { f -> f.format_note != "storyboard" })
                             done++
                             updateFormatsProgress.value = done to distinctUrls.size
+                            resultRepository.searchStatus.value = application.getString(R.string.status_links_done, done, distinctUrls.size)
                         }
                     }
                 }

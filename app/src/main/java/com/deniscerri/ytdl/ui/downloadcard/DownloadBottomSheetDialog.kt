@@ -45,6 +45,7 @@ import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.receiver.ShareActivity
 import com.deniscerri.ytdl.ui.BaseActivity
+import com.deniscerri.ytdl.ui.SearchStatusView
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
 import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
@@ -86,6 +87,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var title : View
     private lateinit var shimmerLoadingSubtitle : ShimmerFrameLayout
     private lateinit var subtitle : View
+    private lateinit var searchStatus : SearchStatusView
     private lateinit var parentActivity: BaseActivity
 
     private lateinit var scheduleBtn: Button
@@ -185,6 +187,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         shimmerLoadingSubtitle.setOnClickListener {
             cancelLoadingData()
         }
+        searchStatus = layoutInflater.inflate(R.layout.search_status, null) as SearchStatusView
+        searchStatus.pinOverSheet(view)
+        searchStatus.setOnStopListener { cancelLoadingData() }
 
 
         (viewPager2.getChildAt(0) as? RecyclerView)?.apply {
@@ -418,8 +423,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         lifecycleScope.launch {
+            resultViewModel.searchStatus.collect { searchStatus.setStatus(it) }
+        }
+
+        lifecycleScope.launch {
             resultViewModel.updatingData.collectLatest {
                 kotlin.runCatching {
+                    searchStatus.show(it)
                     if (it){
                         title.visibility = View.GONE
                         subtitle.visibility = View.GONE

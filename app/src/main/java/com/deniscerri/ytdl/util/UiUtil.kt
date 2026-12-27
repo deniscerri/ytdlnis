@@ -1770,7 +1770,7 @@ object UiUtil {
         sponsorBlock!!.setOnClickListener {
             val item = items.first()
             //same as cutting, the preview needs a video that is known
-            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL()) {
                 sponsorBlockClicked { selected ->
                     sponsorBlock.createBadge(context, selected.size)
                     val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -2106,8 +2106,7 @@ object UiUtil {
         }
         sponsorBlock!!.setOnClickListener {
             val item = items.first()
-            //same as cutting, the preview needs a video that is known
-            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL()) {
                 sponsorBlockClicked { selected ->
                     sponsorBlock.createBadge(context, selected.size)
                     val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)

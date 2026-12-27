@@ -687,23 +687,25 @@ object RuntimeManager {
         request: YTDLRequest,
         processId: String? = null,
         usingCacheDir: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
         outputHandler: (InputStream) -> T
     ): T {
         val fullCommand = buildYTDLCommand(request, usingCacheDir)
-        return executeStreamingImpl(fullCommand, processId, outputHandler = outputHandler)
+        return executeStreamingImpl(fullCommand, processId, onErrLine = onErrLine, outputHandler = outputHandler)
     }
 
     fun <T> executeStreamingImpl(
         fullCommand: List<String>,
         processId: String? = null,
         executeDirectory: File? = null,
+        onErrLine: ((String) -> Unit)? = null,
         outputHandler: (InputStream) -> T
     ): T {
         val process = startProcess(fullCommand, processId, executeDirectory = executeDirectory)
         val errBuffer = StringBuffer()
 
         return try {
-            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream)
+            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream, onErrLine)
 
             // Consume + fully drain stdout via the caller's handler BEFORE waitFor(),
             // to avoid deadlocking on a full stdout pipe while the process still runs.

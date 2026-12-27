@@ -19,7 +19,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ImageSpan
@@ -34,7 +33,6 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
-import android.widget.Chronometer
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -69,6 +67,7 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
+import com.deniscerri.ytdl.ui.SearchStatusView
 import com.deniscerri.ytdl.ui.adapter.HomeAdapter
 import com.deniscerri.ytdl.ui.adapter.LoadMoreAdapter
 import com.deniscerri.ytdl.ui.adapter.SearchSuggestionsAdapter
@@ -121,7 +120,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var downloadAllFab: ExtendedFloatingActionButton? = null
     private var clipboardFab: ExtendedFloatingActionButton? = null
     private var homeFabs: LinearLayout? = null
-    private var searchStatus: View? = null
+    private var searchStatus: SearchStatusView? = null
     private var notificationUtil: NotificationUtil? = null
     private var downloadQueue: ArrayList<ResultItem>? = null
 
@@ -198,7 +197,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         downloadAllFab = homeFabs!!.findViewById(R.id.download_all_fab)
         clipboardFab = homeFabs!!.findViewById(R.id.copied_url_fab)
         searchStatus = homeFabs!!.findViewById(R.id.search_status)
-        searchStatus!!.findViewById<View>(R.id.search_status_stop).setOnClickListener { resultViewModel.stopProcessing() }
+        searchStatus!!.setOnStopListener { resultViewModel.stopProcessing() }
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
@@ -338,13 +337,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         lifecycleScope.launch {
             launch {
-                val line = searchStatus!!.findViewById<TextView>(R.id.search_status_line)
-                val previous = searchStatus!!.findViewById<TextView>(R.id.search_status_previous)
-                resultViewModel.searchStatus.collect { status ->
-                    previous.text = if (status == null || line.text == getString(R.string.loading)) "" else line.text
-                    previous.isVisible = previous.text.isNotEmpty()
-                    line.text = status ?: getString(R.string.loading)
-                }
+                resultViewModel.searchStatus.collect { searchStatus?.setStatus(it) }
             }
             launch{
                 resultViewModel.uiState.collectLatest { res ->
@@ -370,7 +363,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         resultViewModel.uiState.update {it.copy(errorMessage  = null) }
                     }
 
-                    showSearchStatus(res.processing)
+                    searchStatus?.show(res.processing)
                     loadingItems = res.processing
                     progressBar.isVisible = loadingItems && totalCount > 0
                     if (res.processing){
@@ -502,24 +495,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun showSearchStatus(show: Boolean) {
-        val strip = searchStatus ?: return
-        if (show == strip.isVisible) return
-        strip.isVisible = show
-        if (show) {
-            strip.findViewById<TextView>(R.id.search_status_previous).apply { text = ""; isVisible = false }
-            strip.findViewById<TextView>(R.id.search_status_line).text = resultViewModel.searchStatus.value ?: getString(R.string.loading)
-        }
-        strip.findViewById<Chronometer>(R.id.search_status_time).apply {
-            if (show) {
-                base = SystemClock.elapsedRealtime()
-                start()
-            } else {
-                stop()
-            }
-        }
-    }
-
     private fun initMenu() {
         val queriesConstraint = requireView().findViewById<ConstraintLayout>(R.id.queries_constraint)
         val queriesInitStartBtn = queriesConstraint.findViewById<MaterialButton>(R.id.init_search_query)

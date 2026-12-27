@@ -469,7 +469,8 @@ print(json.dumps(out))
         return if (res.isSuccess){
             res.getOrNull()!!
         }else{
-            ytdlpUtil.getFormats(url, ignoreInfoJson)
+            searchStatus.value = context.getString(R.string.status_fetching_with, context.getString(Engine.ytdlp.label))
+            ytdlpUtil.getFormats(url, ignoreInfoJson, ::logSearchStatus)
         }
     }
 

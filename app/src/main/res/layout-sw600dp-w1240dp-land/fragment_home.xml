@@ -354,6 +354,8 @@
             android:text="@string/download"
             app:srcCompat="@drawable/ic_music"/>
 
+        <include layout="@layout/search_status" />
+
     </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
