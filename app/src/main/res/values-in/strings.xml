@@ -405,8 +405,6 @@
     <string name="use_alarm_manager">Gunakan AlarmManager alih-alih WorkManager untuk penjadwalan</string>
     <string name="use_alarm_manager_summary">Aktifkan ini jika WorkManager dibatasi oleh vendor perangkatmu atau penjadwalan tugas tidak terlalu tepat waktu</string>
     <string name="daily">Setiap hari</string>
-    <string name="use_item_url_not_playlist">Gunakan URL per butir alih-alih URL daftar putar</string>
-    <string name="use_item_url_not_playlist_summary">Metadata daftar putar tidak akan ditanamkan jika ini diaktifkan</string>
     <string name="recode_video_summary">Mengubah berkas video ke format video yang ditentukan</string>
     <string name="recode_video">Ubah format video</string>
     <string name="other_youtube_extractor_args">Argumen ekstraktor lainnya untuk YouTube</string>

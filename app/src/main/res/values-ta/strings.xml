@@ -424,8 +424,6 @@
     <string name="restore_info">மீட்கச்சேமிப்பில் உள்ள தரவை நடப்புத் தரவோடு இணைக்க \'மீட்டமைத்திடுக\' என்பதை அழுத்தவும்.\nஅழித்துவிட்டுக் கோப்பில் உள்ள மீட்கச்சேமிப்புத் தரவை மட்டுமே பயன்படுத்த \'மறுபடி அமைத்திடுக\' என்பதை அழுத்தவும்.</string>
     <string name="use_alarm_manager">திட்டமிடுவதற்கு WorkManager க்குப் பதிலாக AlarmManager ஐப் பயன்படுத்துக</string>
     <string name="use_alarm_manager_summary">உங்கள் சாதனத்தில் WorkManager மட்டுப்படுத்தப்பட்டிருந்தாலோ அல்லது திட்டமிட்ட பணிகள் துல்லியமாக இல்லையாலோ இதை இயக்கவும்</string>
-    <string name="use_item_url_not_playlist">இயக்கும் பட்டியல் பிணைப்பிற்குப் பதிலாக நேரடிப் பிணைப்பைப் பயன்படுத்துக</string>
-    <string name="use_item_url_not_playlist_summary">இதை இயக்கினால் இயக்கும் பட்டியலின் மேல் விவரங்கள் உட்பொதிக்கப்படாது</string>
     <string name="recode_video">காணொளியை மறுகுறியாக்கம் செய்க</string>
     <string name="recode_video_summary">காணொளிக் கோப்பைக் குறிப்பிட்ட காணொளி வடிவத்திற்கு மறுகுறியாக்கம் செய்யும்</string>
     <string name="daily">தினமும்</string>

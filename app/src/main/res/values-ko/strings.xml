@@ -409,7 +409,6 @@
     <string name="no_check_certificates">HTTPS 인증서 검증 끄기</string>
     <string name="playlist_as_album_summary">앨범 메타데이터가 없으면 대신 재생목록 이름 사용</string>
     <string name="pause_all">모두 중지</string>
-    <string name="use_item_url_not_playlist_summary">이 설정이 켜지면 재생목록 메타데이터가 탑재되지 않습니다</string>
     <string name="preferred_command_template">선호하는 명령 템플릿</string>
     <string name="package_name">패키지 이름</string>
     <string name="resume_all">모두 재개</string>
@@ -434,7 +433,6 @@
     <string name="minutes">분</string>
     <string name="prefer_container_over_codec_audio">오디오 다운로드 시 코덱보다 컨테이너 우선 적용</string>
     <string name="prefer_container_over_codec_audio_summary">이 설정을 켜면 선호하는 오디오 코덱 설정을 무시하고 컨테이너만 변경합니다</string>
-    <string name="use_item_url_not_playlist">재생목록 URL 대신 항목 URL 사용</string>
     <string name="recode_video">비디오 재인코딩</string>
     <string name="recode_video_summary">비디오를 특정한 형식으로 재인코딩</string>
     <string name="continue_anyway">무시하고 진행</string>

@@ -218,6 +218,8 @@ class DownloadWorker(
                         }
 
                         var engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
+                        ytdlpUtil.cachePlaylistMetadata(downloadItem)
+                        if (dao.checkStatus(downloadItem.id) != DownloadRepository.Status.Active) return@block
                         var request = engine.buildRequest(downloadItem)
 
                         // DISABLED BECAUSE YT_DLP CONSIDERS DOWNLOAD FAILURE IF -U PART FAILS, ytdlnis #1043
@@ -330,6 +332,8 @@ class DownloadWorker(
                                 downloadLocation = downloadItem.downloadPath
                                 dao.update(downloadItem)
                                 engine = DownloadEngine.of(downloadItem, ytdlpUtil, galleryDlUtil)
+                                ytdlpUtil.cachePlaylistMetadata(downloadItem)
+                                if (dao.checkStatus(downloadItem.id) != DownloadRepository.Status.Active) throw RuntimeManager.CanceledException()
                                 request = engine.buildRequest(downloadItem)
                                 writeDirectly = writeDirectly && engine.canWriteDirectly
                                 commandString = engine.describe(request)

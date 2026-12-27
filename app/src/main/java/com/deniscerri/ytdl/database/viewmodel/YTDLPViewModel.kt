@@ -34,7 +34,7 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
         return ytdlpUtil.getVersion(application, channel)
     }
 
-    fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String) : String {
+    suspend fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String) : String {
         return ytdlpUtil.getFilenameTemplatePreview(item, filenameTemplate)
     }
 }

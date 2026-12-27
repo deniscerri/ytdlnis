@@ -159,8 +159,10 @@ class DownloadQueueUtil(private val context: Context) {
                                 historyRepository.getAllByURL(it.url).filter { item -> item.downloadPath.any { path -> FileUtil.exists(path) } }
                             }
 
+                            // older versions downloaded playlist items with the playlist url and a match filter
+                            val ignoredInComparison = "(-[Pd] \"(.*?)\")|(--trim-filenames \"(.*?)\")|(--load-info-json \"(.*?)\" --no-clean-info-json )|(--match-filter \"id~='(.*?)'\" )|(\"\\S*\"\\s*$)".toRegex()
                             val existingHistoryItem = history.firstOrNull {
-                                    h -> MetadataTag.normalizeForComparison(h.command).replace("(-[Pd] \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "") == MetadataTag.normalizeForComparison(parsedCurrentCommand).replace("(-[Pd] \"(.*?)\")|(--trim-filenames \"(.*?)\")".toRegex(), "")
+                                    h -> MetadataTag.normalizeForComparison(h.command).replace(ignoredInComparison, "") == MetadataTag.normalizeForComparison(parsedCurrentCommand).replace(ignoredInComparison, "")
                             }
 
                             if (existingHistoryItem != null){

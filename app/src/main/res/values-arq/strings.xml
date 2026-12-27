@@ -437,8 +437,6 @@
     <string name="restore_info">أضغط على \'استعادة\' باش تدمج البيانات المحفوظة مع بياناتك الحالية.\nأضغط على \'إعادة ضبط\' باش تمسح بياناتك الحالية وتكتفي بالبيانات الموجودة في الملف برك.</string>
     <string name="use_alarm_manager">أخدم بـAlarmManager بدلاً من WorkManager للجدولة</string>
     <string name="use_alarm_manager_summary">فعّل هذا الخيار إذا كان نظام تاع جهازك يقيّد عمل WorkManager، ولا إذا لم تكن المهام المجدولة دقيقة بما يكفي</string>
-    <string name="use_item_url_not_playlist">استخدم رابط العنصر بدلاً من رابط قائمة التشغيل</string>
-    <string name="use_item_url_not_playlist_summary">مش راح يتم تضمين بيانات وصف قائمة التشغيل عند تفعيل هذا الخيار</string>
     <string name="recode_video">إعادة ترميز الفيديو</string>
     <string name="recode_video_summary">إعادة ترميز ملف الفيديو إلى صيغة الفيديو المحددة</string>
     <string name="daily">يومي</string>

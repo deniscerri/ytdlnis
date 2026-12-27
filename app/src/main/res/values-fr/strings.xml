@@ -412,8 +412,6 @@
     <string name="format_importance_note">Ajuster l\'importance de l\'élément de format. Cet ordre ne sera utilisé que lorsque l\'application récupère les formats dans la carte de téléchargement et sélectionne automatiquement le format !</string>
     <string name="enable_alarm_permission">Vous devez activer la permission SCHEDULE_EXACT_ALARM dans les paramètres de l\'application.</string>
     <string name="process_downloads_background">"Les téléchargements sont toujours en cours de chargement. Voulez-vous continuer à les traiter en arrière-plan et démarrer le téléchargement ? "</string>
-    <string name="use_item_url_not_playlist_summary">Les métadonnées de la liste de lecture ne seront pas intégrées quand ceci est activé</string>
-    <string name="use_item_url_not_playlist">Utiliser l\'URL de l\'élément au lieu de celui de la liste de lecture</string>
     <string name="advanced">Avancé</string>
     <string name="thumbnail">Miniature</string>
     <string name="pause_all">Tout mettre en pause</string>

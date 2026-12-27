@@ -409,8 +409,6 @@
     <string name="cleanup_leftover_downloads">Xóa các bản tải xuống còn sót lại (đã hủy, bị lỗi)</string>
     <string name="use_alarm_manager">Dùng AlarmManager thay cho WorkManager để lên lịch tải</string>
     <string name="use_alarm_manager_summary">Bật tính năng này nếu WorkManager bị hạn chế bởi Hãng thiết bị hoặc các tác vụ lên lịch không chính xác</string>
-    <string name="use_item_url_not_playlist">Dùng URL của mục thay cho URL của danh sách phát</string>
-    <string name="use_item_url_not_playlist_summary">Khi bật tuỳ chọn này, metadata của danh sách phát sẽ không được tích hợp vào tệp</string>
     <string name="recode_video_summary">Mã hóa tệp video thành định dạng được chỉ định</string>
     <string name="recode_video">Mã hóa video</string>
     <string name="other_youtube_extractor_args">Tham số khác của trình trích xuất Youtube</string>

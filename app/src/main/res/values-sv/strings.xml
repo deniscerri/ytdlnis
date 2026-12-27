@@ -430,8 +430,6 @@
     <string name="ytdlp_recommnedations">yt-dlp YouTube Rekommendationer (kräver kakor)</string>
     <string name="ytdlp_watch_history">yt-dlp YouTube Tittahistorik (kräver kakor)</string>
     <string name="data_fetching_extra_command_summary">Aktivera kommandomallar som ska användas för datahämtning som extra kommandon</string>
-    <string name="use_item_url_not_playlist">Använd objekt-URL istället för spellista-URL</string>
-    <string name="use_item_url_not_playlist_summary">Spellistans metadata kommer inte att infogas när denna är aktiverad</string>
     <string name="recode_video">Omkoda video</string>
     <string name="recode_video_summary">Kodar om videofilen till det angivna videoformatet</string>
     <string name="data_fetching_extractor_youtube">Datahämtningsextraktor (YouTube)</string>

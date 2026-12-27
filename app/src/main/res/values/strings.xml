@@ -445,8 +445,6 @@
     <string name="restore_info">Press \'Restore\' to merge the saved data with your current data.\nPress \'Reset\' to erase and only use the saved data in the file.</string>
     <string name="use_alarm_manager">Use AlarmManager instead of WorkManager for scheduling</string>
     <string name="use_alarm_manager_summary">Enable this if WorkManager is restricted by your device vendor or scheduled jobs are not too precise</string>
-    <string name="use_item_url_not_playlist">Use item URL instead of playlist URL</string>
-    <string name="use_item_url_not_playlist_summary">Playlist metadata wont be embedded with this enabled</string>
     <string name="recode_video">Recode video</string>
     <string name="recode_video_summary">Recodes the video file to the specified video format</string>
     <string name="daily">Daily</string>

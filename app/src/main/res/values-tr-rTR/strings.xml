@@ -409,8 +409,6 @@
     <string name="weekly">Haftalık</string>
     <string name="monthly">Aylık</string>
     <string name="cleanup_leftover_downloads">Artık indirmeleri temizleme (iptal edilmiş, hatalı)</string>
-    <string name="use_item_url_not_playlist">Çalma listesi URL\'si yerine öge URL\'sini kullan</string>
-    <string name="use_item_url_not_playlist_summary">Bu etkinleştirildiğinde çalma listesi meta verileri gömülmeyecektir</string>
     <string name="recode_video">Videoyu tekrar kodla</string>
     <string name="recode_video_summary">Video dosyasını belirtilen video formatına yeniden kodlar</string>
     <string name="continue_anyway">Yine de devam et</string>

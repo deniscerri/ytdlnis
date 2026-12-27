@@ -409,8 +409,6 @@
     <string name="restore_info">সংরক্ষিত ডেটা বর্তমান ডেটার সঙ্গে একত্র করতে \'Restore\' চাপুন।\nফাইলের সংরক্ষিত ডেটা ছাড়া বাকি সব মুছে শুধু সেটি ব্যবহার করতে \'Reset\' চাপুন।</string>
     <string name="use_alarm_manager">সময়সূচির জন্য WorkManager-এর পরিবর্তে AlarmManager ব্যবহার করুন</string>
     <string name="use_alarm_manager_summary">আপনার ডিভাইস নির্মাতা WorkManager সীমাবদ্ধ করলে বা নির্ধারিত কাজ খুব নির্ভুল না হলে এটি সক্রিয় করুন</string>
-    <string name="use_item_url_not_playlist">প্লেলিস্ট URL-এর পরিবর্তে আইটেম URL ব্যবহার করুন</string>
-    <string name="use_item_url_not_playlist_summary">এটি সক্রিয় থাকলে প্লেলিস্ট মেটাডেটা এম্বেড হবে না</string>
     <string name="recode_video">ভিডিও পুনঃকোড করুন</string>
     <string name="recode_video_summary">ভিডিও ফাইলটি নির্দিষ্ট ভিডিও ফরম্যাটে পুনঃকোড করে</string>
     <string name="daily">দৈনিক</string>

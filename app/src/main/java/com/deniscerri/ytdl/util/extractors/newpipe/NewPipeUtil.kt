@@ -196,6 +196,7 @@ class NewPipeUtil(context: Context) {
             val totalItems = mutableListOf<ResultItem>()
             var nextPage : Page? = null
             var playlistName = ""
+            var index = 0
 
             while (true) {
                 val items = mutableListOf<ResultItem>()
@@ -214,12 +215,14 @@ class NewPipeUtil(context: Context) {
                 if (req.isEmpty()) return Result.failure(Throwable())
 
                 for (element in req) {
+                    index++
                     if (element is StreamInfoItem) {
                         if (element.duration <= 0) continue
                         val v = createVideoFromStreamInfoItem(element, element.url) ?: continue
                         v.apply {
                             playlistTitle = playlistName
                             this.playlistURL = playlistURL
+                            playlistIndex = index
                             items.add(this)
                         }
                     }
@@ -241,6 +244,7 @@ class NewPipeUtil(context: Context) {
             val totalItems = mutableListOf<ResultItem>()
             var nextPage : Page? = null
             var playlistName = ""
+            var index = 0
 
             while (true) {
                 val items = mutableListOf<ResultItem>()
@@ -258,12 +262,14 @@ class NewPipeUtil(context: Context) {
                 }
 
                 for (element in req) {
+                    index++
                     if (element is StreamInfoItem) {
                         if (element.duration <= 0) continue
                         val v = createVideoFromStreamInfoItem(element, element.url) ?: continue
                         v.apply {
                             playlistTitle = playlistName
                             this.playlistURL = playlistURL
+                            playlistIndex = index
                             items.add(this)
                         }
                     }

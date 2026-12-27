@@ -407,13 +407,11 @@
     <string name="cleanup_leftover_downloads">Megmaradt letöltések tisztítása (megszakított, hibás letöltések)</string>
     <string name="use_alarm_manager">AlarmManager használata WorkManager helyett az ütemezéshez</string>
     <string name="use_alarm_manager_summary">Kapcsolja be, ha a WorkManager korlátozva van a készülékén, vagy ha az ütemezett feladatok nem pontosak</string>
-    <string name="use_item_url_not_playlist">Tárgy URL használata lejátszásilista URL helyett</string>
     <string name="recode_video">Videó újrakódolása</string>
     <string name="recode_video_summary">Újrakódolja a videófájlt a megadott formátumra</string>
     <string name="data_fetching_extractor_youtube">Adatszerző kinyerő (YouTube)</string>
     <string name="restore_info">Nyomja meg a \'Restore\' gombot hogy összeolvassza a lementett adatokat a jelenlegiekkel.
 \nNyomja meg a \'Reset\' gombot ha csak a lementett adatokat kívánja megtartani.</string>
-    <string name="use_item_url_not_playlist_summary">Ennek bekapcsolásával a playlistek metaadata nem fog beágyazódni</string>
     <string name="retry_missing_downloads_desc">A letöltési előzményekben nem szereplő elemek újbóli letöltése</string>
     <string name="reset_processed_links_desc">Az összes elem újbóli letöltése</string>
     <string name="sync_with_source_desc">A letöltött elemek törlése, ha azok hiányoznak a forrásból</string>

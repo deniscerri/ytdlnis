@@ -41,6 +41,7 @@ import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.reflect.TypeToken
@@ -52,6 +53,8 @@ import kotlinx.coroutines.job
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -69,6 +72,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     private var sharedPreferences: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     private val formatUtil = FormatUtil(context)
     private val handler = Handler(Looper.getMainLooper())
+    private val playlistMetadataMutex = Mutex()
 
     private fun YTDLRequest.applyDefaultOptionsForFetchingData(url: String?) {
         addOption("--skip-download")
@@ -846,8 +850,71 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         return infoJsonFile
     }
 
-    fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String): String {
+    // youtube only, on other sites several playlist items can share the same url
+    private fun usesPlaylistInfoJson(item: DownloadItem) =
+        !item.playlistURL.isNullOrBlank() && item.playlistTitle.isNotBlank() && item.playlistIndex != null &&
+            item.url.isYoutubeURL() && item.url.getIDFromYoutubeURL() != null
+
+    private fun playlistMetadataFile(playlistURL: String) =
+        File(FileUtil.getInfoJsonPath(context), "playlist_${hash(playlistURL)}.json")
+
+    suspend fun cachePlaylistMetadata(item: DownloadItem) {
+        if (item.engine != Engine.ytdlp || !usesPlaylistInfoJson(item)) return
+        val playlistURL = item.playlistURL!!
+        val file = playlistMetadataFile(playlistURL)
+
+        playlistMetadataMutex.withLock {
+            if (System.currentTimeMillis() - file.lastModified() <= (1000 * 60 * 60 * 5)) return
+
+            val fields = "playlist_id,playlist_uploader,playlist_uploader_id,playlist_channel,playlist_channel_id,playlist_count,playlist_webpage_url"
+            val request = YTDLRequest(playlistURL)
+            request.addOption("--flat-playlist")
+            request.addOption("-I", "1")
+            request.addOption("--print", "%(.{$fields})j")
+            request.applyDefaultOptionsForFetchingData(playlistURL)
+            if (playlistURL.isYoutubeURL()) {
+                request.setYoutubeExtractorArgs(playlistURL)
+            }
+
+            try {
+                val out = RuntimeManager.getInstance().runKillable { processId ->
+                    RuntimeManager.getInstance().execute(request, processId)
+                }.out
+                val json = out.lines().last { it.startsWith("{") }
+                file.parentFile?.mkdirs()
+                file.writeText(json)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.e("YTDLPUtil", "Could not fetch the playlist metadata", e)
+            }
+        }
+    }
+
+    private fun writePlaylistItemInfoJson(item: DownloadItem): File {
+        val metadataFile = playlistMetadataFile(item.playlistURL!!)
+        val json = runCatching { JsonParser.parseString(metadataFile.readText()).asJsonObject }.getOrElse { JsonObject() }
+        // not a playlist type, with that yt-dlp can fall back to downloading the whole playlist
+        json.addProperty("_type", "url_transparent")
+        json.addProperty("url", item.url)
+        json.addProperty("playlist", item.playlistTitle)
+        json.addProperty("playlist_title", item.playlistTitle)
+        json.addProperty("playlist_index", item.playlistIndex)
+        json.addProperty("playlist_autonumber", item.playlistIndex)
+        json.get("playlist_count")?.let {
+            json.add("n_entries", it)
+            // yt-dlp pads playlist_index to the width of this
+            json.add("__last_playlist_index", it)
+        }
+
+        return File(metadataFile.parentFile, "${metadataFile.nameWithoutExtension}_${item.id}.json").apply {
+            parentFile?.mkdirs()
+            writeText(json.toString())
+        }
+    }
+
+    suspend fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String): String {
         item.customFileNameTemplate = filenameTemplate
+        cachePlaylistMetadata(item)
         val request = buildYTDLRequest(item)
         request.addOption("--print", "%(filename)s")
         request.addOption("--skip-download")
@@ -1008,11 +1075,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
     @SuppressLint("RestrictedApi")
     fun buildYTDLRequest(downloadItem: DownloadItem) : YTDLRequest {
-        var useItemURL = sharedPreferences.getBoolean("use_itemurl_instead_playlisturl", false)
         // for /releases youtube channel playlists that have playlists inside of them, cant use indexing or match filter id, so download on its own
-        if (downloadItem.url.isYoutubeURL() && downloadItem.url.getIDFromYoutubeURL() == null) {
-            useItemURL = true
-        }
+        val useItemURL = downloadItem.url.isYoutubeURL() && downloadItem.url.getIDFromYoutubeURL() == null
 
         var isPlaylistItem = false
 
@@ -1028,11 +1092,18 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }else{
                 YTDLRequest(downloadItem.url)
             }
+        }else if (usesPlaylistInfoJson(downloadItem)) {
+            isPlaylistItem = true
+            YTDLRequest(downloadItem.url).apply {
+                addOption("--load-info-json", writePlaylistItemInfoJson(downloadItem).absolutePath)
+                // cleaning drops __last_playlist_index
+                addOption("--no-clean-info-json")
+            }
         }else{
             isPlaylistItem = true
             YTDLRequest(downloadItem.playlistURL!!).apply {
                 val ytVideoID = downloadItem.url.getIDFromYoutubeURL()
-                if(downloadItem.playlistIndex == null || (downloadItem.url.isYoutubeURL() && ytVideoID != null)){
+                if(downloadItem.playlistIndex == null){
                     request.addOption("--match-filter", "id~='${ytVideoID}'")
                 }else{
                     request.addOption("-I", "${downloadItem.playlistIndex!!}")
