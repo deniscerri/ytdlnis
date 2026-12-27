@@ -442,6 +442,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     }
 
 
+    private val formatsPrintTemplate =
+        "%(formats.:.{format_id,format_note,ext,video_ext,vcodec,acodec,filesize,filesize_approx,fps,asr,url,language,tbr,width,height,resolution})j"
+
     suspend fun getFormatsForAll(urls: List<String>, progress: (progress: ResultViewModel.MultipleFormatProgress) -> Unit) : Result<MutableList<MutableList<Format>>>  {
         val formatCollection = mutableListOf<MutableList<Format>>()
 
@@ -456,7 +459,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
         try {
             val request = YTDLRequest(emptyList())
-            request.addOption("--print", "formats")
+            request.addOption("--print", formatsPrintTemplate)
             request.addOption("-a", urlsFile.absolutePath)
             request.applyDefaultOptionsForFetchingData(urls.firstOrNull { it.isURL() })
             if (urls.all { it.isYoutubeURL() }) {
@@ -534,7 +537,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
     suspend fun getFormats(url: String, ignoreInfoJSON: Boolean) : List<Format> {
         val request = YTDLRequest(url)
-        request.addOption("--print", "%(formats)j")
+        request.addOption("--print", formatsPrintTemplate)
         request.addOption("--print", "%(duration)s")
         request.applyDefaultOptionsForFetchingData(url)
         if (url.isYoutubeURL()) {
@@ -820,8 +823,13 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         val infoJsonName = hash(id)
         //yt-dlp doesnt overwrite info json, so delete manually
         File("${cachePath}/${infoJsonName}video.info.json").delete()
-        this.addOption("--no-clean-info-json")
-        this.addCommands(listOf("--print-to-file", "video:%()j", "${cachePath}/${infoJsonName}${System.currentTimeMillis()}video.info.json"))
+        this.addCommands(listOf(
+            "--no-simulate",
+            "--no-write-playlist-metafiles",
+            "--write-info-json",
+            // the prefix keeps getInfoJsonFile from taking one playlist entry for the whole url
+            "-o", "infojson:${cachePath}/%(playlist_index&playlist_|)s${infoJsonName}${System.currentTimeMillis()}video"
+        ))
     }
 
     fun hash(text: String): String {
@@ -1315,9 +1323,14 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 val infoJsonFile = getInfoJsonFile(infoJsonURL)
                 //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
                 if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
-                    request.addOption("--load-info-json", infoJsonFile.absolutePath)
-                }else {
+                    // SABR needs yt-dlp's live objects, which a json can't hold, so it has to extract and download in one run
+                    if (!infoJsonFile.readText().contains("\"protocol\": \"sabr\"")) {
+                        request.addOption("--load-info-json", infoJsonFile.absolutePath)
+                    }
+                }else if (!downloadItem.extraCommands.contains("info-?json".toRegex())) {
                     ytDlRequest.addWriteInfoJson(infoJsonURL)
+                    // otherwise --embed-metadata attaches the written file to mkv
+                    ytDlRequest.addOption("--no-embed-info-json")
                 }
             }
 
