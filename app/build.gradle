@@ -10,7 +10,7 @@ plugins {
 
 def properties = new Properties()
 def versionMajor = 3
-def versionMinor = 0
+def versionMinor = 1
 def versionPatch = 0
 def versionBuild = 0 // bump for dogfood builds, public betas, etc.
 //WHEN RELEASING BETA KEEP THE SAME VERSION AS LATEST STABLE, SO USERS CAN DOWNGRADE
