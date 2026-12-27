@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/general">
+        <Preference
+            android:defaultValue=""
+            app:icon="@drawable/baseline_folder_24"
+            app:key="gallery_path"
+            app:title="@string/gallery_directory" />
+
+        <ListPreference
+            app:defaultValue="default"
+            app:entries="@array/gallery_layout_entries"
+            app:entryValues="@array/gallery_layout_values"
+            app:icon="@drawable/ic_label"
+            app:key="gallery_layout"
+            app:title="@string/gallery_folder_layout"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:defaultValue=""
+            app:entries="@array/gallery_bundle_entries"
+            app:entryValues="@array/gallery_bundle_values"
+            app:icon="@drawable/baseline_archive_24"
+            app:key="gallery_bundle"
+            app:title="@string/gallery_bundle"
+            app:useSimpleSummaryProvider="true" />
+
+        <MultiSelectListPreference
+            app:dialogTitle="@string/gallery_default_file_types"
+            app:entries="@array/gallery_file_type_entries"
+            app:entryValues="@array/gallery_file_type_values"
+            app:icon="@drawable/ic_image"
+            app:key="gallery_file_types"
+            app:summary="@string/gallery_default_file_types_summary"
+            app:title="@string/gallery_default_file_types" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="false"
+            app:icon="@drawable/ic_label"
+            app:key="gallery_write_metadata"
+            app:summary="@string/gallery_write_metadata_summary"
+            app:title="@string/gallery_write_metadata" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

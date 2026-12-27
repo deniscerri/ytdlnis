@@ -188,6 +188,7 @@ class SponsorBlockBottomSheetDialog(
             val videoView = view.findViewById<PlayerView>(R.id.sb_video)
             videoView.player = player
             videoView.setOnClickListener { playBtn.performClick() }
+            VideoPlayerUtil.bindMuteButton(view.findViewById(R.id.sb_mute), player)
         }
 
         stream = PreviewStream(requireContext(), player, lifecycleScope, urls,

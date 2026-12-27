@@ -159,7 +159,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         item = i
 
         //remove outdated player url of 1hr so it can refetch it in the player
-        if (item.creationTime > System.currentTimeMillis() - 3600000) item.urls = ""
+        if (item.creationTime < System.currentTimeMillis() / 1000 - 3600) item.urls = ""
 
         activeAdapter = ActiveDownloadMinifiedAdapter(this,requireActivity())
         queuedAdapter = GenericDownloadAdapter(this,requireActivity())

@@ -38,12 +38,14 @@ import androidx.annotation.Px
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.text.HtmlCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
@@ -97,7 +99,7 @@ object Extensions {
             regex = "([\"'])(?:\\\\1|.)*?\\1".toRegex(),
             matcher = com.neoutils.highlight.core.util.Matcher.fully(UiColor.Hex("#FC8500"))),
         TextColorScheme(
-            regex = "(yt-dlp)|(ffmpeg)|(deno)|(python)".toRegex(),
+            regex = "(yt-dlp)|(gallery-dl)|(ffmpeg)|(deno)|(python)".toRegex(),
             matcher = com.neoutils.highlight.core.util.Matcher.fully(UiColor.Hex("#77eb09"))),
         TextColorScheme(
             regex = "(https?://(?:www\\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\\.[^\\s]{2,}|www\\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\\.[^\\s]{2,}|https?://(?:www\\.|(?!www))[a-zA-Z0-9]+\\.[^\\s]{2,}|www\\.[a-zA-Z0-9]+\\.[^\\s]{2,})".toRegex(),
@@ -325,7 +327,7 @@ object Extensions {
                     else if (nr < 100) dpToPx(context.resources, 19f)
                     else dpToPx(context.resources, 22f)
             }
-            BadgeUtils.attachBadgeDrawable(badge, this)
+            doOnLayout { BadgeUtils.attachBadgeDrawable(badge, this) }
         }
     }
 
@@ -709,6 +711,8 @@ object Extensions {
 
 
     fun DownloadItem.needsDataUpdating() : Boolean {
+        // a gallery comes complete from its card, and many simply have no author or thumbnail to find on a refetch
+        if (this.engine == Engine.gallerydl) return false
         return this.title.isBlank() || this.author.isBlank() || this.thumb.isBlank()
     }
 

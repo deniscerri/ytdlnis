@@ -7,6 +7,10 @@
         android:name="com.deniscerri.ytdl.ui.more.settings.general.GeneralSettingsFragment"
         android:label="AppearanceSettingsFragment" />
     <fragment
+        android:id="@+id/gallerySettingsFragment"
+        android:name="com.deniscerri.ytdl.ui.more.settings.gallery.GallerySettingsFragment"
+        android:label="GallerySettingsFragment" />
+    <fragment
         android:id="@+id/processingSettingsFragment"
         android:name="com.deniscerri.ytdl.ui.more.settings.processing.ProcessingSettingsFragment"
         android:label="ProcessingSettingsFragment" />
@@ -64,6 +68,9 @@
         <action
             android:id="@+id/action_mainSettingsFragment_to_processingSettingsFragment"
             app:destination="@id/processingSettingsFragment" />
+        <action
+            android:id="@+id/action_mainSettingsFragment_to_gallerySettingsFragment"
+            app:destination="@id/gallerySettingsFragment" />
         <action
             android:id="@+id/action_mainSettingsFragment_to_updateSettingsFragment"
             app:destination="@id/updateSettingsFragment" />

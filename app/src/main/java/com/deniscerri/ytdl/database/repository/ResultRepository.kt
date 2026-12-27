@@ -1,5 +1,6 @@
 package com.deniscerri.ytdl.database.repository
 
+import com.deniscerri.ytdl.R
 import android.content.Context
 import android.util.Patterns
 import androidx.preference.PreferenceManager
@@ -22,9 +23,13 @@ import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.extractors.GoogleApiUtil
 import com.deniscerri.ytdl.util.extractors.YoutubeApiUtil
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.newpipe.NewPipeUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.util.extractors.DeArrowUtil
+import com.deniscerri.ytdl.core.RuntimeManager
+import com.deniscerri.ytdl.database.enums.Engine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,6 +42,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 
 class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: CommandTemplateDao, private val context: Context) {
     companion object {
@@ -44,13 +50,39 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         // shared by every repository instance, so clearing results stops lookups started from any screen
         private val deArrowScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val deArrowJobs = mutableListOf<Job>()
+
+        private val ENGINE_SUPPORT_SCRIPT = """
+import sys, json, re
+from urllib.parse import urlparse
+urls = sys.argv[1:]
+# direct media links are left to yt-dlp's generic extractor, the only one that takes them
+media = re.compile(r"\.(m3u8|mpd|mp4|m4v|webm|mkv|mov|mp3|m4a|ogg|opus|flac|wav)$", re.I)
+out = {"gallerydl": [False] * len(urls), "ytdlp": [False] * len(urls)}
+try:
+    from gallery_dl import extractor
+    out["gallerydl"] = [extractor.find(u) is not None for u in urls]
+except Exception:
+    pass
+try:
+    from yt_dlp.extractor import gen_extractor_classes
+    ies = [ie for ie in gen_extractor_classes() if ie.ie_key() != "Generic"]
+    out["ytdlp"] = [any(ie.suitable(u) for ie in ies) or bool(media.search(urlparse(u).path)) for u in urls]
+except Exception:
+    pass
+print(json.dumps(out))
+""".trimIndent()
+
+        const val YTDLNIS_SEARCH = "YTDLNIS_SEARCH"
     }
 
-    val YTDLNIS_SEARCH = "YTDLNIS_SEARCH"
     var itemCount = MutableStateFlow(-1)
+    val searchStatus = MutableStateFlow<String?>(null)
 
     private val youtubeApiUtil = YoutubeApiUtil(context)
     private val ytdlpUtil = YTDLPUtil(context, commandTemplateDao)
+    private val galleryDlUtil = GalleryDlUtil(context)
+    /** The gallery-dl search shown and the file its next page starts at; null when there is none to load. */
+    val gallerySearch = MutableStateFlow<Pair<String, Int>?>(null)
     private var newPipeUtil = NewPipeUtil(context)
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -60,7 +92,27 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         YOUTUBE_PLAYLIST,
         YOUTUBE_CHANNEL,
         SEARCH_QUERY,
-        YT_DLP
+        OTHER_URL
+    }
+
+    private fun logSearchStatus(line: String) {
+        if (!line.startsWith("[") || line.startsWith("[debug]") || line.startsWith("[gallery-dl][debug]")) return
+        searchStatus.value = line
+    }
+
+    data class EngineSupport(val ytdlp: Boolean, val gallerydl: Boolean) {
+        fun supports(engine: Engine) = if (engine == Engine.gallerydl) gallerydl else ytdlp
+    }
+
+    fun getEngineSupport(url: String): EngineSupport {
+        val res = runCatching { RuntimeManager.executePythonScript(ENGINE_SUPPORT_SCRIPT, listOf(url)) }.getOrNull()
+            ?: return EngineSupport(ytdlp = true, gallerydl = false)
+        val json = runCatching { JSONObject(res.out.lines().last { it.isNotBlank() }) }.getOrNull()
+            ?: return EngineSupport(ytdlp = true, gallerydl = false)
+        return EngineSupport(
+            ytdlp = json.getJSONArray("ytdlp").optBoolean(0),
+            gallerydl = json.getJSONArray("gallerydl").optBoolean(0)
+        )
     }
 
     private fun isUsingNewPipeExtractorDataFetching() = sharedPreferences.getString("youtube_data_fetching_extractor", "YT_DLP") == "NEWPIPE"
@@ -94,7 +146,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             "custom" -> {
                 val customURL = sharedPreferences.getString("custom_home_recommendation_url", "")
                 if (customURL.isNullOrBlank()) arrayListOf()
-                else ytdlpUtil.getFromYTDL(customURL, resultsGenerated = {})
+                else ytdlpUtil.getFromYTDL(customURL, onLog = ::logSearchStatus, resultsGenerated = {})
             }
             else -> arrayListOf()
         }
@@ -125,7 +177,13 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         return ytdlpUtil.getMuxedStreamUrl(url)
     }
 
-    suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
+    suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean, engine: Engine = Engine.preferred(sharedPreferences)) : List<ResultItem>{
+        if (engine == Engine.gallerydl) {
+            searchStatus.value = context.getString(R.string.status_fetching_with, context.getString(engine.label))
+            return getFromGalleryDl(inputQuery, resetResults, addToResults, searchFrom = 1).also {
+                if (resetResults && it.isNotEmpty()) gallerySearch.value = inputQuery to 1 + GalleryDlUtil.PREVIEW_LIMIT
+            }
+        }
         if (resetResults) deleteAll()
         val res = when(sharedPreferences.getString("search_engine", "ytsearch")) {
             "ytsearch" -> newPipeUtil.search(inputQuery)
@@ -137,7 +195,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             res.getOrNull()!!
         }else{
             //fallback to yt-dlp
-            ytdlpUtil.getFromYTDL(inputQuery, resultsGenerated = {})
+            ytdlpUtil.getFromYTDL(inputQuery, onLog = ::logSearchStatus, resultsGenerated = {})
         }
 
         currentCoroutineContext().ensureActive()
@@ -174,7 +232,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         val response = if (newpipeExtractorResult.isSuccess){
             newpipeExtractorResult.getOrElse { items }
         }else{
-            val res = ytdlpUtil.getFromYTDL(inputQuery, resultsGenerated = {})
+            val res = ytdlpUtil.getFromYTDL(inputQuery, onLog = ::logSearchStatus, resultsGenerated = {})
             currentCoroutineContext().ensureActive()
             if (addToResults) {
                 val ids = insertResults(res)
@@ -200,7 +258,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         val res = if (newpipeExtractorResult.isSuccess) {
             newpipeExtractorResult.getOrNull()!!
         }else{
-            ytdlpUtil.getFromYTDL( theURL, resultsGenerated = {})
+            ytdlpUtil.getFromYTDL( theURL, onLog = ::logSearchStatus, resultsGenerated = {})
         }
         currentCoroutineContext().ensureActive()
 
@@ -247,7 +305,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             }
         }else {
             var itemCounts = 0
-            ytdlpUtil.getFromYTDL(inputQuery) {
+            ytdlpUtil.getFromYTDL(inputQuery, onLog = ::logSearchStatus) {
                 currentCoroutineContext().ensureActive()
                 if (addToResults) {
                     val ids = insertResults(it)
@@ -290,7 +348,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             }
         }else {
             var itemCounts = 0
-            ytdlpUtil.getFromYTDL(url) {
+            ytdlpUtil.getFromYTDL(url, onLog = ::logSearchStatus) {
                 currentCoroutineContext().ensureActive()
                 if (addToResults) {
                     val ids = insertResults(it)
@@ -315,7 +373,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         var itemsCount = 0
         val itemsToReturn = mutableListOf<ResultItem>()
 
-        ytdlpUtil.getFromYTDL(inputQuery, singleItem) { results ->
+        ytdlpUtil.getFromYTDL(inputQuery, singleItem, ::logSearchStatus) { results ->
             currentCoroutineContext().ensureActive()
             if (resetResults) {
                 itemsCount += results.size
@@ -332,6 +390,62 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         }
 
         return itemsToReturn
+    }
+
+
+    private suspend fun getFromURL(inputQuery: String, resetResults: Boolean, addToResults: Boolean, singleItem: Boolean, firstEngine: Engine) : List<ResultItem> {
+        val order = if (firstEngine == Engine.gallerydl) listOf(Engine.gallerydl, Engine.ytdlp) else listOf(Engine.ytdlp, Engine.gallerydl)
+        val errors = mutableListOf<Pair<Engine, Exception>>()
+        // the engine that gave up before this one, and whether it failed rather than found nothing
+        var previous: Pair<Engine, Boolean>? = null
+        for (engine in order) {
+            // the app's own message, not a tool line, so it skips the logSearchStatus filter
+            searchStatus.value = (previous?.let { (prev, failed) ->
+                context.getString(if (failed) R.string.status_failed_trying else R.string.status_nothing_trying,
+                    context.getString(prev.label), context.getString(engine.label))
+            } ?: context.getString(R.string.status_fetching_with, context.getString(engine.label)))
+            try {
+                val results = when (engine) {
+                    Engine.ytdlp -> getFromYTDLP(inputQuery, resetResults, addToResults, singleItem)
+                    Engine.gallerydl -> getFromGalleryDl(inputQuery, resetResults, addToResults)
+                }
+                if (results.isNotEmpty()) return results
+                previous = engine to false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeManager.CanceledException) {
+                throw e
+            } catch (e: Exception) {
+                errors.add(engine to e)
+                previous = engine to true
+            }
+        }
+
+        when (errors.size) {
+            0 -> return emptyList()
+            1 -> throw errors.first().second
+            else -> throw Exception(errors.joinToString("\n\n") { (engine, e) -> "${context.getString(engine.label)}: ${e.message?.trim()}" })
+        }
+    }
+
+    suspend fun loadMore() {
+        val (query, nextFile) = gallerySearch.value ?: return
+        val results = getFromGalleryDl(query, resetResults = false, addToResults = true, searchFrom = nextFile)
+        gallerySearch.value = if (results.isEmpty()) null else query to nextFile + GalleryDlUtil.PREVIEW_LIMIT
+    }
+
+    private suspend fun getFromGalleryDl(inputQuery: String, resetResults: Boolean, addToResults: Boolean, searchFrom: Int? = null) : List<ResultItem> {
+        if (resetResults) deleteAll()
+        var results = if (searchFrom != null) galleryDlUtil.search(sharedPreferences.getString("gallery_search_engine", null), inputQuery, searchFrom, ::logSearchStatus)
+            else galleryDlUtil.getResults(inputQuery, onLog = ::logSearchStatus)
+        // pages overlap by a file, and a post can span two pages
+        if (!resetResults && searchFrom != null) resultDao.getUrls().toSet().let { shown -> results = results.filter { it.url !in shown } }
+        results.filter { it.playlistTitle.isBlank() }.forEach { it.playlistTitle = YTDLNIS_SEARCH }
+        if (addToResults) {
+            resultDao.insertMultiple(results).forEachIndexed { i, id -> results[i].id = id }
+        }
+        if (resetResults) itemCount.value = results.size
+        return results
     }
 
     suspend fun getFormats(url: String, source : String? = null, ignoreInfoJson: Boolean = false) : List<Format> {
@@ -401,6 +515,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
     }
 
     suspend fun deleteAll(){
+        gallerySearch.value = null
         itemCount.value = 0
         cancelDeArrowLookups()
         resultDao.deleteAll()
@@ -470,7 +585,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         resultDao.reorder(ids)
     }
 
-    suspend fun getResultsFromSource(inputQuery: String, resetResults: Boolean, addToResults: Boolean = true, singleItem: Boolean = false) : List<ResultItem> {
+    suspend fun getResultsFromSource(inputQuery: String, resetResults: Boolean, addToResults: Boolean = true, singleItem: Boolean = false, firstEngine: Engine? = null) : List<ResultItem> {
         return when(getQueryType(inputQuery)){
             SourceType.YOUTUBE_VIDEO -> {
                 getYoutubeVideo(inputQuery, resetResults, addToResults)
@@ -493,10 +608,10 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
                 }
             }
             SourceType.SEARCH_QUERY -> {
-                search(inputQuery, resetResults, addToResults)
+                search(inputQuery, resetResults, addToResults, firstEngine ?: Engine.preferred(sharedPreferences))
             }
-            SourceType.YT_DLP -> {
-                getFromYTDLP(inputQuery, resetResults, addToResults, singleItem)
+            SourceType.OTHER_URL -> {
+                getFromURL(inputQuery, resetResults, addToResults, singleItem, firstEngine ?: Engine.preferred(sharedPreferences))
             }
         }
 
@@ -514,7 +629,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
                 type = SourceType.YOUTUBE_WATCHVIDEOS
             }
         } else if (Patterns.WEB_URL.matcher(inputQuery).matches()) {
-            type = SourceType.YT_DLP
+            type = SourceType.OTHER_URL
         }
         return type
     }

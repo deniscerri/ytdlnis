@@ -269,15 +269,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         videoView.setOnClickListener(togglePlayback)
         playPauseBtn.setOnClickListener(togglePlayback)
 
-        muteBtn.setOnClickListener {
-            if (player.volume > 0F) {
-                muteBtn.setIconResource(R.drawable.baseline_music_off_24)
-                player.volume = 0F
-            }else {
-                muteBtn.setIconResource(R.drawable.ic_music)
-                player.volume = 1F
-            }
-        }
+        VideoPlayerUtil.bindMuteButton(muteBtn, player)
 
         rewindBtn.setOnClickListener {
             try {

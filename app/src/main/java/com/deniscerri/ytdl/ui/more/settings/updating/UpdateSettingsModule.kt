@@ -1,12 +1,15 @@
 package com.deniscerri.ytdl.ui.more.settings.updating
 
 import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.core.GalleryDlUpdater
 import com.deniscerri.ytdl.ui.more.settings.SettingHost
 import com.deniscerri.ytdl.ui.more.settings.SettingModule
 import com.deniscerri.ytdl.util.ApkInstallUtil
@@ -14,6 +17,9 @@ import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.work.background.UpdateCheckWorker
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 object UpdateSettingsModule : SettingModule {
@@ -38,6 +44,24 @@ object UpdateSettingsModule : SettingModule {
                         host.requestNavigate(R.id.ytdlpUpdateSettingsFragment)
                         true
                     }
+                }
+            }
+            "gallery_dl_version" -> {
+                fun showVersion() {
+                    pref.summary = GalleryDlUpdater.version(context).takeUnless { it.isNullOrBlank() }
+                        ?: context.getString(R.string.gallery_dl_not_installed)
+                }
+                showVersion()
+                pref.setOnPreferenceClickListener {
+                    pref.isEnabled = false
+                    pref.summary = context.getString(R.string.loading)
+                    host.hostLifecycleOwner.lifecycleScope.launch {
+                        val res = withContext(Dispatchers.IO) { runCatching { GalleryDlUpdater.update(context) } }
+                        res.exceptionOrNull()?.let { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+                        showVersion()
+                        pref.isEnabled = true
+                    }
+                    true
                 }
             }
             "app_update_screen" -> {

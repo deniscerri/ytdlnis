@@ -11,3 +11,13 @@
 *.png
 app/src/main/jniLibs
 .kotlin
+# python bytecode
+__pycache__/
+*.pyc
+# signing keys
+*.jks
+*.keystore
+# build outputs and dumps
+*.apk
+*.aab
+*.hprof

@@ -15,6 +15,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <include layout="@layout/gallery_preview" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -139,21 +141,6 @@
             app:tabMinWidth="0dp"
             app:tabMode="scrollable">
 
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/audio" />
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/video" />
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/command" />
-
 
         </com.google.android.material.tabs.TabLayout>
 
@@ -212,26 +199,38 @@
 
 
 
+        <!-- shown while the card has no fetched data -->
         <LinearLayout
+            android:id="@+id/unfetched_actions"
             android:layout_width="match_parent"
-            android:gravity="end"
-            android:visibility="gone"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
             android:paddingBottom="10dp"
-            android:layout_marginHorizontal="15dp"
-            android:layout_height="wrap_content">
+            android:visibility="gone">
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/update_item"
-                style="@style/Widget.Material3Expressive.Button.ElevatedButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:autoLink="all"
+                android:layout_weight="1"
                 android:outlineProvider="none"
                 android:text="@string/update"
                 app:icon="@drawable/ic_update"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:iconGravity="textStart" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/switch_engine"
+                style="@style/Widget.Material3Expressive.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:outlineProvider="none"
+                android:singleLine="true"
+                android:visibility="gone"
+                app:icon="@drawable/baseline_compare_arrows_24"
+                app:iconGravity="textStart" />
 
         </LinearLayout>
 

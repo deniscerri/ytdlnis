@@ -63,21 +63,8 @@ class DownloadLogsAdapter(onItemClickListener: OnItemClickListener, activity: Ac
                 Locale.getDefault(), "ddMMMyyyy - HH:mm"), Locale.getDefault()).format(item!!.downloadTime)
 
         val downloadTypeIcon = card.findViewById<MaterialButton>(R.id.download_type)
-        when(item.downloadType){
-            DownloadType.audio -> {
-                downloadTypeIcon.setIconResource(R.drawable.ic_music)
-                downloadTypeIcon.contentDescription = activity.getString(R.string.audio)
-            }
-            DownloadType.video -> {
-                downloadTypeIcon.setIconResource(R.drawable.ic_video)
-                downloadTypeIcon.contentDescription = activity.getString(R.string.video)
-            }
-            DownloadType.command -> {
-                downloadTypeIcon.setIconResource(R.drawable.ic_terminal)
-                downloadTypeIcon.contentDescription = activity.getString(R.string.command)
-            }
-            else -> {}
-        }
+        downloadTypeIcon.setIconResource(item.downloadType.icon)
+        downloadTypeIcon.contentDescription = activity.getString(item.downloadType.label)
 
         val formatNote = card.findViewById<TextView>(R.id.format_note)
         if (item.format.format_note == "?" || item.format.format_note == "") formatNote!!.visibility =

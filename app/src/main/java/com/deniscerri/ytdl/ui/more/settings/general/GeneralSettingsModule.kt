@@ -373,7 +373,7 @@ object GeneralSettingsModule : SettingModule {
                     }
                 }
             }
-            "search_engine" -> {
+            "search_engine", "gallery_search_engine" -> {
                 (pref as ListPreference).apply {
                     val s = context.getString(R.string.preferred_search_engine_summary)
                     summary = if (value.isNullOrBlank()) {

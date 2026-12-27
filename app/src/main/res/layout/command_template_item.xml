@@ -52,6 +52,22 @@
             android:layout_height="wrap_content">
 
             <TextView
+                android:id="@+id/templateEngine"
+                style="@style/Widget.Material3.FloatingActionButton.Large.Surface"
+                android:visibility="gone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/rounded_corner"
+                android:backgroundTint="?attr/colorSurfaceContainerHighest"
+                android:clickable="false"
+                android:gravity="center"
+                android:minWidth="30dp"
+                android:paddingHorizontal="5dp"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
+
+            <TextView
                 android:id="@+id/preferredTemplate"
                 style="@style/Widget.Material3.FloatingActionButton.Large.Primary"
                 android:visibility="gone"

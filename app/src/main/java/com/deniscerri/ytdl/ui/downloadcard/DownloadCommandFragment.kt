@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
@@ -54,7 +55,9 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
     private lateinit var preferences: SharedPreferences
     private lateinit var shownFields: List<String>
 
-    lateinit var downloadItem: DownloadItem
+    override lateinit var downloadItem: DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
+    private val engine = resultItem?.engine ?: currentDownloadItem?.engine ?: Engine.ytdlp
 
     @SuppressLint("RestrictedApi")
     override fun onCreateView(
@@ -91,16 +94,16 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                 }
             }
 
-            preferences.edit().putString("lastCommandTemplateUsed", downloadItem.format.format_note).apply()
+            preferences.edit().putString(engine.lastCommandKey, downloadItem.format.format_note).apply()
 
             if (!Patterns.WEB_URL.matcher(downloadItem.url).matches() && downloadItem.url.endsWith(".txt")){
-                downloadItem.format = downloadViewModel.generateCommandFormat(CommandTemplate(0,"txt", "-a \"${downloadItem.url}\"", useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false))
+                downloadItem.format = downloadViewModel.generateCommandFormat(CommandTemplate(0,"txt", "${if (engine == Engine.gallerydl) "-i" else "-a"} \"${downloadItem.url}\"", useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false))
                 downloadItem.url = ""
             }
 
             try {
                 val templates : MutableList<CommandTemplate> = withContext(Dispatchers.IO){
-                    commandTemplateViewModel.getAll().toMutableList()
+                    commandTemplateViewModel.getAll(engine).toMutableList()
                 }
 
                 val chosenCommandView = view.findViewById<TextInputLayout>(R.id.content)
@@ -126,7 +129,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                             0,
                             p0.toString()
                         )
-                        preferences.edit().putString("lastCommandTemplateUsed", p0.toString()).apply()
+                        preferences.edit().putString(engine.lastCommandKey, p0.toString()).apply()
                     }
                 })
 
@@ -145,7 +148,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                 runCatching {
                     commandTemplateCard.setOnClickListener {
                         lifecycleScope.launch {
-                            UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel){
+                            UiUtil.showCommandTemplates(requireActivity(), commandTemplateViewModel, engine = engine){
                                 chosenCommandView.editText!!.text.clear()
                                 it.forEach { c ->
                                     chosenCommandView.editText!!.text.insert(chosenCommandView.editText!!.selectionStart, "${c.content} ")
@@ -161,7 +164,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                     0,
                                     it.joinToString(" ") { c -> c.content }
                                 )
-                                preferences.edit().putString("lastCommandTemplateUsed", downloadItem.format.format_note).apply()
+                                preferences.edit().putString(engine.lastCommandKey, downloadItem.format.format_note).apply()
                             }
                         }
 
@@ -228,13 +231,14 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                             0,
                                             it.content
                                         )
-                                        preferences.edit().putString("lastCommandTemplateUsed", it.content).apply()
+                                        preferences.edit().putString(engine.lastCommandKey, it.content).apply()
                                         commandTemplateCard.visibility = View.VISIBLE
                                         view.findViewById<TextView>(R.id.command_txt).visibility = View.VISIBLE
                                         view.findViewById<Chip>(R.id.editSelected).isEnabled = true
                                         populateCommandCard(commandTemplateCard, it)
                                     },
-                                    dismissed = {}
+                                    dismissed = {},
+                                    defaultEngine = engine
                                 )
                             },
                             editSelectedClicked =
@@ -245,7 +249,8 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                         0,
                                         "",
                                         chosenCommandView.editText!!.text.toString(),
-                                        useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false
+                                        useAsExtraCommand = false, useAsExtraCommandAudio = false, useAsExtraCommandVideo = false, useAsExtraCommandDataFetching = false,
+                                        engine = engine
                                     )
                                 UiUtil.showCommandTemplateCreationOrUpdatingSheet(
                                     current, requireActivity(), viewLifecycleOwner, commandTemplateViewModel,
@@ -262,7 +267,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                             0,
                                             it.content
                                         )
-                                        preferences.edit().putString("lastCommandTemplateUsed", it.content).apply()
+                                        preferences.edit().putString(engine.lastCommandKey, it.content).apply()
                                     },
                                     dismissed = {}
                                 )
@@ -273,7 +278,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                         val selectionStart = chosenCommandView.editText!!.selectionStart
                                         chosenCommandView.editText!!.text.insert(selectionStart, it)
                                         chosenCommandView.editText!!.setSelection(selectionStart + it.length)
-                                        preferences.edit().putString("lastCommandTemplateUsed",  downloadItem.format.format_note).apply()
+                                        preferences.edit().putString(engine.lastCommandKey,  downloadItem.format.format_note).apply()
                                     },
                                     itemRemoved = {removed ->
                                         chosenCommandView.editText!!.setText(chosenCommandView.editText!!.text.replace("(${
@@ -282,7 +287,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                                             )
                                         })(?!.*\\1)".toRegex(), "").trimEnd())
                                         downloadItem.format.format_note = chosenCommandView.editText!!.text.toString().trimEnd()
-                                        preferences.edit().putString("lastCommandTemplateUsed",
+                                        preferences.edit().putString(engine.lastCommandKey,
                                             chosenCommandView.editText!!.text.toString().trimEnd()).apply()
                                     })
                             }

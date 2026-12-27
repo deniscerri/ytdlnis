@@ -13,6 +13,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.deniscerri.ytdl.R
+import com.google.android.material.button.MaterialButton
 import kotlin.math.max
 
 object VideoPlayerUtil {
@@ -27,6 +29,15 @@ object VideoPlayerUtil {
             val maxHeight = frame.resources.displayMetrics.heightPixels * 0.6f
             val previewRatio = max(videoRatio, frame.width / maxHeight).coerceAtMost(16f / 9)
             frame.updateLayoutParams<ConstraintLayout.LayoutParams> { dimensionRatio = "H,$previewRatio:1" }
+        }
+    }
+
+    /** Turns the preview's sound off and on, the icon shows which */
+    fun bindMuteButton(button: MaterialButton, player: ExoPlayer) {
+        button.setOnClickListener {
+            val mute = player.volume > 0F
+            player.volume = if (mute) 0F else 1F
+            button.setIconResource(if (mute) R.drawable.baseline_music_off_24 else R.drawable.ic_music)
         }
     }
 

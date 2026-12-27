@@ -22,6 +22,12 @@
         android:title="@string/processing"/>
 
     <Preference
+        android:key="gallery"
+        app:icon="@drawable/ic_image"
+        android:summary="@string/gallery_settings_summary"
+        android:title="@string/gallery"/>
+
+    <Preference
         android:key="updating"
         app:icon="@drawable/ic_update"
         android:title="@string/updating"/>
