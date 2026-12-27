@@ -78,7 +78,8 @@ class ObserveSourceWorker(
             }.getOrElse { listOf() }.reversed()
 
             //delete downloaded items not present in source if sync is enabled
-            if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
+            //an empty list means the fetch failed or found nothing, not that everything was removed
+            if (item.syncWithSource && list.isNotEmpty() && item.alreadyProcessedLinks.isNotEmpty()){
                 val processedLinks = item.alreadyProcessedLinks
                 val incomingLinks = list.map { it.url }
 
