@@ -361,24 +361,24 @@
         <item name="colorTertiary">#B085FF</item>
     </style>
     <style name="YTindir.Modern.Yellow" parent="">
-        <item name="ytindirAccent">#FFCC00</item>
+        <item name="ytindirAccent">#FFEE00</item>
         <item name="ytindirOnAccent">#0F0F0F</item>
-        <item name="colorPrimary">#FFCC00</item>
+        <item name="colorPrimary">#FFEE00</item>
         <item name="colorOnPrimary">#0F0F0F</item>
-        <item name="colorPrimaryInverse">#FFCC00</item>
+        <item name="colorPrimaryInverse">#FFEE00</item>
         <item name="colorPrimaryContainer">#3A3214</item>
         <item name="colorOnPrimaryContainer">#FFFFFF</item>
-        <item name="colorTertiary">#FFDD55</item>
+        <item name="colorTertiary">#FFF266</item>
     </style>
     <style name="YTindir.Modern.Orange" parent="">
-        <item name="ytindirAccent">#FF8800</item>
+        <item name="ytindirAccent">#FF6600</item>
         <item name="ytindirOnAccent">#0F0F0F</item>
-        <item name="colorPrimary">#FF8800</item>
+        <item name="colorPrimary">#FF6600</item>
         <item name="colorOnPrimary">#0F0F0F</item>
-        <item name="colorPrimaryInverse">#FF8800</item>
-        <item name="colorPrimaryContainer">#3D2A14</item>
+        <item name="colorPrimaryInverse">#FF6600</item>
+        <item name="colorPrimaryContainer">#3D2414</item>
         <item name="colorOnPrimaryContainer">#FFFFFF</item>
-        <item name="colorTertiary">#FFAD55</item>
+        <item name="colorTertiary">#FF9455</item>
     </style>
     <style name="YTindir.Modern.Pink" parent="">
         <item name="ytindirAccent">#FF0099</item>

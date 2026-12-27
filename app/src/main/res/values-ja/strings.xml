@@ -222,7 +222,7 @@
     <string name="dark">ダーク</string>
     <string name="light">ライト</string>
     <string name="quality">品質</string>
-    <string name="accents">アクセントカラー</string>
+    <string name="accents">テーマの色</string>
     <string name="high_contrast">高コントラスト</string>
     <string name="pure_theme_summary">ピュアブラック / ピュアホワイト</string>
     <string name="material_you">Material You</string>
@@ -673,10 +673,13 @@
     <string name="metadata_tag_disabled">書き込まれません</string>
     <string name="metadata_disable_tag">このタグを書き込まない</string>
     <string name="metadata_enable_tag">このタグを書き込む</string>
+    <string name="accent_modern">モダン 緑</string>
+    <string name="accent_modern_red">モダン 赤</string>
     <string name="accent_modern_blue">モダン 青</string>
     <string name="accent_modern_purple">モダン 紫</string>
     <string name="accent_modern_yellow">モダン 黄</string>
     <string name="accent_modern_orange">モダン オレンジ</string>
     <string name="accent_modern_pink">モダン ピンク</string>
     <string name="accent_modern_turquoise">モダン ターコイズ</string>
+    <string name="accent_classic">クラシック</string>
 </resources>

@@ -160,6 +160,8 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             val sheet = dialogView.parent as View
             val behavior = BottomSheetBehavior.from(sheet)
             // YTindir: the glass card's colour, round top corners and the blurred cover behind its top

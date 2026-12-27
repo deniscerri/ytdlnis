@@ -212,7 +212,7 @@
     <string name="light">Hell</string>
     <string name="quality">Qualität</string>
     <string name="system">System</string>
-    <string name="accents">Akzente</string>
+    <string name="accents">Designfarbe</string>
     <string name="high_contrast">Hoher Kontrast</string>
     <string name="pure_theme_summary">Rein Schwarzes/Weißes Design</string>
     <string name="material_you">Material You</string>
@@ -668,10 +668,13 @@
     <string name="metadata_tag_disabled">Wird nicht geschrieben</string>
     <string name="metadata_disable_tag">Dieses Tag nicht schreiben</string>
     <string name="metadata_enable_tag">Dieses Tag schreiben</string>
+    <string name="accent_modern">Modern Grün</string>
+    <string name="accent_modern_red">Modern Rot</string>
     <string name="accent_modern_blue">Modern Blau</string>
     <string name="accent_modern_purple">Modern Lila</string>
     <string name="accent_modern_yellow">Modern Gelb</string>
     <string name="accent_modern_orange">Modern Orange</string>
     <string name="accent_modern_pink">Modern Pink</string>
     <string name="accent_modern_turquoise">Modern Türkis</string>
+    <string name="accent_classic">Klassisch</string>
 </resources>

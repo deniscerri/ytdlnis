@@ -174,6 +174,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         item = _item
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             // YTindir: a panel of the glass download card
             com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)

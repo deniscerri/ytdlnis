@@ -240,7 +240,8 @@ class MainActivity : BaseActivity() {
         navigationView?.apply {
             setupWithNavController(navController)
             //terminate button
-            menu.getItem(8).setOnMenuItemClickListener {
+            // YTindir: found by its id, not its place: the menu got shorter, and a missing place crashed the app
+            menu.findItem(R.id.terminate)?.setOnMenuItemClickListener {
                 fun terminateApp() {
                     BgUtilsPoTokenGeneratorUtil.releaseServer(context, 0)
                     finishAndRemoveTask()
@@ -285,7 +286,7 @@ class MainActivity : BaseActivity() {
                 true
             }
             //settings button
-            menu.getItem(9).setOnMenuItemClickListener {
+            menu.findItem(R.id.activitySettings)?.setOnMenuItemClickListener {
                 val intent = Intent(context, SettingsActivity::class.java)
                 startActivity(intent)
                 true
@@ -315,11 +316,12 @@ class MainActivity : BaseActivity() {
     }
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         super.onSaveInstanceState(savedInstanceState)
-        savedInstanceState.putBundle("nav_state", navController.saveState())
+        // (closed before its content was set, on its way to the welcome screens)
+        if (this::navController.isInitialized) savedInstanceState.putBundle("nav_state", navController.saveState())
     }
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
-        navController.restoreState(savedInstanceState.getBundle("nav_state"))
+        if (this::navController.isInitialized) navController.restoreState(savedInstanceState.getBundle("nav_state"))
     }
 
     private fun View.visibilityChanged(action: (View) -> Unit) {

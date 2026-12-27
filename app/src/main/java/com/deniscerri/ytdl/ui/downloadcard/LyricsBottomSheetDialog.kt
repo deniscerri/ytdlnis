@@ -121,6 +121,8 @@ class LyricsBottomSheetDialog(
         offset = item.audioPreferences.lyricsOffset
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             // YTindir: a panel of the glass download card
             com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)

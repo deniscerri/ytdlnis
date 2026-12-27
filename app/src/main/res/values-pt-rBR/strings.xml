@@ -172,7 +172,7 @@
     <string name="cache_cleared">Arquivos temporários removidos</string>
     <string name="downloads_running_try_later">Já há downloads em andamento. Tente de novo mais tarde</string>
     <string name="high_contrast">Alto contraste</string>
-    <string name="accents">Cor de destaque</string>
+    <string name="accents">Cor do tema</string>
     <string name="system">Sistema</string>
     <string name="quality">Qualidade</string>
     <string name="light">Claro</string>
@@ -837,7 +837,7 @@
     <string name="download_card_commands">Comandos</string>
     <string name="download_card_incognito">Anônimo</string>
     <string name="download_card_videos">Vídeos</string>
-    <string name="accent_modern">Moderno</string>
+    <string name="accent_modern">Moderno Verde</string>
     <string name="accent_modern_red">Moderno Vermelho</string>
     <string name="accent_modern_blue">Moderno Azul</string>
     <string name="accent_modern_purple">Moderno Roxo</string>

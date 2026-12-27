@@ -50,7 +50,7 @@ class DownloadMultipleCardViewModel(application: Application) : AndroidViewModel
                 if (item.type == DownloadType.video) {
                     if (item.format.filesize <= 5L) 0L
                     else {
-                        val audioSize = if (item.videoPreferences.removeAudio) 0L
+                        val audioSize = if (item.videoPreferences.removeAudio || com.deniscerri.ytdl.util.QuickFormats.hasOwnSound(item.format)) 0L
                         else {
                             item.allFormats
                                 .filter { f -> item.videoPreferences.audioFormatIDs.contains(f.format_id) }

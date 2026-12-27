@@ -232,7 +232,7 @@
     <string name="dark">深色</string>
     <string name="quality">质量</string>
     <string name="system">跟随系统</string>
-    <string name="accents">色调</string>
+    <string name="accents">主题颜色</string>
     <string name="high_contrast">高对比度</string>
     <string name="pure_theme_summary">纯黑/白主题</string>
     <string name="ignore_battery_optimization">忽略电池优化</string>
@@ -769,10 +769,13 @@
     <string name="metadata_tag_disabled">不会被写入</string>
     <string name="metadata_disable_tag">不写入这个标签</string>
     <string name="metadata_enable_tag">写入这个标签</string>
+    <string name="accent_modern">现代绿色</string>
+    <string name="accent_modern_red">现代红色</string>
     <string name="accent_modern_blue">现代蓝色</string>
     <string name="accent_modern_purple">现代紫色</string>
     <string name="accent_modern_yellow">现代黄色</string>
     <string name="accent_modern_orange">现代橙色</string>
     <string name="accent_modern_pink">现代粉色</string>
     <string name="accent_modern_turquoise">现代青绿色</string>
+    <string name="accent_classic">经典</string>
 </resources>

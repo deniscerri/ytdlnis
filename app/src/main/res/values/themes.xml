@@ -384,14 +384,14 @@
         <item name="colorTertiary">#FFDD55</item>
     </style>
     <style name="YTindir.Modern.Orange" parent="">
-        <item name="ytindirAccent">#FF8800</item>
+        <item name="ytindirAccent">#FF6600</item>
         <item name="ytindirOnAccent">#0F0F0F</item>
-        <item name="colorPrimary">#FF8800</item>
+        <item name="colorPrimary">#FF6600</item>
         <item name="colorOnPrimary">#0F0F0F</item>
-        <item name="colorPrimaryInverse">#FF8800</item>
-        <item name="colorPrimaryContainer">#FFF2E3</item>
+        <item name="colorPrimaryInverse">#FF6600</item>
+        <item name="colorPrimaryContainer">#FFEEE3</item>
         <item name="colorOnPrimaryContainer">#0F0F0F</item>
-        <item name="colorTertiary">#FFAD55</item>
+        <item name="colorTertiary">#FF9455</item>
     </style>
     <style name="YTindir.Modern.Pink" parent="">
         <item name="ytindirAccent">#FF0099</item>

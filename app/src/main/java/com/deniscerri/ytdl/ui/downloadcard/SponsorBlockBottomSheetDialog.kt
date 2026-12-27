@@ -92,6 +92,8 @@ class SponsorBlockBottomSheetDialog(
         selected.addAll(SponsorBlockUtil.filters(item))
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             // YTindir: a panel of the glass download card
             com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()

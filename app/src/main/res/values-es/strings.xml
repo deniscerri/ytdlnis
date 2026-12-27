@@ -218,7 +218,7 @@
     <string name="quick_download">Descargas rápidas</string>
     <string name="quick_download_summary">Continúe con el proceso de descarga inmediatamente, sin obtener datos previamente</string>
     <string name="system">Sistema</string>
-    <string name="accents">Acentos</string>
+    <string name="accents">Color del tema</string>
     <string name="high_contrast">Contraste alto</string>
     <string name="pure_theme_summary">Tema blanco y negro</string>
     <string name="material_you">Material You</string>
@@ -832,7 +832,7 @@
     <string name="download_card_commands">Comandos</string>
     <string name="download_card_incognito">Incógnito</string>
     <string name="download_card_videos">Vídeos</string>
-    <string name="accent_modern">Moderno</string>
+    <string name="accent_modern">Moderno Verde</string>
     <string name="accent_modern_red">Moderno Rojo</string>
     <string name="accent_modern_blue">Moderno Azul</string>
     <string name="accent_modern_purple">Moderno Morado</string>

@@ -147,7 +147,7 @@
     <string name="clear_temporary_files">Limpar arquivos temporários</string>
     <string name="Theme">Tema</string>
     <string name="dark">Escuro</string>
-    <string name="accents">Cor de destaque</string>
+    <string name="accents">Cor do tema</string>
     <string name="high_contrast">Alto contraste</string>
     <string name="pure_theme_summary">Tema branco/preto natural</string>
     <string name="material_you">Material You</string>
@@ -531,7 +531,7 @@
     <string name="download_card_commands">Comandos</string>
     <string name="download_card_incognito">Anónimo</string>
     <string name="download_card_videos">Vídeos</string>
-    <string name="accent_modern">Moderno</string>
+    <string name="accent_modern">Moderno Verde</string>
     <string name="accent_modern_red">Moderno Vermelho</string>
     <string name="accent_modern_blue">Moderno Azul</string>
     <string name="accent_modern_purple">Moderno Roxo</string>

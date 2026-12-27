@@ -44,6 +44,7 @@ import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.QuickPick
 import com.deniscerri.ytdl.util.Subtitles
+import com.deniscerri.ytdl.util.SocialMediaUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -820,7 +821,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         if (!this::downloadItem.isInitialized) return
         val context = context ?: return
         val item = downloadItem
-        val audio = if (item.videoPreferences.removeAudio) listOf()
+        val audio = if (item.videoPreferences.removeAudio || QuickFormats.hasOwnSound(item.format)) listOf()
             else item.allFormats.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
         GlassCard.renderCapsules(view.findViewById(R.id.quality_scroll), view.findViewById(R.id.quality_row), videoCapsules())
         view.findViewById<TextView>(R.id.format_line).text =
@@ -863,28 +864,39 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         val showSize = item.downloadSections.isEmpty()
         val real = if (QuickFormats.hasNoRealFormats(item)) listOf() else item.allFormats.toList()
         val choices = QuickFormats.realVideoChoices(real, lowest = 240)
+        // TikTok's original upload has a capsule of its own, before the qualities ("Original" over "source")
+        val original = real.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) }?.let { source ->
+            val name = getString(R.string.original_source_quality)
+            val selected = SocialMediaUtil.isTikTokOriginal(item.format.format_id)
+            GlassCard.Capsule(name.substringBefore("(").trim(), name.substringAfter("(", "").substringBefore(")").trim(), selected) {
+                if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, source)
+            }
+        }
         if (choices.isNotEmpty()) {
             val audioIDs = downloadViewModel.getPreferredAudioFormats(real)
             val preferredAudio = real.filter { audioIDs.contains(it.format_id) }
             val chosenAudio = if (item.videoPreferences.removeAudio) listOf()
                 else real.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
             val chosenIsReal = real.any { it.format_id == item.format.format_id }
-            return choices.map { choice ->
+            return listOfNotNull(original) + choices.map { choice ->
                 val height = QuickFormats.qualityHeight(choice) ?: 0
                 val selected = height == chosenHeight
                 // the chosen quality shows the chosen stream (it may be another codec than the capsule's own)
                 val shown = if (selected && chosenIsReal) item.format else choice
-                val audio = if (selected && chosenIsReal) chosenAudio
+                val audio = if (QuickFormats.hasOwnSound(shown)) listOf()
+                    else if (selected && chosenIsReal) chosenAudio
                     else if (item.videoPreferences.removeAudio) listOf() else preferredAudio
                 val size = if (showSize && shown.filesize > 10L) {
                     GlassCard.sizeLabel(shown.filesize + audio.sumOf { it.filesize.coerceAtLeast(0L) })
                 } else null
                 GlassCard.Capsule(GlassCard.qualityLabel(height), size ?: GlassCard.qualityHint(height), selected,
                     fps = GlassCard.fpsOf(shown)) {
-                    if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, choice, preferredAudio)
+                    if (!selected) formatViewModel.quickPick.value =
+                        QuickPick(DownloadType.video, choice, if (QuickFormats.hasOwnSound(choice)) listOf() else preferredAudio)
                 }
             }
         }
+        if (original != null) return listOf(original)
         val placeholders = if (!nonSpecific && item.url.isYoutubeURL()) QuickFormats.videoFormats(item.container, lowest = 240)
             else genericVideoFormats.filter { QuickFormats.heightOf(it) != null }
         return placeholders.map { format ->

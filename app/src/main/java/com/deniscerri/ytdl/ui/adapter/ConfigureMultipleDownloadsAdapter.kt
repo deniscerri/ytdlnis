@@ -189,7 +189,7 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
                 FileUtil.convertFileSize(0)
             }else{
                 val preferredAudioFormatIDs = item.videoPreferences.audioFormatIDs
-                val audioFilesize = if (item.videoPreferences.removeAudio) {
+                val audioFilesize = if (item.videoPreferences.removeAudio || com.deniscerri.ytdl.util.QuickFormats.hasOwnSound(item.format)) {
                     0
                 }else{
                     item.allFormats

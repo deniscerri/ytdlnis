@@ -231,7 +231,7 @@
     <string name="quality">품질</string>
     <string name="format_filtering_hint">이 옵션을 사용하려면 모든 항목이 동일한 유형이어야 합니다</string>
     <string name="light">라이트</string>
-    <string name="accents">색상</string>
+    <string name="accents">테마 색상</string>
     <string name="high_contrast">고대비</string>
     <string name="system">시스템</string>
     <string name="red">빨간색</string>
@@ -758,10 +758,13 @@
     <string name="metadata_tag_disabled">쓰지 않음</string>
     <string name="metadata_disable_tag">이 태그 쓰지 않기</string>
     <string name="metadata_enable_tag">이 태그 쓰기</string>
+    <string name="accent_modern">모던 초록색</string>
+    <string name="accent_modern_red">모던 빨간색</string>
     <string name="accent_modern_blue">모던 파란색</string>
     <string name="accent_modern_purple">모던 보라색</string>
     <string name="accent_modern_yellow">모던 노란색</string>
     <string name="accent_modern_orange">모던 주황색</string>
     <string name="accent_modern_pink">모던 분홍색</string>
     <string name="accent_modern_turquoise">모던 청록색</string>
+    <string name="accent_classic">클래식</string>
 </resources>

@@ -242,7 +242,7 @@
     <string name="light">Light</string>
     <string name="quality">Quality</string>
     <string name="system">System</string>
-    <string name="accents">Accents</string>
+    <string name="accents">Theme color</string>
     <string name="high_contrast">High contrast</string>
     <string name="pure_theme_summary">Pure black / white theme</string>
     <string name="material_you">Material You</string>
@@ -845,7 +845,7 @@
     <string name="download_card_commands">Commands</string>
     <string name="download_card_incognito">Incognito</string>
     <string name="download_card_videos">Videos</string>
-    <string name="accent_modern">Modern</string>
+    <string name="accent_modern">Modern Green</string>
     <string name="accent_modern_red">Modern Red</string>
     <string name="accent_modern_blue">Modern Blue</string>
     <string name="accent_modern_purple">Modern Purple</string>

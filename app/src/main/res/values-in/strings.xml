@@ -214,7 +214,7 @@
     <string name="quality">Kualitas</string>
     <string name="high_contrast">Kontras tinggi</string>
     <string name="system">Sistem</string>
-    <string name="accents">Aksen</string>
+    <string name="accents">Warna tema</string>
     <string name="yellow">Kuning</string>
     <string name="green">Hijau</string>
     <string name="blue">Biru</string>
@@ -769,10 +769,13 @@
     <string name="metadata_tag_disabled">Tidak akan ditulis</string>
     <string name="metadata_disable_tag">Jangan tulis tag ini</string>
     <string name="metadata_enable_tag">Tulis tag ini</string>
+    <string name="accent_modern">Modern Hijau</string>
+    <string name="accent_modern_red">Modern Merah</string>
     <string name="accent_modern_blue">Modern Biru</string>
     <string name="accent_modern_purple">Modern Ungu</string>
     <string name="accent_modern_yellow">Modern Kuning</string>
     <string name="accent_modern_orange">Modern Oranye</string>
     <string name="accent_modern_pink">Modern Merah Muda</string>
     <string name="accent_modern_turquoise">Modern Toska</string>
+    <string name="accent_classic">Klasik</string>
 </resources>

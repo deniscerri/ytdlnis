@@ -209,7 +209,7 @@ object UiUtil {
 
 
         var filesize = chosenFormat.filesize
-        if (!audioFormats.isNullOrEmpty() && filesize > 10L) filesize += audioFormats.sumOf { it.filesize }
+        if (!audioFormats.isNullOrEmpty() && filesize > 10L && !QuickFormats.hasOwnSound(chosenFormat)) filesize += audioFormats.sumOf { it.filesize }
         val isApprox = chosenFormat.isFilesizeApprox || audioFormats?.any { it.isFilesizeApprox } == true
         formatCard.findViewById<TextView>(R.id.file_size).apply {
             @Suppress("UNCHECKED_CAST")

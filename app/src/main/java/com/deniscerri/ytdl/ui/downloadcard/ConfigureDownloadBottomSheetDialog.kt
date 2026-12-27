@@ -39,21 +39,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: DownloadItem, private val listener: OnDownloadItemUpdateListener) : BottomSheetDialogFragment() {
+class ConfigureDownloadBottomSheetDialog(private val _item: DownloadItem? = null, private val listener: OnDownloadItemUpdateListener? = null) : BottomSheetDialogFragment() {
+    private lateinit var currentDownloadItem: DownloadItem
     private lateinit var tabLayout: TabLayout
     private lateinit var viewPager2: ViewPager2
     private lateinit var fragmentAdapter : DownloadFragmentAdapter
     private lateinit var downloadViewModel: DownloadViewModel
     private lateinit var commandTemplateViewModel: CommandTemplateViewModel
     private lateinit var behavior: BottomSheetBehavior<View>
-    private lateinit var onDownloadItemUpdateListener: OnDownloadItemUpdateListener
     private lateinit var sharedPreferences : SharedPreferences
-    private var incognito: Boolean = currentDownloadItem.incognito
+    private var incognito: Boolean = _item?.incognito == true
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
         commandTemplateViewModel = ViewModelProvider(requireActivity())[CommandTemplateViewModel::class.java]
-        onDownloadItemUpdateListener = listener
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
     }
 
@@ -66,6 +65,12 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
     @SuppressLint("RestrictedApi")
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
+        // YTindir: made again without its item (the screen was turned): it closes, the list under it stays
+        if (_item == null) {
+            dismiss()
+            return
+        }
+        currentDownloadItem = _item
         val view = LayoutInflater.from(context).inflate(R.layout.configure_download_bottom_sheet, null)
         dialog.setContentView(view)
         // YTindir: the glass card's look, the cover blurred behind its top
@@ -73,6 +78,8 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
         backdrop.load(currentDownloadItem.thumb)
         dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             FloatingNavUtil.styleGlassSheet(view.parent as? View, view)
             val displayMetrics = DisplayMetrics()
@@ -217,7 +224,7 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
         val ok = view.findViewById<Button>(R.id.bottom_sheet_ok)
         ok!!.setOnClickListener {
             val item = getDownloadItem()
-            onDownloadItemUpdateListener.onDownloadItemUpdate(item)
+            listener?.onDownloadItemUpdate(item)
             dismiss()
         }
 

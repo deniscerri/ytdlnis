@@ -10,6 +10,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.DynamicDrawableSpan
@@ -207,7 +208,8 @@ object GlassCard {
                 if (w != null && h != null && w > 0 && h > 0) parts.add("$w×$h")
                 else QuickFormats.heightOf(format)?.let { parts.add("${it}p") }
                 QuickFormats.fps(format)?.let { parts.add("$it\u00A0fps") }
-                QuickFormats.codecLabel(format).takeIf { it.isNotBlank() }?.let { parts.add(it) }
+                (QuickFormats.codecLabel(format).takeIf { it.isNotBlank() }
+                    ?: format.format_note.takeIf { com.deniscerri.ytdl.util.SocialMediaUtil.isTikTokOriginal(format.format_id) })?.let { parts.add(it) }
                 bitrateLabel(format)?.let { parts.add(it) }
             }
             else -> noteLabel(context, format.format_note)?.let { parts.add(it) }
@@ -460,14 +462,24 @@ object GlassCard {
         val site = if (!isLink) null else runCatching {
             java.net.URI(url).host?.removePrefix("www.")?.removePrefix("m.")
         }.getOrNull()
+        // the site and the link icon always stay in sight: a long name gets what they leave of the line
+        // (the sheets are as wide as the screen, 640dp at most)
+        val density = context.resources.displayMetrics.density
+        val iconSize = (18 * density).toInt()
+        val margins = (textView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { it.leftMargin + it.rightMargin } ?: 0
+        val line = minOf(context.resources.displayMetrics.widthPixels, (640 * density).toInt()) -
+            margins - textView.paddingLeft - textView.paddingRight - 4 * density
+        val iconSpace = if (isLink && showLink) textView.paint.measureText("  ") + iconSize else 0f
+        val siteName = site?.let { TextUtils.ellipsize(it, textView.paint, line - iconSpace, TextUtils.TruncateAt.MIDDLE).toString() }
+        val siteSpace = if (siteName.isNullOrBlank()) 0f else textView.paint.measureText(" · $siteName")
         val meta = SpannableStringBuilder()
         author.trim().takeIf { it.isNotBlank() }?.let {
-            meta.append(if (it.length > 32) it.take(31).trimEnd() + "…" else it)
+            meta.append(TextUtils.ellipsize(it, textView.paint, maxOf(0f, line - iconSpace - siteSpace), TextUtils.TruncateAt.END))
         }
-        if (!site.isNullOrBlank()) {
+        if (!siteName.isNullOrBlank()) {
             if (meta.isNotEmpty()) meta.append(" · ")
             val start = meta.length
-            meta.append(site)
+            meta.append(siteName)
             meta.setSpan(object : ClickableSpan() {
                 override fun onClick(widget: View) { runCatching { UiUtil.openLinkIntent(context, url) } }
                 override fun updateDrawState(ds: TextPaint) {
@@ -481,8 +493,7 @@ object GlassCard {
             val start = meta.length
             meta.append("\uFFFC")
             ContextCompat.getDrawable(context, R.drawable.ic_link)?.mutate()?.let { icon ->
-                val size = (18 * context.resources.displayMetrics.density).toInt()
-                icon.setBounds(0, 0, size, size)
+                icon.setBounds(0, 0, iconSize, iconSize)
                 DrawableCompat.setTint(icon, ContextCompat.getColor(context, R.color.glass_text))
                 meta.setSpan(ImageSpan(icon, centred()), start, meta.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -591,7 +602,7 @@ object GlassCard {
                     QuickFormats.codecLabel(format).takeIf { it.isNotBlank() },
                     QuickFormats.fps(format)?.let { "$it\u00A0fps" },
                     if (hasAudio) audioCodecName(format.acodec)?.let { "+ $it" } else null
-                ).joinToString(" · ")
+                ).joinToString(" · ").removePrefix("+ ")
                 container?.let { detail.add(it) }
                 val w = format.width
                 val h = format.height
@@ -637,7 +648,7 @@ object GlassCard {
             text = joined
             isVisible = detail.isNotEmpty()
         }
-        row.findViewById<TextView>(R.id.row_size).text = sizeLabel(format.filesize) ?: if (generic) "" else "?"
+        row.findViewById<TextView>(R.id.row_size).text = sizeLabel(format.filesize).orEmpty()
         row.contentDescription = listOf(quality, badge, title, detail.joinToString(", "), sizeLabel(format.filesize))
             .filter { !it.isNullOrBlank() }.joinToString(", ")
     }

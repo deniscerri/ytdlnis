@@ -219,18 +219,40 @@ object QuickFormats {
      * (H.264 up to 1080p, AV1 or VP9 above), instead of every codec of every quality. Videos with the
      * audio in them are left out when the quality has a video-only stream. Audio formats and the
      * dubbed videos (their own group) stay as they are.
+     * [preferSilent] false (other sites): exactly the stream the card's capsule stands for, also when its sound
+     * is in it (Facebook's 720p H.264 file).
      */
-    fun oneVideoPerQuality(formats: List<Format>): List<Format> {
+    fun oneVideoPerQuality(formats: List<Format>, preferSilent: Boolean = true): List<Format> {
         val originals = originalLanguages(formats)
         val videos = formats.filter { it.isVideo() && !it.format_id.contains("ytdlnisgeneric") &&
             (originals == null || !isDubbed(it, originals)) }
         if (videos.isEmpty()) return formats
         val keep = videos.groupBy { f -> heightOf(f)?.let { qualityOf(it) } }.mapNotNull { (height, group) ->
-            val videoOnly = group.filter { it.acodec.isBlank() || it.acodec == "none" }
+            val videoOnly = if (preferSilent) group.filter { it.acodec.isBlank() || it.acodec == "none" } else listOf()
             bestOfQuality(height ?: 0, videoOnly.ifEmpty { group })
         }.toSet()
         return formats.filter { it !in videos || it in keep }
     }
+
+    /**
+     * The same file listed more than once (TikTok names it once for every server that has it) kept once: the
+     * same codecs, picture, frame rate, bitrate, size, language and note. The first one stays, or the one with
+     * sound when a copy has none. Formats with no size and no bitrate are never taken for copies.
+     */
+    fun withoutCopies(formats: List<Format>): List<Format> {
+        val silent: (Format) -> Boolean = { it.acodec.isBlank() || it.acodec == "none" }
+        val sameFile: (Format) -> Any = { f -> listOf(f.container, f.vcodec, f.width, f.height, f.fps, f.tbr, f.filesize, f.lang, f.format_note) }
+        val keep = formats.groupBy(sameFile).values.flatMap { group ->
+            val first = group.first()
+            if (first.filesize <= 0L && first.tbrValue() <= 0f) group
+            else (group.filterNot(silent).ifEmpty { group }).distinctBy { it.acodec }
+        }
+        return formats.filter { f -> keep.any { it === f } }
+    }
+
+    /** a video with its sound in the same file: it needs no audio stream beside it */
+    fun hasOwnSound(format: Format): Boolean =
+        format.isVideo() && format.acodec.isNotBlank() && format.acodec != "none" && format.acodec != "unknown"
 
     /**
      * The videos the "All formats" list can't say anything about (no codec, size or bitrate, like
@@ -342,6 +364,9 @@ object QuickFormats {
         format.isAv1() -> "AV1"
         format.isVp9() -> "VP9"
         format.vcodec.startsWith("hev") || format.vcodec.startsWith("hvc") -> "HEVC"
+        format.vcodec.startsWith("h265") -> "H.265"
+        // TikTok's original upload: its codec isn't known before it downloads
+        format.vcodec == "source" -> ""
         else -> format.vcodec.substringBefore(".").uppercase()
     }
 

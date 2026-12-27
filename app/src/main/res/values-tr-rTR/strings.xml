@@ -232,7 +232,7 @@
     <string name="light">Açık</string>
     <string name="quality">Kalite</string>
     <string name="system">Sistem</string>
-    <string name="accents">Vurgu rengi</string>
+    <string name="accents">Tema rengi</string>
     <string name="high_contrast">Yüksek kontrast</string>
     <string name="pure_theme_summary">Saf siyah / beyaz tema</string>
     <string name="material_you">Material You</string>
@@ -840,8 +840,8 @@
     <string name="download_card_commands">Komutlar</string>
     <string name="download_card_incognito">Gizli</string>
     <string name="download_card_videos">Videolar</string>
-    <string name="accent_modern">Modern</string>
-    <string name="accent_modern_red">Modern Red</string>
+    <string name="accent_modern">Modern Yeşil</string>
+    <string name="accent_modern_red">Modern Kırmızı</string>
     <string name="accent_modern_blue">Modern Mavi</string>
     <string name="accent_modern_purple">Modern Mor</string>
     <string name="accent_modern_yellow">Modern Sarı</string>

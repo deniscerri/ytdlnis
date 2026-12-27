@@ -143,7 +143,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        val downloadItem = getDownloadItem()
+        // YTindir: turned or left before the card was ready: it opens again from the link's data
+        val downloadItem = runCatching { getDownloadItem() }.getOrNull() ?: return
         downloadCardViewModel.setResultItem(result)
         downloadCardViewModel.setDownloadItem(downloadItem)
         arguments?.putSerializable("type", downloadItem.type)
@@ -193,6 +194,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     @SuppressLint("RestrictedApi", "InflateParams")
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
+        // YTindir: made again without its data (the app was closed in the background): it closes, see onCreate
+        if (!this::result.isInitialized) return
         view = LayoutInflater.from(context).inflate(R.layout.download_bottom_sheet, null)
         // YTindir: the glass background, drawn in one piece (see GlassBackdrop)
         backdrop = GlassBackdrop(requireContext()).also { view.background = it }
@@ -202,6 +205,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             // YTindir: the glass card: its own colour, rounder corners, the blurred cover behind its top
             backdrop = FloatingNavUtil.styleGlassSheet(view.parent as? View, view)

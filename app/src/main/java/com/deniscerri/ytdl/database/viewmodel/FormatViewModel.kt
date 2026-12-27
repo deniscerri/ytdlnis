@@ -136,11 +136,10 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                     // YTindir: no low quality audio, videos below 240p or HLS audio copies (when the link has better ones)
                     chosenFormats = QuickFormats.withoutLowQualities(formats)
                     // YTindir: YouTube: one video per quality, as in the quick list; Instagram too (it lists
-                    // up to four bitrates of a quality) and Facebook (up to six), without the videos nothing is known
-                    // about (Facebook's "hd" and "sd" files, a 720p and a smaller copy of the listed ones)
+                    // up to four bitrates of a quality) and Facebook (up to six), without the videos nothing is known about
                     if (items.first().url.isYoutubeURL()) chosenFormats = QuickFormats.oneVideoPerQuality(chosenFormats)
                     if (SocialMediaUtil.siteOf(items.first().url) in listOf(SocialMediaUtil.Site.INSTAGRAM, SocialMediaUtil.Site.FACEBOOK)) {
-                        chosenFormats = QuickFormats.oneVideoPerQuality(QuickFormats.withoutUnknownVideos(chosenFormats))
+                        chosenFormats = QuickFormats.oneVideoPerQuality(QuickFormats.withoutUnknownVideos(chosenFormats), preferSilent = false)
                     }
                     if(!isMissingFormats.value){
                         if(items.first().type == DownloadType.audio){

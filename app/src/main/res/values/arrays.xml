@@ -1649,8 +1649,8 @@
         <item>@string/accent_modern_orange</item>
         <item>@string/accent_modern_pink</item>
         <item>@string/accent_modern_turquoise</item>
-        <item>@string/accent_classic</item>
         <item>@string/material_you</item>
+        <item>@string/accent_classic</item>
     </array>
     <array name="ytindr_accents_values">
         <item>modern</item>
@@ -1661,8 +1661,8 @@
         <item>modern_orange</item>
         <item>modern_pink</item>
         <item>modern_turquoise</item>
-        <item>ytindr</item>
         <item>Default</item>
+        <item>ytindr</item>
     </array>
 
     <!-- YTindir: shipped languages -->

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: the home screen's filter and sort chips, under its search bar: the same ones in every fragment_home (upright, sideways, tablets) -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <HorizontalScrollView
+        android:id="@+id/playlist_selection_chips_scrollview"
+        android:layout_width="wrap_content"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_scrollFlags="scroll|enterAlways"
+        android:layout_height="wrap_content">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:layout_height="wrap_content">
+            <com.google.android.material.chip.ChipGroup
+                android:layout_width="wrap_content"
+                app:selectionRequired="false"
+                android:id="@+id/playlist_selection_chips"
+                app:singleSelection="true"
+                android:layout_height="wrap_content">
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/all"
+                    style="@style/YTindir.Glass.Chip.Filter.Home"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/all"
+                    android:tag="all"
+                    android:checked="true"
+                    android:minWidth="30dp"
+                    app:cornerRadius="10dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+            </com.google.android.material.chip.ChipGroup>
+        </LinearLayout>
+    </HorizontalScrollView>
+    <!-- YTindir: sorting the search results (relevance, newest, most viewed, oldest) -->
+    <HorizontalScrollView
+        android:id="@+id/result_sort_scrollview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_scrollFlags="scroll|enterAlways">
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/result_sort_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            app:chipSpacingHorizontal="8dp"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sort_relevance"
+                style="@style/YTindir.Glass.Chip.Filter.Home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:tag="relevance"
+                android:text="@string/sort_relevance" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sort_newest"
+                style="@style/YTindir.Glass.Chip.Filter.Home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="newest"
+                android:text="@string/sort_newest" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sort_views"
+                style="@style/YTindir.Glass.Chip.Filter.Home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="views"
+                android:text="@string/sort_most_viewed" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sort_oldest"
+                style="@style/YTindir.Glass.Chip.Filter.Home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="oldest"
+                android:text="@string/sort_oldest" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+</merge>

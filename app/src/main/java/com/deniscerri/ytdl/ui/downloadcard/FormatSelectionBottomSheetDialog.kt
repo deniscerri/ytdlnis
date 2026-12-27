@@ -99,10 +99,18 @@ class FormatSelectionBottomSheetDialog(
     @SuppressLint("RestrictedApi")
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
+        // YTindir: made again without the card's listener (the screen was turned): a choice would have nowhere
+        // to go, it closes and the card under it stays
+        if (_listener == null && _multipleFormatsListener == null) {
+            dismiss()
+            return
+        }
         view = LayoutInflater.from(context).inflate(R.layout.format_select_bottom_sheet, null)
         dialog.setContentView(view)
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             // YTindir: a panel of the glass download card
             com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)

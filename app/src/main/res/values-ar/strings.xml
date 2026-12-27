@@ -219,7 +219,7 @@
     <string name="preferred_locale">المنطقة المفضلة</string>
     <string name="quick_download_summary">استمر في عملية التنزيل فورًا، دون جلب البيانات مسبقًا</string>
     <string name="system">تبعًا للنظام</string>
-    <string name="accents">التلوين</string>
+    <string name="accents">لون المظهر</string>
     <string name="high_contrast">تباين عالي</string>
     <string name="pure_theme_summary">سمة حالكة السواد/بيضاء</string>
     <string name="material_you">متيريال يو</string>
@@ -773,10 +773,13 @@
     <string name="metadata_tag_disabled">لن يُكتب</string>
     <string name="metadata_disable_tag">عدم كتابة هذا الوسم</string>
     <string name="metadata_enable_tag">كتابة هذا الوسم</string>
+    <string name="accent_modern">عصري أخضر</string>
+    <string name="accent_modern_red">عصري أحمر</string>
     <string name="accent_modern_blue">عصري أزرق</string>
     <string name="accent_modern_purple">عصري بنفسجي</string>
     <string name="accent_modern_yellow">عصري أصفر</string>
     <string name="accent_modern_orange">عصري برتقالي</string>
     <string name="accent_modern_pink">عصري وردي</string>
     <string name="accent_modern_turquoise">عصري فيروزي</string>
+    <string name="accent_classic">كلاسيكي</string>
 </resources>

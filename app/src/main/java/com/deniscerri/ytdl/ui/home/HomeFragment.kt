@@ -240,8 +240,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         // YTindir: sorting chips, shown when the results know their views or upload dates
         val sortScroll = view.findViewById<HorizontalScrollView>(R.id.result_sort_scrollview)
-        val sortChips = view.findViewById<ChipGroup>(R.id.result_sort_chips)
-        sortChips.children.forEach { c ->
+        val sortChips = view.findViewById<ChipGroup?>(R.id.result_sort_chips)
+        sortChips?.children?.forEach { c ->
             val chip = c as Chip
             chip.isChecked = chip.tag == resultViewModel.sortOrder.value
             chip.setOnClickListener {
@@ -252,10 +252,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             combine(resultViewModel.sortableCount, resultViewModel.totalCount) { sortable, total -> sortable > 1 && total > 1 }
                 .collectLatest { show ->
-                    sortScroll.isVisible = show
+                    sortScroll?.isVisible = show
                     if (!show && resultViewModel.sortOrder.value != "relevance") {
                         resultViewModel.setSortOrder("relevance")
-                        (sortChips.findViewWithTag<Chip>("relevance"))?.isChecked = true
+                        sortChips?.findViewWithTag<Chip>("relevance")?.isChecked = true
                     }
                 }
         }

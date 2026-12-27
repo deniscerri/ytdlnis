@@ -40,6 +40,7 @@ import com.deniscerri.ytdl.util.FileNameCleaner
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.XheAacConverter
 import com.deniscerri.ytdl.util.FormatUtil
+import com.deniscerri.ytdl.util.MetaCdn
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.SiteImages
 import com.deniscerri.ytdl.util.SocialMediaUtil
@@ -491,7 +492,12 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     // a whole carousel: "username_postid" for it too, not its caption or nothing
                     SocialMediaUtil.fileTitle(site, jsonObject, url, author)?.let { title = it }
                 }
-                addSourceFormats(site, formats)
+                // (a post with several videos: only the first one's sizes are asked for, the others' are estimates)
+                addSourceFormats(site, formats, askSizes = (playlistIndex ?: 0) <= 1)
+                // Instagram often doesn't tell the length: from the video's own links
+                if (duration == "-1" && jsonObject.getStringByAny("_type") != "playlist") {
+                    MetaCdn.secondsOf(formats)?.let { duration = it.toStringDuration(Locale.US) }
+                }
             }
             trimVideoSiteFormats(url, formats)
 
@@ -811,7 +817,20 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     // when the download starts (see DownloadWorker), with TikTok's best format as the fallback
     // X: its http files fail to download and report much larger sizes than they are, so only its
     // hls streams are offered (when it has any)
-    private fun addSourceFormats(site: SocialMediaUtil.Site, formats: MutableList<Format>) {
+    private fun addSourceFormats(site: SocialMediaUtil.Site, formats: MutableList<Format>, askSizes: Boolean = true) {
+        // YTindir: Instagram and Facebook: the "sd" and "hd" files' quality, and the sizes yt-dlp doesn't know.
+        // Instagram's "1", "2", "3" (copies of the qualities it lists) only when there is nothing else
+        if (site == SocialMediaUtil.Site.INSTAGRAM || site == SocialMediaUtil.Site.FACEBOOK) {
+            val hasKnown = formats.any { (it.height ?: 0) > 0 }
+            if (site == SocialMediaUtil.Site.FACEBOOK || !hasKnown) MetaCdn.nameFiles(formats)
+            val listed = if (site == SocialMediaUtil.Site.INSTAGRAM && hasKnown) {
+                formats.filter { it.vcodec == "none" || (it.height ?: 0) > 0 }
+            } else formats
+            MetaCdn.estimateSizes(listed, MetaCdn.secondsOf(formats))
+            // (not with a proxy, these requests wouldn't go through it, and not in the weak network mode)
+            if (askSizes && !isLowDataMode() && sharedPreferences.getString("proxy", "").isNullOrBlank()) MetaCdn.readSizes(listed)
+            return
+        }
         if (site == SocialMediaUtil.Site.X) {
             val isHttp = { f: Format -> f.format_id.startsWith("http-") }
             if (formats.any { it.format_id.startsWith("hls-") && it.vcodec.isNotBlank() && it.vcodec != "none" }) {
@@ -838,6 +857,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             return
         }
         if (site != SocialMediaUtil.Site.TIKTOK) return
+        // each file is listed once for every server that has it ("…-0", "…-1")
+        QuickFormats.withoutCopies(formats).let { once -> formats.retainAll { f -> once.any { it === f } } }
         // (a list yt-dlp couldn't read at all, TikTok's HTTP 403, still gets the original)
         if (formats.isNotEmpty() && formats.none { it.vcodec.isNotBlank() && it.vcodec != "none" }) return
         if (formats.any { SocialMediaUtil.isTikTokOriginal(it.format_id) }) return
@@ -965,7 +986,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     formatProper.format_note = format.getString("format_note").uppercase().removeSuffix("AUDIO").trim() + " AUDIO"
                 }
             }
-            if (!resolution.isNullOrBlank() && resolution != "audio only") {
+            // (JSON's null reads as the text "null": TikTok's "watermarked (null)")
+            if (!resolution.isNullOrBlank() && resolution != "audio only" && resolution != "null") {
                 formatProper.format_note = "${formatProper.format_note} (${resolution})"
             }
         }
