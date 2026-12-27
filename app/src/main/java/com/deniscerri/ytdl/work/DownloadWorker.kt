@@ -315,7 +315,8 @@ class DownloadWorker(
 
                                 val failedEngine = downloadItem.engine
                                 val otherEngine = Engine.entries.first { it != failedEngine }
-                                val canFallBack = downloadItem.type != DownloadType.command &&
+                                val canFallBack = sharedPreferences.getBoolean("engine_fallback", false) &&
+                                    downloadItem.type != DownloadType.command &&
                                     e !is RuntimeManager.CanceledException && !this@DownloadWorker.isStopped &&
                                     resultRepo.getEngineSupport(downloadItem.url).supports(otherEngine)
                                 // cancelled or paused during the support check, there was no process to kill

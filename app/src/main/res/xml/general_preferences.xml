@@ -200,6 +200,14 @@
             app:useSimpleSummaryProvider="true"
             app:title="@string/preferred_download_engine" />
 
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="false"
+            app:icon="@drawable/ic_refresh"
+            app:key="engine_fallback"
+            app:summary="@string/engine_fallback_summary"
+            app:title="@string/engine_fallback" />
+
 
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
