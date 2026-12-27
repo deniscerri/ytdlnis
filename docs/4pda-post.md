@@ -9,7 +9,7 @@ How to fill it in:
 - The "What's new" lists: the Russian notes (`notes:ru`) from `release-notes/vX.Y.Z.md`, each line starting with `•`
 - The second section is `🔧 Другие улучшения:` (the notes' "Other improvements"); there is no "bug fixes and other improvements" line at the end
 - The arm64 APK (`YTindir-vX.Y.Z.apk`) is attached to the post on 4PDA, under the first ▷ line
-- `SIZE`: the universal APK's size in MB (decimal, as the release page shows it)
+- `SIZE`: the universal APK's size in MB, as the release page shows it
 - The universal APK's link is the release's own file (`vX.Y.Z-buildBUILD`), so an older post keeps
   giving its own version
 
@@ -118,5 +118,5 @@ How to fill it in:
 ▷ [b][color="#00cc66"]YTindir[/color][/b] v3.0.0 ✓
 
 ▷ [b][color="#00cc66"]YTindir[/color][/b] v3.0.0 (universal) ✓
-[url="https://github.com/RAMiK4/ytindir/releases/download/v3.0.0-build175/YTindir-v3.0.0_universal.apk"][color="#808080"]YTindir-v3.0.0_universal.apk[/color][/url] (197.1 МБ)
+[url="https://github.com/RAMiK4/ytindir/releases/download/v3.0.0-build175/YTindir-v3.0.0_universal.apk"][color="#808080"]YTindir-v3.0.0_universal.apk[/color][/url] (188 МБ)
 ```
