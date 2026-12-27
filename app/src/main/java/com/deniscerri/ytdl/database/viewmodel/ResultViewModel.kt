@@ -94,6 +94,10 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     var updateResultData: MutableStateFlow<List<ResultItem?>?> = MutableStateFlow(null)
     private var updateResultDataJob : Job? = null
 
+    /** YTindir: the link's data from YouTube's own answer, shown until yt-dlp's list is there */
+    val earlyResultData: MutableStateFlow<ResultItem?> = MutableStateFlow(null)
+    private var earlyResultDataJob: Job? = null
+
     val updatingFormats: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateFormatsResultData: MutableStateFlow<MutableList<Format>?> = MutableStateFlow(null)
     private var updateFormatsResultDataJob: Job? = null
@@ -468,6 +472,22 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
 
+    /** YTindir: the title, qualities and sizes of a YouTube video at once; nothing happens when it can't */
+    fun loadEarlyData(url: String) {
+        earlyResultDataJob?.cancel(CancellationException())
+        earlyResultData.value = null
+        earlyResultDataJob = viewModelScope.launch(Dispatchers.IO) {
+            val early = repository.getEarlyYoutubeData(url) ?: return@launch
+            ensureActive()
+            earlyResultData.value = early
+        }
+    }
+
+    fun cancelEarlyData() {
+        earlyResultDataJob?.cancel(CancellationException())
+        earlyResultData.value = null
+    }
+
     suspend fun updateItemData(res: ResultItem){
         if (updateResultDataJob?.isActive == true) return
         updateResultData.emit(null)
@@ -566,6 +586,10 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     suspend fun getStreamingUrlAndChapters(url: String, skipNewPipe: Boolean = false) : Pair<List<String>, List<ChapterItem>?> {
         return repository.getStreamingUrlAndChapters(url, skipNewPipe)
+    }
+
+    suspend fun getMuxedStreamUrl(url: String) : Result<String> {
+        return repository.getMuxedStreamUrl(url)
     }
 
     fun getItemIDsNotPresentIn(not: List<Long>) : List<Long> {

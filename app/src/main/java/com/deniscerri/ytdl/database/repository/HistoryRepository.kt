@@ -2,6 +2,7 @@ package com.deniscerri.ytdl.database.repository
 
 import androidx.paging.PagingSource
 import com.deniscerri.ytdl.database.DBManager.SORTING
+import com.deniscerri.ytdl.database.Pagination
 import com.deniscerri.ytdl.database.dao.HistoryDao
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.HistoryItem
@@ -25,7 +26,9 @@ class HistoryRepository(private val historyDao: HistoryDao) {
     }
 
     fun getAll() : List<HistoryItem> {
-        return historyDao.getAllHistoryList()
+        return Pagination.keysetAsc({ it.id }) { afterId, limit ->
+            historyDao.getAllHistoryListPaged(afterId, limit)
+        }
     }
 
     fun getAllByURL(url: String) : List<HistoryItem> {
@@ -36,10 +39,6 @@ class HistoryRepository(private val historyDao: HistoryDao) {
         return historyDao.getAllHistoryByURLAndType(url, type)
     }
 
-    fun getAllByIDs(ids: List<Long>) : List<HistoryItem> {
-        return historyDao.getAllHistoryByIDs(ids)
-    }
-
     data class HistoryIDsAndPaths(
         val id: Long,
         val downloadPath: List<String>
@@ -47,7 +46,7 @@ class HistoryRepository(private val historyDao: HistoryDao) {
 
     fun getFilteredIDs (query : String, type : String, site : String, sortType: HistorySortType, sort: SORTING, statusFilter: HistoryViewModel.HistoryStatus) : List<Long> {
         var filtered = when(sortType){
-            HistorySortType.DATE ->  historyDao.getHistoryIDsSortedByID(query, type, site, sort.toString())
+            HistorySortType.DATE ->  historyDao.getHistoryIDsSortedByTime(query, type, site, sort.toString())
             HistorySortType.TITLE ->  historyDao.getHistoryIDsSortedByTitle(query, type, site, sort.toString())
             HistorySortType.AUTHOR ->  historyDao.getHistoryIDsSortedByAuthor(query, type, site, sort.toString())
             HistorySortType.FILESIZE -> historyDao.getHistoryIDsSortedByFilesize(query, type, site, sort.toString())
@@ -67,7 +66,7 @@ class HistoryRepository(private val historyDao: HistoryDao) {
 
     fun getPaginatedSource(query : String, type : String, site : String, sortType: HistorySortType, sort: SORTING) : PagingSource<Int, HistoryItem> {
         val source = when(sortType){
-            HistorySortType.DATE ->  historyDao.getHistorySortedByIDPaginated(query, type, site, sort.toString())
+            HistorySortType.DATE ->  historyDao.getHistorySortedByTimePaginated(query, type, site, sort.toString())
             HistorySortType.TITLE ->  historyDao.getHistorySortedByTitlePaginated(query, type, site, sort.toString())
             HistorySortType.AUTHOR ->  historyDao.getHistorySortedByAuthorPaginated(query, type, site, sort.toString())
             HistorySortType.FILESIZE ->  {
@@ -94,7 +93,7 @@ class HistoryRepository(private val historyDao: HistoryDao) {
 
     suspend fun deleteAll(deleteFile: Boolean = false){
         if (deleteFile){
-            historyDao.getAllHistoryList().forEach { item ->
+            getAll().forEach { item ->
                 item.downloadPath.forEach {
                     FileUtil.deleteFile(it)
                 }

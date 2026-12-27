@@ -5,7 +5,6 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.method.DigitsKeyListener
@@ -22,18 +21,16 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.MediaItem.fromUri
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.ui.PlayerView
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.R
@@ -45,7 +42,10 @@ import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.Extensions.toStringTimeStamp
 import com.deniscerri.ytdl.util.Extensions.tryConvertToTimestamp
 import com.deniscerri.ytdl.util.UiUtil
+import com.deniscerri.ytdl.util.PreviewStream
 import com.deniscerri.ytdl.util.VideoPlayerUtil
+import com.deniscerri.ytdl.util.extractors.SkipSegments
+import com.deniscerri.ytdl.util.extractors.SponsorBlockUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -113,6 +113,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
     private var startTimestamp = 0L
     private var endTimestamp = 0L
+    //parts SponsorBlock removes from the download, a cut can't start or end in them
+    private var skips = SkipSegments()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         resultViewModel = ViewModelProvider(this)[ResultViewModel::class.java]
@@ -256,52 +258,41 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         if (item.downloadSections.isBlank()) cutSection.visibility = View.VISIBLE
         else cutListSection.visibility = View.VISIBLE
 
-        lifecycleScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    if (urls.isNullOrEmpty()) {
-                        resultViewModel.getStreamingUrlAndChapters(item.url)
-                    }else{
-                        Pair(urls.split("\n"), chapters)
-                    }
-                }
-
-                if (data.first.isEmpty()) throw Exception("No Data found!")
-
-                if (chapters!!.isEmpty() && urls!!.isBlank()){
-                    chapters = data.second
-                }
-
-                val urls = data.first
-                if (urls.size == 2){
-                    val audioSource : MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(urls[0])))
-                    val videoSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(urls[1])))
-                    player.setMediaSource(MergingMediaSource(videoSource, audioSource))
-                }else{
-                    player.addMediaItem(fromUri(Uri.parse(urls[0])))
-                }
-
-                progress.visibility = View.GONE
-                populateSuggestedChapters()
-
-                player.prepare()
-                player.play()
-            }catch (e: Exception){
-                progress.visibility = View.GONE
+        val stream = PreviewStream(requireContext(), player, lifecycleScope, urls,
+            fetchUrls = {
+                val (streams, found) = resultViewModel.getStreamingUrlAndChapters(item.url)
+                if (chapters!!.isEmpty()) chapters = found.orEmpty()
+                streams
+            },
+            onLoading = { loading ->
+                if (loading) frame.visibility = View.VISIBLE
+                progress.visibility = if (loading) View.VISIBLE else View.GONE
+                if (!loading && suggestedChips.childCount == 0) populateSuggestedChapters()
+            },
+            onFailed = {
                 frame.visibility = View.GONE
-                videoView.visibility = View.GONE
-                e.printStackTrace()
+                playPauseBtn.setIconResource(R.drawable.exomedia_ic_play_arrow_white)
+                Toast.makeText(requireContext(), R.string.preview_unavailable, Toast.LENGTH_LONG).show()
             }
+        )
+        stream.load()
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                SponsorBlockUtil.forItem(requireContext(), item)
+            }
+            val untouched = startTimestamp to endTimestamp == fullRange()
+            skips = found
+            if (skips.byCategory.isNotEmpty()) rangeSlider.trackActiveTintList = SegmentsDrawable.neutralTrack(rangeSlider)
+            rangeSlider.invalidate()
+            if (untouched) resetCutTimestamps()
         }
+
         //poll video progress
         val pollProgressInterval = 200L
         lifecycleScope.launch {
             videoProgress(player, pollProgressInterval).collect { currentTime ->
                 durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                if (player.isPlaying) skips.skipTo(currentTime)?.takeIf { it < endTimestamp }?.let { player.seekTo(it) }
                 if (endTextInput.text.isNotBlank()) {
                     if (currentTime >= endTimestamp || (!player.isPlaying && currentTime >= endTimestamp - pollProgressInterval)) {
                         player.prepare()
@@ -313,6 +304,11 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         }
 
         player.addListener(object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width <= 0 || videoSize.height <= 0) return
+                VideoPlayerUtil.fitPreviewFrame(frame, videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying){
                     pauseBtn.visibility = View.GONE
@@ -328,7 +324,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 player.pause()
             }
             else {
-                player.play()
+                stream.play()
             }
         }
 
@@ -372,20 +368,26 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     private fun initCutSection() {
         rangeSlider.valueFrom = 0F
         rangeSlider.valueTo = itemDurationTimestamp.toFloat()
+        rangeSlider.foreground = SegmentsDrawable(rangeSlider, { rangeSlider.valueTo }, { rangeSlider.trackWidth }, { rangeSlider.trackHeight }, { rangeSlider.trackHeight / 2 }, { SegmentsDrawable.removed(skips) })
         resetCutTimestamps()
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
                 MotionEvent.ACTION_MOVE -> {
                     updateFromSlider()
                 }
-
-                MotionEvent.ACTION_UP -> {
-                    updateFromSlider()
-                }
             }
             // Return 'false' to allow the event to continue propagating or 'true' to consume it
             false
         }
+        rangeSlider.addOnSliderTouchListener(object : RangeSlider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: RangeSlider) {}
+
+            override fun onStopTrackingTouch(slider: RangeSlider) {
+                updateFromSlider()
+                //the thumb can be left in a skipped segment
+                slider.setValues(startTimestamp.toFloat(), endTimestamp.toFloat())
+            }
+        })
 
 //        fromTextInput.isFocusable = false
 //        fromTextInput.isClickable = true
@@ -549,7 +551,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         startTimestamp = millis
         if (updateSlider) rangeSlider.setValues(millis.toFloat(), endTimestamp.toFloat())
         if (updateTextInput) startTextInput.setTime(millis)
-        okBtn.isEnabled = startTimestamp != 0L || endTimestamp != itemDurationTimestamp
+        okBtn.isEnabled = startTimestamp to endTimestamp != fullRange()
     }
 
     private fun setEndTimestamp(
@@ -560,7 +562,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         endTimestamp = millis
         if (updateSlider) rangeSlider.setValues(startTimestamp.toFloat(), millis.toFloat())
         if (updateTextInput) endTextInput.setTime(millis)
-        okBtn.isEnabled = startTimestamp != 0L || endTimestamp != itemDurationTimestamp
+        okBtn.isEnabled = startTimestamp to endTimestamp != fullRange()
     }
 
     private fun setCutTimestamps(startTimestamp: Long, endTimestamp: Long) {
@@ -568,7 +570,14 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         setEndTimestamp(endTimestamp)
     }
 
-    private fun resetCutTimestamps() = setCutTimestamps(0L, itemDurationTimestamp)
+    private fun resetCutTimestamps() = fullRange().let { (start, end) -> setCutTimestamps(start, end) }
+
+    /** The whole video, without skipped segments at its start and end */
+    private fun fullRange(): Pair<Long, Long> {
+        val start = skips.snapStart(0L)
+        val end = skips.snapEnd(itemDurationTimestamp)
+        return if (start < end) start to end else 0L to itemDurationTimestamp
+    }
 
 
     private fun isValidTimestamp(millis: Long): Boolean =
@@ -612,7 +621,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
     private fun updateFromStartTextInput(text: String) {
         startTextInputLayout.error = null
-        val timestamp = parseTime(text)
+        val timestamp = parseTime(text)?.let { if (it == startTimestamp) it else skips.snapStart(it) }
         if (timestamp == null || !isValidStartTimeStamp(timestamp)) {
             startTextInput.setTime(startTimestamp)
             return
@@ -625,7 +634,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
     private fun updateFromEndTextInput(text: String) {
         endTextInputLayout.error = null
-        val timestamp = parseTime(text)
+        val timestamp = parseTime(text)?.let { if (it == endTimestamp) it else skips.snapEnd(it) }
         if (timestamp == null || !isValidEndTimeStamp(timestamp)) {
             endTextInput.setTime(endTimestamp)
             return
@@ -642,9 +651,11 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         endTextInputLayout.error = null
 
         if (draggedFromBeginning) {
-            setStartTimestamp(rangeSlider.values[0].toLong(), updateSlider = false)
+            val start = skips.snapStart(rangeSlider.values[0].toLong())
+            if (start < endTimestamp) setStartTimestamp(start, updateSlider = false)
         } else {
-            setEndTimestamp(rangeSlider.values[1].toLong(), updateSlider = false)
+            val end = skips.snapEnd(rangeSlider.values[1].toLong())
+            if (end > startTimestamp) setEndTimestamp(end, updateSlider = false)
         }
 
         try {
@@ -695,7 +706,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
             cutSection.visibility = View.VISIBLE
             cutListSection.visibility = View.GONE
             resetCutTimestamps()
-            player.seekTo(0)
+            player.seekTo(startTimestamp)
             suggestedChips.children.apply {
                 this.forEach {
                     it.isVisible = ! selectedCuts.any { c -> c.contains((it as Chip).text) }
@@ -799,14 +810,15 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         if (chapter.start_time == 0L && chapter.end_time == 0L) {
             chip.isEnabled = false
         }else{
-            val startTimestamp = chapter.start_time.toInt()
-            val endTimestamp =  chapter.end_time.toInt()
+            val startTimestamp = chapter.start_time * 1000
+            //the item's duration is in whole seconds and can be a bit shorter
+            val endTimestamp = (chapter.end_time * 1000).coerceAtMost(itemDurationTimestamp)
 
             chip.setOnClickListener {
                 if (chip.isChecked) {
-                    rangeSlider.setValues(startTimestamp.toFloat(), endTimestamp.toFloat())
+                    setCutTimestamps(startTimestamp, endTimestamp)
                     player.prepare()
-                    player.seekTo(((startTimestamp) * 1000).toLong())
+                    player.seekTo(startTimestamp)
                     player.play()
                 }else {
                     player.seekTo(0)

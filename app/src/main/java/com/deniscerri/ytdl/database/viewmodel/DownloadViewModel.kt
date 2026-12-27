@@ -60,6 +60,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -68,6 +70,7 @@ import kotlinx.parcelize.Parcelize
 import java.io.File
 
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DownloadViewModel(private val application: Application) : AndroidViewModel(application) {
     private val dbManager: DBManager
     val repository : DownloadRepository
@@ -79,6 +82,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     private val resources : Resources
 
     val allDownloads : Flow<PagingData<DownloadItem>>
+    // filters the queue list, set from the search field in the queue sheet
+    val queuedSearchQuery = MutableStateFlow("")
     val queuedDownloads : Flow<PagingData<DownloadItemSimple>>
     val activeDownloads : Flow<List<DownloadItem>>
     val activePausedDownloads : Flow<List<DownloadItem>>
@@ -151,7 +156,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         scheduledDownloadsCount = repository.scheduledDownloadsCount
 
         allDownloads = repository.allDownloads.flow
-        queuedDownloads = repository.queuedDownloads.flow
+        queuedDownloads = queuedSearchQuery.flatMapLatest { repository.queuedDownloads(it).flow }
         activeDownloads = repository.activeDownloads
         activePausedDownloads = repository.activePausedDownloads
         savedDownloads = repository.savedDownloads.flow
@@ -661,13 +666,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         )
     }
 
-    suspend fun toggleProcessingSort() : String {
-        processingItems.emit(true)
-        processingSort.value = if (processingSort.value == "ASC") "DESC" else "ASC"
-        repository.reverseProcessingDownloads()
-        processingItems.emit(false)
-        return processingSort.value
-    }
 
     suspend fun sortProcessingDownloads(sortBy: String, ascending: Boolean) {
         processingItems.emit(true)
@@ -831,43 +829,12 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         repository.cancelActiveQueued()
     }
 
-    fun getQueued() : List<DownloadItem> {
-        return repository.getQueuedDownloads()
-    }
-
-    fun getScheduled() : List<DownloadItem> {
-        return repository.getScheduledDownloads()
-    }
-
-    fun getCancelled() : List<DownloadItem> {
-        return repository.getCancelledDownloads()
-    }
-    fun getErrored() : List<DownloadItem> {
-        return repository.getErroredDownloads()
-    }
-
-    fun getSaved() : List<DownloadItem> {
-        return repository.getSavedDownloads()
-    }
-
     fun getActiveDownloads() : List<DownloadItem>{
         return repository.getActiveDownloads()
     }
 
     fun getActiveDownloadsCount() : Int {
         return repository.getActiveDownloadsCount()
-    }
-
-    fun getActiveQueuedDownloadsCount() : Int {
-        return dao.getDownloadsCountByStatus(listOf(DownloadRepository.Status.Active, DownloadRepository.Status.Queued).toListString())
-    }
-
-    fun getQueuedDownloadsCount() : Int {
-        return dao.getDownloadsCountByStatus(listOf(DownloadRepository.Status.Queued).toListString())
-    }
-
-    fun getActiveAndQueuedDownloadIDs() : List<Long>{
-        return repository.getActiveAndQueuedDownloadIDs()
     }
 
     suspend fun resetScheduleTimeForItemsAndStartDownload(items: List<Long>) = CoroutineScope(Dispatchers.IO).launch {
@@ -936,17 +903,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
     fun getQueuedCollectedFileSize() : Long {
-        // read in pages: a long playlist in the queue can be more than one query result can hold (#1437)
-        val pageSize = 100
-        var offset = 0
-        var total = 0L
-        while (true) {
-            val page = dbManager.downloadDao.getSelectedFormatFromQueuedPaged(pageSize, offset)
-            total += page.filter { it.filesize > 10 }.sumOf { it.filesize }
-            if (page.size < pageSize) break
-            offset += pageSize
-        }
-        return total
+        return repository.getQueuedCollectedFileSize()
     }
 
     fun getTotalSize(status: List<DownloadRepository.Status>) : LiveData<Int> {

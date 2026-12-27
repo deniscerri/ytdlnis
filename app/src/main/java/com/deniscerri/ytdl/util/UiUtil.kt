@@ -60,6 +60,7 @@ import com.afollestad.materialdialogs.utils.MDUtil.textChanged
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.packages.PackageBase
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.MetadataTag
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
@@ -75,6 +76,7 @@ import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
 import com.deniscerri.ytdl.ui.downloadcard.VideoCutListener
 import com.deniscerri.ytdl.ui.downloadcard.crop.VideoCropListener
 import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
+import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.createBadge
 import com.deniscerri.ytdl.util.Extensions.displayStatus
 import com.deniscerri.ytdl.util.Extensions.enableTextHighlight
@@ -1124,8 +1126,19 @@ object UiUtil {
             bitrateParent?.setOnLongClickListener(longClicker)
         }
 
-        widthParent?.findViewById<TextView>(R.id.width_value)?.text = format.width?.toString() ?: "?"
-        heightParent?.findViewById<TextView>(R.id.height_value)?.text = format.height?.toString() ?: "?"
+        if (format.width == null || format.width == 0) widthParent?.visibility = View.GONE
+        else {
+            widthParent?.findViewById<TextView>(R.id.width_value)?.text = format.width.toString()
+            widthParent?.setOnClickListener(clicker)
+            widthParent?.setOnLongClickListener(longClicker)
+        }
+
+        if (format.height == null || format.height == 0) heightParent?.visibility = View.GONE
+        else {
+            heightParent?.findViewById<TextView>(R.id.height_value)?.text = format.height.toString()
+            heightParent?.setOnClickListener(clicker)
+            heightParent?.setOnLongClickListener(longClicker)
+        }
 
         bottomSheet.show()
         val displayMetrics = DisplayMetrics()
@@ -1388,8 +1401,11 @@ object UiUtil {
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
         liveFromStart: (Boolean) -> Unit,
         waitForVideo: (Boolean, Int) -> Unit,
+        metadataClicked: ((changed: () -> Unit) -> Unit),
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null,
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+        configureMetadataChip(view, context, items, metadataClicked)
 
         val adjustThumbnail = view.findViewById<Chip>(R.id.thumbnail)
         fun calculateAdjustThumbnailChangeCount() {
@@ -1495,7 +1511,7 @@ object UiUtil {
             }
 
             val adjustChapterDialog = MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.thumbnail))
+                .setTitle(context.getString(R.string.chapters))
                 .setView(adjustChapterView)
                 .setIcon(R.drawable.ic_chapters)
                 .setNegativeButton(context.resources.getString(R.string.dismiss)) { _: DialogInterface?, _: Int -> }
@@ -1761,6 +1777,16 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().videoPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            //same as cutting, the preview needs a video that is known
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -1915,6 +1941,15 @@ object UiUtil {
         }
     }
 
+    private fun configureMetadataChip(view: View, context: Activity, items: List<DownloadItem>, clicked: ((changed: () -> Unit) -> Unit)?) {
+        val chip = view.findViewById<Chip>(R.id.metadata_chip)
+        chip.isVisible = clicked != null
+        if (clicked == null) return
+        fun updateBadge() = chip.createBadge(context, if (items.size > 1) 0 else MetadataTag.tagsOf(items.first())?.size ?: 0)
+        updateBadge()
+        chip.setOnClickListener { clicked { updateBadge() } }
+    }
+
     fun configureAudio(
         view: View,
         context: Activity,
@@ -1931,10 +1966,13 @@ object UiUtil {
         cutValueChanged: (String) -> Unit,
         mergeCutsChanged: (Boolean) -> Unit,
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
+        metadataClicked: ((changed: () -> Unit) -> Unit),
         lyricsClicked: ((changed: () -> Unit) -> Unit)? = null,
-        lyricsChanged: (() -> Unit)? = null
+        lyricsChanged: (() -> Unit)? = null,
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+        configureMetadataChip(view, context, items, metadataClicked)
 
         val lyrics = view.findViewById<Chip>(R.id.lyrics)
         fun updateLyricsBadge() {
@@ -2079,6 +2117,16 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().audioPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            //same as cutting, the preview needs a video that is known
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL() && item.duration !in listOf("", "-1", "0:00")) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -3471,5 +3519,53 @@ object UiUtil {
         builder.setView(view)
         alertDialog = builder.create()
         alertDialog.show()
+    }
+
+    fun setupRecentDownloadPaths(saveDir: TextInputLayout, onPathSelected: (String) -> Unit) {
+        val context = saveDir.context
+
+        val currentPath = saveDir.editText?.text?.toString()
+        val paths = FileUtil.getRecentDownloadPaths(context).filter { FileUtil.formatPath(it) != currentPath }
+        if (paths.isEmpty()) return
+
+        saveDir.endIconMode = TextInputLayout.END_ICON_CUSTOM
+        saveDir.endIconDrawable = AppCompatResources.getDrawable(context, R.drawable.ic_history)
+        saveDir.endIconContentDescription = context.getString(R.string.recent_folders)
+        saveDir.setEndIconOnClickListener {
+            val paths = FileUtil.getRecentDownloadPaths(context)
+            val current = saveDir.editText?.text?.toString()
+            val checked = paths.indexOfFirst { FileUtil.formatPath(it) == current }
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.recent_folders)
+                .setSingleChoiceItems(paths.map { FileUtil.formatPath(it) }.toTypedArray(), checked) { dialog, i ->
+                    if (i != checked) onPathSelected(paths[i])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    /**
+     * YTindir: a tap on the download card's folder line: the folders of the last downloads, with "Choose a
+     * folder" for another one. With no other folder used yet the phone's folder picker opens directly.
+     */
+    fun pickDownloadFolder(context: Context, currentPath: String, onPathSelected: (String) -> Unit, openPicker: () -> Unit) {
+        val current = FileUtil.formatPath(currentPath)
+        val paths = FileUtil.getRecentDownloadPaths(context)
+        if (paths.none { FileUtil.formatPath(it) != current }) {
+            openPicker()
+            return
+        }
+        val checked = paths.indexOfFirst { FileUtil.formatPath(it) == current }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.recent_folders)
+            .setSingleChoiceItems(paths.map { FileUtil.formatPath(it) }.toTypedArray(), checked) { dialog, i ->
+                if (i != checked) onPathSelected(paths[i])
+                dialog.dismiss()
+            }
+            .setPositiveButton(R.string.choose_folder) { _, _ -> openPicker() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 }

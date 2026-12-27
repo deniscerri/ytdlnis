@@ -23,5 +23,7 @@ data class VideoPreferences (
     var embedThumbnail: Boolean = false,
     var cropValues: String = "",
     // YTindir: subtitles embedded in the video also kept as a file next to it
-    var keepSubFiles: Boolean = false
+    var keepSubFiles: Boolean = false,
+    /** ffmpeg tag name to value, see MetadataTag */
+    var metadataTags: HashMap<String, String> = hashMapOf()
 ) : Parcelable

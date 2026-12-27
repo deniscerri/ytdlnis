@@ -16,6 +16,7 @@ import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.core.models.YTDLRequest
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.MetadataTag
 import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
@@ -24,6 +25,8 @@ import com.deniscerri.ytdl.database.models.YoutubeGeneratePoTokenItem
 import com.deniscerri.ytdl.database.models.YoutubePlayerClientItem
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.BgUtilsPoTokenGeneratorUtil
+import com.deniscerri.ytdl.util.extractors.newpipe.potoken.WebPoTokenServer
+import com.deniscerri.ytdl.util.extractors.lyrics.LyricsUtil
 import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.getIntByAny
 import com.deniscerri.ytdl.util.Extensions.getStringByAny
@@ -41,6 +44,7 @@ import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.SiteImages
 import com.deniscerri.ytdl.util.SocialMediaUtil
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
@@ -753,13 +757,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             !request.toString().contains("--download-sections")
 
         if (canUseWriteInfoJson) {
-            val infoJsonFile = getInfoJsonFile(url)
-            //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
-            if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
-                request.addOption("--load-info-json", infoJsonFile.absolutePath)
-            }else {
-                request.addWriteInfoJson(url)
-            }
+            request.loadOrWriteInfoJson(url)
         }
 
         val formats = try {
@@ -850,6 +848,56 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             acodec = "aac",
             format_note = context.getString(R.string.original_source_quality)
         ))
+    }
+
+    private fun YTDLRequest.loadOrWriteInfoJson(url: String) {
+        val infoJsonFile = getInfoJsonFile(url)
+        //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
+        if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+            addOption("--load-info-json", infoJsonFile.absolutePath)
+        }else {
+            addWriteInfoJson(url)
+        }
+    }
+
+    /** Autofill values for the metadata sheet by tag key, empty if nothing could be fetched */
+    suspend fun getMetadata(item: DownloadItem): Map<String, String> {
+        val url = item.url
+        val request = YTDLRequest(url)
+        request.addOption("--print", MetadataTag.printTemplate())
+        request.applyDefaultOptionsForFetchingData(url)
+        if (url.isYoutubeURL()) {
+            request.setYoutubeExtractorArgs(url)
+        }
+        if (!request.hasOption("--no-check-certificates")) request.addOption("--no-check-certificates")
+        if (!sharedPreferences.getBoolean("disable_write_info_json", false)) {
+            request.loadOrWriteInfoJson(url)
+        }
+
+        val json = try {
+            val out = RuntimeManager.getInstance().runKillable { processId ->
+                RuntimeManager.getInstance().execute(request, processId)
+            }.out
+            out.lines().lastOrNull { it.startsWith("{") }?.let { JsonParser.parseString(it).asJsonObject }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+
+        if (json == null) {
+            // same as getFormats, a broken info json would keep failing until it expires
+            runCatching { getInfoJsonFile(url)?.delete() }
+            return emptyMap()
+        }
+
+        // a single video url doesn't know the playlist it was picked from
+        if (item.playlistTitle.isNotBlank() && !json.has("playlist_title")) json.addProperty("playlist_title", item.playlistTitle)
+        if (item.playlistIndex != null && !json.has("playlist_index")) json.addProperty("playlist_index", item.playlistIndex)
+        if (!sharedPreferences.getBoolean("playlist_as_album", false)) {
+            listOf("playlist_title", "playlist", "playlist_uploader").forEach { json.remove(it) }
+        }
+
+        return MetadataTag.pickValues(json, item.type)
     }
 
     fun readFormatsList(reader: JsonReader): ArrayList<Format> {
@@ -954,6 +1002,30 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         return formats
     }
 
+
+    suspend fun getMuxedStreamUrl(url: String) : Result<String> {
+        try {
+            val request = YTDLRequest(url)
+            request.addOption("--print", "urls")
+            // plain https before HLS: more external players can open it
+            request.addOption("-f", "b")
+            request.addOption("-S", "res:720,proto:https")
+            request.applyDefaultOptionsForFetchingData(url)
+            if (url.isYoutubeURL()) {
+                request.setYoutubeExtractorArgs(url)
+            }
+
+            val ytdlResponse = RuntimeManager.getInstance().runKillable { processId ->
+                RuntimeManager.getInstance().execute(request, processId)
+            }
+            val streamUrl = ytdlResponse.out.lines().firstOrNull { it.isNotBlank() }?.trim()
+                ?: return Result.failure(Throwable("No combined audio and video stream found"))
+            return Result.success(streamUrl)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            return Result.failure(e)
+        }
+    }
 
     suspend fun getStreamingUrlAndChapters(url: String) : Result<Pair<List<String>, List<ChapterItem>?>> {
         try {
@@ -1144,36 +1216,25 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }
         }
 
+        // YTindir: tokens made with the old generator (3.0 and before) keep working while they are on; the
+        // automatic provider takes their place
+        if (!sharedPreferences.getBoolean("use_webview_potoken_provider", false)) {
+            kotlin.runCatching {
+                val saved = sharedPreferences.getString("youtube_generated_po_tokens", "[]")!!.ifEmpty { "[]" }
+                Gson().fromJson(saved, Array<YoutubeGeneratePoTokenItem>::class.java).filter { it.enabled }.forEach { value ->
+                    for (cl in value.clients) {
+                        playerClients.add(cl)
+                        value.poTokens.filter { it.token.isNotBlank() }.forEach { poTokens.add("${cl}.${it.context}+${it.token}") }
+                    }
+                }
+            }
+        }
+
 //        val dataSyncID = sharedPreferences.getString("youtube_data_sync_id", "")!!
 //        if (dataSyncID.isNotBlank()) {
 //            extractorArgs.add("player_skip=webpage,configs")
 //            extractorArgs.add("data_sync_id=${dataSyncID}")
 //        }
-
-        val generatedPoTokensRaw = sharedPreferences.getString("youtube_generated_po_tokens", "[]")!!.ifEmpty { "[]" }
-        kotlin.runCatching {
-            val generatedPoTokens = Gson().fromJson(generatedPoTokensRaw,Array<YoutubeGeneratePoTokenItem>::class.java).toMutableList()
-            if (generatedPoTokens.isNotEmpty()) {
-                for (value in generatedPoTokens) {
-                    if (value.enabled) {
-                        for (cl in value.clients) {
-                            playerClients.add(cl)
-                            for (pt in value.poTokens) {
-                                if (pt.token.isNotBlank()) {
-                                    poTokens.add("${cl}.${pt.context}+${pt.token}")
-                                }
-                            }
-                        }
-
-//                        if (dataSyncID.isBlank() && value.useVisitorData) {
-//                            extractorArgs.add("player_skip=webpage,configs")
-//                            extractorArgs.add("visitor_data=${value.visitorData}")
-//                        }
-
-                    }
-                }
-            }
-        }
 
         if (playerClients.isNotEmpty()){
             extractorArgs.add("player_client=${playerClients.joinToString(",")}")
@@ -1215,6 +1276,15 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             val serverPath = File(BgUtilsPoTokenGeneratorUtil.getServerFolder(context), "server").absolutePath
             this.addOption("--extractor-args", "youtubepot-bgutilscript:server_home=${serverPath}")
         }
+
+        if (sharedPreferences.getBoolean("use_webview_potoken_provider", false)) {
+            WebPoTokenServer.start()
+            if (!this.hasOption("--plugin-dirs")) {
+                this.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
+            }
+        } else {
+            WebPoTokenServer.stop()
+        }
     }
 
     private fun YTDLRequest.addConfig(commandString: String) {
@@ -1231,6 +1301,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (elements.size > 1) {
             for (el in elements.drop(1)) {
                 val arg = el.toString()
+                    // not escaped here: it would change the text of every command (the \s, \d in the metadata
+                    // regexes), which shows in logs and breaks the history duplicate check against older
+                    // downloads. Values that can contain backslashes escape them themselves (MetadataTag.setFieldArg).
                     //.replace("\\", "\\\\")
                     .replace("\"", "\\\"")
 
@@ -1277,7 +1350,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         }
 
         request.addOption("--newline")
-        request.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
+        ytDlRequest.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
 
         val metadataCommands = StringJoiner(" ")
 
@@ -1286,9 +1359,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         }
 
         if (downloadItem.playlistTitle.isNotBlank() && useItemURL) {
-            metadataCommands.addOption("--parse-metadata", " :%(playlist_title)s")
-            metadataCommands.addOption("--parse-metadata", "%(playlist_title)s:%(playlist)s")
-            metadataCommands.addOption("--replace-in-metadata", "playlist,playlist_title", "^.*$", downloadItem.playlistTitle)
+            metadataCommands.addOption("--parse-metadata", MetadataTag.setFieldArg("playlist_title", downloadItem.playlistTitle))
+            metadataCommands.addOption("--parse-metadata", MetadataTag.setFieldArg("playlist", downloadItem.playlistTitle))
         }
 
         if (downloadItem.playlistIndex != null) {
@@ -1315,6 +1387,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             request.addOption("--no-simulate")
             request.addOption("--print", "after_move:'%(filepath,_filename)s'")
         } else {
+            // keep existing partial files so paused/failed downloads can resume with the same id
             downDir = File(FileUtil.getCacheDownloadsPath(context), downloadItem.id.toString()).apply {
                 // YTindir: a paused or stopped download (its .part / .ytdl files, and streams already
                 // downloaded but not merged yet) is kept, so yt-dlp goes on from where it stopped instead
@@ -1450,7 +1523,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }
 
             if(downloadItem.title.isNotBlank()){
-                metadataCommands.addOption("--replace-in-metadata", "title", """^.*$""", downloadItem.title.replace("""\""", """\\"""))
+                metadataCommands.addOption("--parse-metadata", MetadataTag.setFieldArg("title", downloadItem.title))
                 metadataCommands.addOption("--parse-metadata", "%(title)s:%(meta_title)s")
             } else {
                 // YTindir: a quick download's embedded title is "username_postid" too, like its file
@@ -1467,7 +1540,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             metadataCommands.addOption("--replace-in-metadata", "artist,uploader", """(?:^|(?<=, ))([^,]+), (?=(?:.*, )?\1(?:,|$))""", "")
 
             if (downloadItem.author.isNotBlank()){
-                metadataCommands.addOption("--replace-in-metadata", "uploader", """^.*$""", downloadItem.author.replace("""\""", """\\"""))
+                metadataCommands.addOption("--parse-metadata", MetadataTag.setFieldArg("uploader", downloadItem.author))
                 metadataCommands.addOption("--parse-metadata", "%(uploader)s:%(artist)s")
             }
 
@@ -1478,6 +1551,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 }
 
                 if (sections.isNotEmpty()) {
+                    request.addOption("--use-postprocessor", "SectionOffset:when=before_dl")
                     if (sharedPreferences.getBoolean("force_keyframes", false) && !request.toString().contains("--force-keyframes-at-cuts")){
                         request.addOption("--force-keyframes-at-cuts")
                     }
@@ -1486,7 +1560,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 if (sections.size > 1){
                     filenameTemplate = "%(autonumber)d. $filenameTemplate [%(section_start>%H∶%M∶%S)s]"
                     if (downloadItem.mergeCuts) {
-                        request.addOption("--use-postprocessor", "SectionMerge:when=post_process;count=${sections.size}")
+                        request.addOption("--use-postprocessor", "SectionMerge:when=before_dl;count=${sections.size}")
                     }
                 }
             }
@@ -1667,27 +1741,19 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
                         val emptyAuthor = downloadItem.author.isEmpty()
                         val usePlaylistMetadata = sharedPreferences.getBoolean("playlist_as_album", false)
+                        val allArtistsInAlbumArtist = sharedPreferences.getBoolean("all_artists_in_album_artist", false)
 
-                        if (emptyAuthor) {
-                            if (usePlaylistMetadata) {
-                                metadataCommands.addOption("--parse-metadata", "%(playlist_uploader,artist,uploader|)s:^(?P<first_artist>.*?)(?:(?=,\\s+)|$)")
-                            }else{
-                                metadataCommands.addOption("--parse-metadata", "%(artist,uploader|)s:^(?P<first_artist>.*?)(?:(?=,\\s+)|$)")
-                            }
-                        }else{
-                            if (usePlaylistMetadata) {
-                                metadataCommands.addOption("--parse-metadata", "%(playlist_uploader,artist|)s:^(?P<first_artist>.*?)(?:(?=,\\s+)|$)")
-                            }else{
-                                metadataCommands.addOption("--parse-metadata", "%(artist|)s:^(?P<first_artist>.*?)(?:(?=,\\s+)|$)")
-                            }
-                        }
+                        // album artist fallback: the first of the artists, or all of them (some players group albums by the full list)
+                        val artistFields = listOfNotNull("playlist_uploader".takeIf { usePlaylistMetadata }, "artist", "uploader".takeIf { emptyAuthor }).joinToString(",")
+                        val artistPattern = if (allArtistsInAlbumArtist) "(?P<default_album_artist>.*)" else "^(?P<default_album_artist>.*?)(?:(?=,\\s+)|$)"
+                        metadataCommands.addOption("--parse-metadata", "%($artistFields|)s:$artistPattern")
 
                         if (usePlaylistMetadata) {
                             metadataCommands.addOption("--parse-metadata", "%(album,playlist_title,playlist|)s:%(meta_album)s")
                         }
 
 
-                        metadataCommands.addOption("--parse-metadata", "%(album_artist,first_artist|)s:%(album_artist)s")
+                        metadataCommands.addOption("--parse-metadata", "%(album_artist,default_album_artist|)s:%(album_artist)s")
                         metadataCommands.addOption("--parse-metadata", "%(release_year,release_date>%Y,upload_date>%Y)s:(?P<meta_date>\\d+)")
 
                         if (isPlaylistItem) {
@@ -1724,14 +1790,20 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     //lyrics timing and duration only make sense for the full track
                     val audioPrefs = downloadItem.audioPreferences
                     if ((audioPrefs.embedLyrics || audioPrefs.saveLrc) && downloadItem.downloadSections.isBlank()) {
+                        val lyricsUtil = LyricsUtil(context)
                         val args = mutableListOf(
                             //after_move so it runs once audio extraction, metadata and thumbnail are done
                             "when=after_move",
                             "embed=${if (audioPrefs.embedLyrics) 1 else 0}",
                             "lrc=${if (audioPrefs.saveLrc) 1 else 0}",
-                            "offset=${audioPrefs.lyricsOffset}"
+                            "offset=${audioPrefs.lyricsOffset}",
+                            "order=${lyricsUtil.order.joinToString(",") { it.key }}",
+                            "level=${lyricsUtil.wantedLevel.key}"
                         )
-                        if (audioPrefs.lyricsId > 0) args.add("id=${audioPrefs.lyricsId}")
+                        if (audioPrefs.lyricsId.isNotBlank() && audioPrefs.lyricsId != "0") {
+                            args.add("provider=${audioPrefs.lyricsProvider}")
+                            args.add("id=${audioPrefs.lyricsId}")
+                        }
                         request.addOption("--use-postprocessor", "Lyrics:${args.joinToString(";")}")
                     }
                 }
@@ -1905,6 +1977,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                             }else {
                                 f.append("$videoF+ba/")
                             }
+                        }
+                        // YTindir: a YouTube stream that is gone when the download starts: the same quality in another
+                        // one, before the 360p file with sound in it
+                        if (downloadItem.url.isYoutubeURL()) {
+                            downloadItem.format.height?.takeIf { it > 0 }?.let { f.append("bv[height<=$it]+ba/") }
                         }
                         f.append("$videoF/b")
 
@@ -2191,6 +2268,18 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             else -> {}
         }
 
+        // last, so they win over the meta_album and meta_date rules above
+        if (embedMetadata) {
+            MetadataTag.tagsOf(downloadItem)?.let { tags ->
+                MetadataTag.parseMetadataArgs(tags, downloadItem.type).forEach {
+                    metadataCommands.addOption("--parse-metadata", it)
+                }
+                if (MetadataTag.needsContainerTags(tags)) {
+                    request.addOption("--use-postprocessor", "ContainerTags:when=after_move")
+                }
+            }
+        }
+
         request.merge(metadataCommands)
 
         if (downloadItem.extraCommands.isNotBlank() && downloadItem.type != DownloadType.command){
@@ -2202,17 +2291,16 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             if (sponsorBlockURL.isNotBlank()) request.addOption("--sponsorblock-api", sponsorBlockURL)
         }
 
+        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
+        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
+
         val cache = File(FileUtil.getCacheDownloadsPath(context))
         cache.mkdirs()
         val conf = File(cache.absolutePath + "/${System.currentTimeMillis()}${UUID.randomUUID()}.txt")
         conf.createNewFile()
         conf.writeText(request.toString())
-        val tmp = mutableListOf<String>()
-        tmp.addOption("--config-locations", conf.absolutePath)
-        ytDlRequest.addCommands(tmp)
+        ytDlRequest.addOption("--config-locations", conf.absolutePath)
 
-        val ytdlpCache = File(FileUtil.getCacheYTDLPPath(context))
-        ytDlRequest.addOption("--cache-dir", ytdlpCache.absolutePath)
         return ytDlRequest
     }
 

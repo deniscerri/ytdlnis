@@ -20,8 +20,11 @@ class DownloadFragmentAdapter (
     private val showImage: Boolean = false
 ) : FragmentStateAdapter(fragmentManager, lifecycle) {
 
-    fun setResultItem(res: ResultItem){
+    /** [early]: YouTube's own first answer, yt-dlp's full list comes after it (see YoutubeEarlyInfo) */
+    fun setResultItem(res: ResultItem, early: Boolean = false){
         result = res
+        (fragments[0] as? DownloadAudioFragment)?.dataIsEarly = early
+        (fragments[1] as? DownloadVideoFragment)?.dataIsEarly = early
 
         fragments.forEachIndexed { idx, it ->
             when(idx) {

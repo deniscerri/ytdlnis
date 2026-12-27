@@ -1419,6 +1419,18 @@
         <item>31</item>
     </string-array>
 
+    <string-array name="lyrics_level_entries">
+        <item>@string/lyrics_plain</item>
+        <item>@string/lyrics_line_synced</item>
+        <item>@string/lyrics_word_synced</item>
+    </string-array>
+
+    <string-array name="lyrics_level_values" translatable="false">
+        <item>plain</item>
+        <item>line</item>
+        <item>word</item>
+    </string-array>
+
     <array name="thumbnail_containers">
         <item>PNG</item>
         <item>JPG</item>

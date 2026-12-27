@@ -2,29 +2,29 @@ package com.deniscerri.ytdl.ui.downloadcard
 
 import android.annotation.SuppressLint
 import android.app.Dialog
-import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import android.widget.FrameLayout
+import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem.fromUri
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
@@ -33,7 +33,14 @@ import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.Extensions.convertToTimestamp
 import com.deniscerri.ytdl.util.Extensions.toStringTimeStamp
-import com.deniscerri.ytdl.util.extractors.LrcLibUtil
+import com.deniscerri.ytdl.database.enums.LyricsLevel
+import com.deniscerri.ytdl.database.enums.LyricsProvider
+import com.deniscerri.ytdl.database.models.LrcLine
+import com.deniscerri.ytdl.database.models.Lyrics
+import com.deniscerri.ytdl.util.extractors.SkipSegments
+import com.deniscerri.ytdl.util.extractors.SponsorBlockUtil
+import com.deniscerri.ytdl.util.extractors.lyrics.LyricsUtil
+import com.deniscerri.ytdl.util.PreviewStream
 import com.deniscerri.ytdl.util.VideoPlayerUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -41,6 +48,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
+import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -58,6 +66,7 @@ class LyricsBottomSheetDialog(
 ) : BottomSheetDialogFragment() {
     private lateinit var behavior: BottomSheetBehavior<View>
     private lateinit var player: ExoPlayer
+    private lateinit var stream: PreviewStream
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var item: DownloadItem
 
@@ -70,21 +79,29 @@ class LyricsBottomSheetDialog(
     private lateinit var durationText: TextView
     private lateinit var playBtn: MaterialButton
     private lateinit var audioLoading: View
-    private var streamFetching = true
     private lateinit var offsetSection: View
     private lateinit var offsetValue: TextView
     private lateinit var embedSwitch: MaterialSwitch
     private lateinit var saveLrcSwitch: MaterialSwitch
 
     private val adapter = LyricsAdapter { line -> seekToLine(line) }
-    private var lyrics: LrcLibUtil.Lyrics? = null
+    private lateinit var lyricsUtil: LyricsUtil
+    private var lyrics: Lyrics? = null
+    //search results per provider and query, kept while the sheet is open so switching tabs does not search again
+    private val searchCache = mutableMapOf<Pair<LyricsProvider, String>, List<Lyrics>>()
+    private var lastSearchTab: LyricsProvider? = null
     private var offset = 0L
     private var lastQuery: String? = null
+    //artist and track the automatic match searched with, the manual search starts from it
+    private var matchQuery: String? = null
     private var seeking = false
+    //parts SponsorBlock removes from the download. Lyrics are timed to what is left, the preview plays the whole video
+    private var skips = SkipSegments()
     private var lastUserScroll = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         resultViewModel = ViewModelProvider(this)[ResultViewModel::class.java]
+        lyricsUtil = LyricsUtil(requireContext())
         super.onCreate(savedInstanceState)
     }
 
@@ -141,7 +158,7 @@ class LyricsBottomSheetDialog(
         view.findViewById<Button>(R.id.lyrics_done).setOnClickListener { dismiss() }
 
         loadLyrics()
-        loadStream()
+        stream.load()
     }
 
     override fun onDestroy() {
@@ -165,28 +182,35 @@ class LyricsBottomSheetDialog(
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayer(view: View) {
+        stream = PreviewStream(requireContext(), player, lifecycleScope, urls,
+            fetchUrls = { resultViewModel.getStreamingUrlAndChapters(item.url).first },
+            onLoading = { updateAudioLoading() },
+            onFailed = { Toast.makeText(requireContext(), R.string.lyrics_no_preview, Toast.LENGTH_LONG).show() }
+        )
+
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playBtn.setIconResource(if (isPlaying) R.drawable.ic_lyrics_pause else R.drawable.ic_lyrics_play)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                updateAudioLoading(playbackState == Player.STATE_BUFFERING)
+                updateAudioLoading()
                 if (playbackState == Player.STATE_READY && player.duration > 0) {
                     seek.valueTo = player.duration.toFloat()
                     seek.isEnabled = true
-                    durationText.text = player.duration.toStringTimeStamp()
+                    updateDurationText()
                 }
             }
         })
 
-        playBtn.setOnClickListener { if (player.isPlaying) player.pause() else player.play() }
+        playBtn.setOnClickListener { if (player.isPlaying) player.pause() else stream.play() }
         view.findViewById<View>(R.id.lyrics_rewind).setOnClickListener {
-            player.seekTo(max(0, player.currentPosition - 10_000))
+            //in cut time, rewinding into a skipped segment would only skip forward again
+            player.seekTo(skips.toVideo(max(0, skips.toCut(player.currentPosition) - 10_000)))
         }
         view.findViewById<View>(R.id.lyrics_forward).setOnClickListener {
             val end = if (player.duration > 0) player.duration else Long.MAX_VALUE
-            player.seekTo(min(end, player.currentPosition + 10_000))
+            player.seekTo(min(end, skips.toVideo(skips.toCut(player.currentPosition) + 10_000)))
         }
 
         seek.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -203,11 +227,13 @@ class LyricsBottomSheetDialog(
             if (fromUser) positionText.text = value.toLong().toStringTimeStamp()
         }
 
-        durationText.text = item.duration
         seek.valueTo = max(1L, item.duration.convertToTimestamp()).toFloat()
+        seek.foreground = SegmentsDrawable(seek, { seek.valueTo }, { seek.trackWidth }, { seek.trackHeight }, { seek.trackCornerSize }, { SegmentsDrawable.removed(skips) })
+        updateDurationText()
 
         lifecycleScope.launch {
             while (isActive) {
+                if (player.isPlaying && !seeking) skips.skipTo(player.currentPosition)?.let { player.seekTo(it) }
                 val position = player.currentPosition
                 if (!seeking) {
                     positionText.text = position.toStringTimeStamp()
@@ -219,45 +245,19 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun updateAudioLoading(buffering: Boolean = false) {
-        val loading = streamFetching || buffering
-        audioLoading.isVisible = loading
-        playBtn.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+    private fun durationMs() = if (player.duration > 0) player.duration else item.duration.convertToTimestamp()
+
+    /** Full length, then what is left of it after the skipped segments */
+    private fun updateDurationText() {
+        val total = durationMs()
+        val cut = skips.toCut(total)
+        durationText.text = total.toStringTimeStamp() + if (cut < total) " (${cut.toStringTimeStamp()})" else ""
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun loadStream() {
-        updateAudioLoading()
-        lifecycleScope.launch {
-            try {
-                val streams = withContext(Dispatchers.IO) {
-                    if (urls.isNullOrEmpty()) resultViewModel.getStreamingUrlAndChapters(item.url).first
-                    else urls.split("\n")
-                }
-                if (streams.isEmpty()) throw Exception("No Data found!")
-
-                if (streams.size == 2) {
-                    val factory = DefaultMediaSourceFactory(requireContext())
-                    val sources: List<MediaSource> = streams.map { factory.createMediaSource(fromUri(Uri.parse(it))) }
-                    player.setMediaSource(MergingMediaSource(sources[0], sources[1]))
-                } else {
-                    player.addMediaItem(fromUri(Uri.parse(streams[0])))
-                }
-                streamFetching = false
-                player.prepare()
-                player.play()
-                updateAudioLoading(player.playbackState == Player.STATE_BUFFERING)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.printStackTrace()
-                streamFetching = false
-                if (isAdded) {
-                    updateAudioLoading()
-                    Toast.makeText(requireContext(), R.string.lyrics_no_preview, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+    private fun updateAudioLoading() {
+        val loading = stream.loading || player.playbackState == Player.STATE_BUFFERING
+        audioLoading.isVisible = loading
+        playBtn.visibility = if (loading) View.INVISIBLE else View.VISIBLE
     }
 
     private fun setupOffset(view: View) {
@@ -296,7 +296,21 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun loadLyrics(search: suspend () -> LrcLibUtil.Lyrics? = { findAutomatically() }) {
+    /** The item's lyrics. Its segments are needed first, the lyrics have to fit what is left after them. */
+    private suspend fun itemLyrics(): Lyrics? {
+        val found = SponsorBlockUtil.forItem(requireContext(), item)
+        withContext(Dispatchers.Main) {
+            skips = found
+            if (skips.byCategory.isNotEmpty()) seek.trackActiveTintList = SegmentsDrawable.neutralTrack(seek)
+            seek.invalidate()
+            updateDurationText()
+        }
+        val match = lyricsUtil.forItem(item, found.toCut(item.duration.convertToTimestamp()))
+        matchQuery = match.query
+        return match.lyrics
+    }
+
+    private fun loadLyrics(search: suspend () -> Lyrics? = ::itemLyrics) {
         lyricsProgress.isVisible = true
         lyricsMessage.isVisible = false
         lifecycleScope.launch {
@@ -313,44 +327,39 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun findAutomatically(): LrcLibUtil.Lyrics? {
-        val chosen = item.audioPreferences.lyricsId
-        if (chosen > 0) LrcLibUtil.byId(chosen)?.let { return it }
-        return LrcLibUtil.find(
-            item.title,
-            item.author,
-            "",
-            (item.duration.convertToTimestamp() / 1000).toInt()
-        )
-    }
-
-    private fun showLyrics(found: LrcLibUtil.Lyrics?) {
+    private fun showLyrics(found: Lyrics?) {
         lyrics = found
         val prefs = item.audioPreferences
         if (found == null) {
-            prefs.lyricsId = 0
+            prefs.lyricsId = ""
+            prefs.lyricsProvider = ""
             adapter.submit(emptyList(), false)
+            //no title means the item data was never loaded, so there was nothing to match with
+            lyricsMessage.setText(if (item.title.isBlank()) R.string.lyrics_need_item_data else R.string.lyrics_not_found)
             lyricsMessage.isVisible = true
             offsetSection.isVisible = false
-            matchText.text = getString(R.string.lyrics_source)
+            matchText.text = getString(R.string.embed_lyrics_summary)
             return
         }
 
         lyricsMessage.isVisible = false
         prefs.lyricsId = found.id
+        prefs.lyricsProvider = found.provider.key
         //opening the sheet and finding lyrics means the user wants them
         if (!prefs.embedLyrics && !prefs.saveLrc) {
             embedSwitch.isChecked = true
         }
         onChanged?.invoke()
 
-        matchText.text = "${found.artistName} - ${found.trackName}"
+        matchText.text = listOf(found.artistName, found.trackName).filter { it.isNotBlank() }.joinToString(" - ")
+            .ifBlank { getString(R.string.lyrics_from, found.provider.label) }
+        //the shown lyrics are saved as the item's lyrics id, and the download embeds them at their own detail
         offsetSection.isVisible = found.isSynced
         saveLrcSwitch.isEnabled = found.isSynced
         if (found.isSynced) {
-            adapter.submit(found.synced.map { it.text.ifBlank { "♪" } }, true)
+            adapter.submit(found.synced, true)
         } else {
-            adapter.submit(found.plain.lines(), false)
+            adapter.submit(found.plain.lines().map { LrcLine(0, it) }, false)
             Toast.makeText(requireContext(), R.string.lyrics_unsynced, Toast.LENGTH_SHORT).show()
         }
         updateCurrentLine(player.currentPosition)
@@ -360,7 +369,7 @@ class LyricsBottomSheetDialog(
         val synced = lyrics?.synced ?: return
         if (synced.isEmpty()) return
         //line is active once position reaches its timestamp + offset
-        val target = position - offset
+        val target = skips.toCut(position) - offset
         var lo = 0
         var hi = synced.size - 1
         var idx = -1
@@ -371,8 +380,12 @@ class LyricsBottomSheetDialog(
                 lo = mid + 1
             } else hi = mid - 1
         }
-        if (idx == adapter.current) return
-        adapter.setCurrent(idx)
+        val sung = if (idx >= 0) synced[idx].words.count { it.timeMs <= target } else 0
+        if (idx == adapter.current) {
+            adapter.setSungWords(sung)
+            return
+        }
+        adapter.setCurrent(idx, sung)
         if (idx >= 0 && System.currentTimeMillis() - lastUserScroll > 3000) scrollToCenter(idx)
     }
 
@@ -393,63 +406,108 @@ class LyricsBottomSheetDialog(
     private fun seekToLine(index: Int) {
         val synced = lyrics?.synced ?: return
         if (index !in synced.indices) return
-        player.seekTo(max(0, synced[index].timeMs + offset))
+        player.seekTo(skips.toVideo(max(0, synced[index].timeMs + offset)))
         player.play()
         lastUserScroll = 0
     }
 
+    /** One tab per provider, the preferred one first. A tab searches when first opened and keeps its results. */
     private fun showSearchDialog() {
-        val input = EditText(requireContext()).apply {
-            setText(lastQuery ?: "${item.author} ${item.title}".trim())
-            setSelectAllOnFocus(true)
-            maxLines = 1
-        }
-        val container = FrameLayout(requireContext()).apply {
-            val m = (20 * resources.displayMetrics.density).toInt()
-            setPadding(m, m / 2, m, 0)
-            addView(input, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val view = LayoutInflater.from(requireContext()).inflate(R.layout.lyrics_search_dialog, null)
+        val input = view.findViewById<EditText>(R.id.lyrics_query)
+        val tabs = view.findViewById<TabLayout>(R.id.lyrics_tabs)
+        val list = view.findViewById<ListView>(R.id.lyrics_results)
+        val progress = view.findViewById<View>(R.id.lyrics_results_progress)
+        val message = view.findViewById<TextView>(R.id.lyrics_results_message)
+        val providers = lyricsUtil.providers(item.url)
+        input.setText(lastQuery ?: matchQuery ?: "${item.author} ${item.title}".trim())
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lyrics)
+            .setView(view)
+            .setNegativeButton(R.string.cancel) { _, _ -> }
+            .create()
+
+        fun show(provider: LyricsProvider) {
+            val query = input.text.toString().trim()
+            lastQuery = query
+            lastSearchTab = provider
+            //youtube music has one result, the current video's lyrics
+            val key = provider to if (provider == LyricsProvider.YOUTUBE_MUSIC) "" else query
+            val cached = searchCache[key]
+            list.adapter = resultsAdapter(cached ?: emptyList())
+            list.setOnItemClickListener { _, _, which, _ ->
+                val picked = (searchCache[key] ?: return@setOnItemClickListener)[which]
+                dialog.dismiss()
+                loadLyrics { lyricsUtil.load(picked) }
+            }
+            message.isVisible = cached?.isEmpty() == true
+            message.setText(R.string.lyrics_not_found)
+            progress.isVisible = cached == null
+            if (cached != null || (query.isBlank() && provider != LyricsProvider.YOUTUBE_MUSIC)) {
+                progress.isVisible = false
+                return
+            }
+
+            lifecycleScope.launch {
+                val results = try {
+                    withContext(Dispatchers.IO) { lyricsUtil.search(provider, query, item.url) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    //not cached, so opening the tab again retries
+                    if (lastSearchTab == provider && lastQuery == query) {
+                        progress.isVisible = false
+                        message.isVisible = true
+                        message.text = e.message ?: getString(R.string.lyrics_not_found)
+                    }
+                    return@launch
+                }
+                searchCache[key] = results
+                //the user may have moved to another tab or query meanwhile
+                if (lastSearchTab == provider && lastQuery == query) show(provider)
+            }
         }
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.search)
-            .setView(container)
-            .setNegativeButton(R.string.cancel) { _, _ -> }
-            .setPositiveButton(R.string.search) { _, _ ->
-                val query = input.text.toString().trim()
-                if (query.isBlank()) return@setPositiveButton
-                lastQuery = query
-                lyricsProgress.isVisible = true
-                lifecycleScope.launch {
-                    val results = try {
-                        withContext(Dispatchers.IO) { LrcLibUtil.search(query) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-                    lyricsProgress.isVisible = false
-                    if (!isAdded) return@launch
-                    if (results.isEmpty()) {
-                        Toast.makeText(requireContext(), R.string.lyrics_not_found, Toast.LENGTH_SHORT).show()
-                        return@launch
-                    }
-                    showResultsDialog(results)
-                }
-            }
-            .show()
+        providers.forEach { tabs.addTab(tabs.newTab().setText(it.label)) }
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = show(providers[tab.position])
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+        val search = { show(providers[tabs.selectedTabPosition.coerceAtLeast(0)]) }
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) search()
+            actionId == EditorInfo.IME_ACTION_SEARCH
+        }
+        view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.lyrics_query_layout)
+            .setEndIconOnClickListener { search() }
+
+        dialog.show()
+        val startTab = providers.indexOf(lastSearchTab).coerceAtLeast(0)
+        tabs.getTabAt(startTab)?.select()
+        //selecting the already selected first tab does not fire the listener
+        if (startTab == 0) show(providers[0])
     }
 
-    private fun showResultsDialog(results: List<LrcLibUtil.Lyrics>) {
-        val itemSeconds = (item.duration.convertToTimestamp() / 1000).toInt()
-        val adapter = object : ArrayAdapter<LrcLibUtil.Lyrics>(requireContext(), 0, results) {
+    private fun resultsAdapter(results: List<Lyrics>): ArrayAdapter<Lyrics> {
+        val itemSeconds = (skips.toCut(item.duration.convertToTimestamp()) / 1000).toInt()
+        return object : ArrayAdapter<Lyrics>(requireContext(), 0, results) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView ?: LayoutInflater.from(context).inflate(R.layout.lyrics_search_result_item, parent, false)
                 val r = getItem(position)!!
-                row.findViewById<TextView>(R.id.result_title).text = r.trackName
+                row.findViewById<TextView>(R.id.result_title).text = r.trackName.ifBlank { r.provider.label }
                 row.findViewById<TextView>(R.id.result_subtitle).text =
                     listOf(r.artistName, r.albumName).filter { it.isNotBlank() }.joinToString(" • ")
 
-                val info = mutableListOf(getString(if (r.isSynced) R.string.lyrics_synced else R.string.lyrics_plain))
+                val info = mutableListOf<String>()
+                when (r.level) {
+                    LyricsLevel.WORD -> info.add(getString(R.string.lyrics_word_synced))
+                    LyricsLevel.LINE -> info.add(getString(R.string.lyrics_synced))
+                    LyricsLevel.PLAIN -> info.add(getString(R.string.lyrics_plain))
+                    null -> {}
+                }
                 if (r.durationSec > 0) {
                     var runtime = (r.durationSec * 1000L).toStringTimeStamp()
                     if (itemSeconds > 0) {
@@ -469,37 +527,41 @@ class LyricsBottomSheetDialog(
                 return row
             }
         }
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.lyrics)
-            .setAdapter(adapter) { _, which -> showLyrics(results[which]) }
-            .setNegativeButton(R.string.cancel) { _, _ -> }
-            .show()
     }
 
     private class LyricsAdapter(
         private val onClick: (Int) -> Unit
     ) : RecyclerView.Adapter<LyricsAdapter.Holder>() {
-        private var lines: List<String> = emptyList()
+        private var lines: List<LrcLine> = emptyList()
         private var highlight = false
         var current = -1
             private set
+        //words of the current line that have been sung, for word timed lyrics
+        private var sungWords = 0
 
         class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
 
         @SuppressLint("NotifyDataSetChanged")
-        fun submit(newLines: List<String>, highlightCurrent: Boolean) {
+        fun submit(newLines: List<LrcLine>, highlightCurrent: Boolean) {
             lines = newLines
             highlight = highlightCurrent
             current = -1
+            sungWords = 0
             notifyDataSetChanged()
         }
 
-        fun setCurrent(index: Int) {
+        fun setCurrent(index: Int, sung: Int = 0) {
             val old = current
             current = index
+            sungWords = sung
             if (old >= 0) notifyItemChanged(old, ANIMATE)
             if (index >= 0) notifyItemChanged(index, ANIMATE)
+        }
+
+        fun setSungWords(sung: Int) {
+            if (sung == sungWords || current < 0 || lines[current].words.isEmpty()) return
+            sungWords = sung
+            notifyItemChanged(current, WORDS)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -514,12 +576,30 @@ class LyricsBottomSheetDialog(
 
         override fun onBindViewHolder(holder: Holder, position: Int) = bind(holder, position, false)
 
-        override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) =
-            bind(holder, position, payloads.isNotEmpty())
+        override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+            if (payloads.isNotEmpty() && payloads.all { it == WORDS }) holder.text.text = lineText(holder.text, position)
+            else bind(holder, position, payloads.isNotEmpty())
+        }
+
+        /** The current word timed line has its unsung words dimmed. */
+        private fun lineText(tv: TextView, position: Int): CharSequence {
+            val line = lines[position]
+            if (position != current || line.words.isEmpty()) return line.text.ifBlank { "♪" }
+            val text = SpannableStringBuilder()
+            line.words.forEachIndexed { i, w ->
+                val start = text.length
+                text.append(w.text)
+                if (i >= sungWords) {
+                    val color = tv.textColors.defaultColor
+                    text.setSpan(ForegroundColorSpan(ColorUtils.setAlphaComponent(color, 100)), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            return text
+        }
 
         private fun bind(holder: Holder, position: Int, animate: Boolean) {
             val tv = holder.text
-            tv.text = lines[position]
+            tv.text = lineText(tv, position)
             val active = !highlight || position == current
             val alpha = if (active) 1f else 0.4f
             val scale = if (highlight && active) 1.1f else 1f
@@ -537,6 +617,7 @@ class LyricsBottomSheetDialog(
 
         companion object {
             private const val ANIMATE = "animate"
+            private const val WORDS = "words"
         }
     }
 }

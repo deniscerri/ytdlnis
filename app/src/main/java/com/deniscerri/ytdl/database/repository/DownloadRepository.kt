@@ -15,6 +15,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.Pagination
 import com.deniscerri.ytdl.database.dao.DownloadDao
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
@@ -44,9 +45,9 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     val activeDownloads : Flow<List<DownloadItem>> = downloadDao.getActiveDownloads().distinctUntilChanged()
     val activePausedDownloads : Flow<List<DownloadItem>> = downloadDao.getActiveAndPausedDownloads().distinctUntilChanged()
     val pausedDownloads : Flow<List<DownloadItem>> = downloadDao.getPausedDownloads().distinctUntilChanged()
-    val queuedDownloads : Pager<Int, DownloadItemSimple> = Pager(
+    fun queuedDownloads(query: String = "") : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
-        pagingSourceFactory = {downloadDao.getQueuedDownloads()}
+        pagingSourceFactory = {downloadDao.getQueuedDownloads(query)}
     )
     val cancelledDownloads : Pager<Int, DownloadItemSimple> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
@@ -131,8 +132,9 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     fun getAllItemsByIDs(ids : List<Long>) : List<DownloadItem>{
-        // SQLite takes at most 999 values in one query, a big selection is read in parts
-        return ids.chunked(PAGE_SIZE).flatMap { downloadDao.getDownloadsByIds(it) }
+        return ids.chunked(Pagination.PAGE_SIZE).flatMap {
+            downloadDao.getDownloadsByIds(it)
+        }
     }
 
     fun getActiveDownloads() : List<DownloadItem> {
@@ -140,7 +142,9 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     fun getProcessingDownloadsByUrl(url: String) : List<DownloadItem> {
-        return downloadDao.getProcessingDownloadsByUrl(url)
+        return Pagination.keysetAsc({ it.id }) { afterId, limit ->
+            downloadDao.getProcessingDownloadsByUrlPaged(url, afterId, limit)
+        }
     }
 
     suspend fun deleteProcessingByUrl(url: String) {
@@ -148,57 +152,59 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     fun getAllProcessingDownloads() : List<DownloadItem> {
-        return downloadDao.getProcessingDownloadsList()
-    }
-
-    suspend fun reverseProcessingDownloads() {
-        downloadDao.reverseProcessingDownloads()
+        return Pagination.offset { limit, offset ->
+            downloadDao.getProcessingDownloadsListPaged(limit, offset)
+        }
     }
 
     suspend fun sortProcessingDownloads(sortBy: String, ascending: Boolean) {
         downloadDao.sortProcessingDownloads(sortBy, ascending)
     }
 
-    fun getActiveAndQueuedDownloads() : List<DownloadItem> {
-        // read in pages: a long playlist in the queue can be more than one query result can hold (#1437)
-        val list = mutableListOf<DownloadItem>()
-        var lastId = Long.MIN_VALUE
-        while (true) {
-            val page = downloadDao.getActiveAndQueuedDownloadsListPaged(lastId, PAGE_SIZE)
-            list += page
-            if (page.size < PAGE_SIZE) break
-            lastId = page.last().id
+    fun getActiveAndQueuedDownloadsList() : List<DownloadItem> {
+        return Pagination.keysetAsc({ it.id }) { afterId, limit ->
+            downloadDao.getActiveAndQueuedDownloadsListPaged(afterId, limit)
         }
-        return list
-    }
-
-    fun getActiveAndQueuedDownloadIDs() : List<Long> {
-        return downloadDao.getActiveAndQueuedDownloadIDs()
     }
 
     fun getQueuedDownloads() : List<DownloadItem> {
-        return downloadDao.getQueuedDownloadsList()
+        return Pagination.offset { limit, offset ->
+            downloadDao.getQueuedDownloadsListPaged(limit, offset)
+        }
     }
 
     fun getScheduledDownloads() : List<DownloadItem> {
-        return downloadDao.getScheduledDownloadsList()
+        return Pagination.offset { limit, offset ->
+            downloadDao.getScheduledDownloadsListPaged(limit, offset)
+        }
     }
 
     fun getCancelledDownloads() : List<DownloadItem> {
-        return downloadDao.getCancelledDownloadsList()
+        return Pagination.keysetDesc({ it.id }) { beforeId, limit ->
+            downloadDao.getCancelledDownloadsListPaged(beforeId, limit)
+        }
     }
 
     fun getErroredDownloads() : List<DownloadItem> {
-        return downloadDao.getErroredDownloadsList()
+        return Pagination.keysetDesc({ it.id }) { beforeId, limit ->
+            downloadDao.getErroredDownloadsListPaged(beforeId, limit)
+        }
     }
 
     fun getSavedDownloads() : List<DownloadItem> {
-        return downloadDao.getSavedDownloadsList()
+        return Pagination.keysetDesc({ it.id }) { beforeId, limit ->
+            downloadDao.getSavedDownloadsListPaged(beforeId, limit)
+        }
     }
 
-    fun getScheduledDownloadIDs() : List<Long> {
-        return downloadDao.getScheduledDownloadIDs()
+    fun getQueuedCollectedFileSize() : Long {
+        return Pagination.keysetAsc({ it.id }) { afterId, limit ->
+            downloadDao.getSelectedFormatFromQueuedPaged(afterId, limit)
+        }
+            .filter { it.format.filesize > 10 }
+            .sumOf { it.format.filesize }
     }
+
 
     suspend fun deleteCancelled(){
         val cancelled = getCancelledDownloads()

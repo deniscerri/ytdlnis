@@ -36,6 +36,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.viewmodel.CommandTemplateViewModel
@@ -49,6 +50,7 @@ import com.deniscerri.ytdl.ui.BaseActivity
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
 import com.deniscerri.ytdl.util.SiteImages
 import com.deniscerri.ytdl.util.UiUtil
+import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -106,6 +108,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private var restored = false
     // YTindir: the link's data the card's header shows (the newest that arrived)
     private var headerResult: ResultItem? = null
+    // YTindir: YouTube's own first answer (see YoutubeEarlyInfo), until yt-dlp's list is there
+    private var earlyFormats: List<Format> = listOf()
+    private var earlyTitle: String? = null
+    private var fullFormatsShown = false
     // YTindir: the card's background, with the cover glowing behind its top
     private var backdrop: GlassBackdrop? = null
 
@@ -472,6 +478,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         download!!.setOnClickListener {
             lifecycleScope.launch {
+                resultViewModel.cancelEarlyData()
                 resultViewModel.cancelUpdateItemData()
                 resultViewModel.cancelUpdateFormatsItemData()
                 download.isEnabled = false
@@ -551,6 +558,12 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         //update in the background if there is no data
         if (!disableUpdateData) {
+            // YTindir: a new YouTube video without its formats: YouTube's own answer fills the card at once
+            // (unless the card is set to open without reading the link)
+            if (currentDownloadItem == null && result.url.isYoutubeURL() && !sharedPreferences.getBoolean("quick_download", false) &&
+                (result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") })) {
+                resultViewModel.loadEarlyData(result.url)
+            }
             if(result.title.isEmpty() && currentDownloadItem == null && !sharedPreferences.getBoolean("quick_download", false) && type != DownloadType.command){
                 initUpdateData()
             }else {
@@ -601,7 +614,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.updatingData.collectLatest {
                 kotlin.runCatching {
-                    if (it){
+                    // YTindir: with the title known already, the rest is read without covering it
+                    if (it && !headerResult?.title.isNullOrBlank()) {
+                        (updateItem.parent as LinearLayout).visibility = View.GONE
+                    }else if (it){
                         title.visibility = View.GONE
                         subtitle.visibility = View.GONE
                         shimmerLoading.visibility = View.VISIBLE
@@ -674,6 +690,28 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
 
+        // YTindir: YouTube's own first answer: the title, qualities and sizes at once, yt-dlp's list after it
+        lifecycleScope.launch {
+            resultViewModel.earlyResultData.collect { early ->
+                if (early == null) return@collect
+                resultViewModel.earlyResultData.value = null
+                if (early.url != result.url || fullFormatsShown) return@collect
+                kotlin.runCatching {
+                    // (a link opened from the results has its title and more already)
+                    val res = if (result.title.isBlank()) early else result.copy(
+                        formats = early.formats.ifEmpty { result.formats },
+                        author = result.author.ifBlank { early.author },
+                        duration = result.duration.ifBlank { early.duration },
+                        thumb = result.thumb.ifBlank { early.thumb })
+                    earlyFormats = early.formats
+                    earlyTitle = res.title
+                    fragmentAdapter.setResultItem(res, early = true)
+                    bindHeader(res.title, res.author, res)
+                    showHeaderText()
+                }
+            }
+        }
+
         lifecycleScope.launch {
             resultViewModel.updateResultData.collectLatest { result ->
                 if (result == null) return@collectLatest
@@ -681,17 +719,16 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     lifecycleScope.launch(Dispatchers.Main) {
                         if (result.size == 1 && result[0] != null) {
                             val res = result[0]!!
-                            fragmentAdapter.setResultItem(res)
-                            bindHeader(res.title, res.author, res)
-
-                            title.visibility = View.VISIBLE
-                            subtitle.isVisible = subtitle.text.isNotBlank()
-                            shimmerLoading.visibility = View.GONE
-                            shimmerLoadingSubtitle.visibility = View.GONE
-                            shimmerLoading.stopShimmer()
-                            shimmerLoadingSubtitle.stopShimmer()
-
                             val usingGenericFormatsOrEmpty = res.formats.isEmpty() || res.formats.any { it.format_note.contains("ytdlnisgeneric") }
+                            // YTindir: data without formats keeps the ones of the first answer
+                            val keepsEarly = usingGenericFormatsOrEmpty && earlyFormats.isNotEmpty()
+                            if (keepsEarly) res.formats = earlyFormats else fullFormatsShown = true
+                            // a title edited meanwhile stays
+                            val edited = headerResult?.takeIf { earlyTitle != null && it.title != earlyTitle }
+                            fragmentAdapter.setResultItem(res, early = keepsEarly)
+                            bindHeader(edited?.title ?: res.title, edited?.author ?: res.author, res)
+                            showHeaderText()
+
                             downloadCardViewModel.setResultItem(res)
                             if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false)){
                                 initUpdateFormats(res)
@@ -735,6 +772,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.updateFormatsResultData.collectLatest { formats ->
                 if (formats == null) return@collectLatest
+                fullFormatsShown = true
                 kotlin.runCatching {
                     isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
                     if (isAudioOnly){
@@ -809,7 +847,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val card = view.findViewById<View>(R.id.download_thumb_card)
         // YTindir: Settings → Downloading → "Cover in the download card": off, the card opens with only the
         // title and its options (no cover, no blurred cover behind it), and loads no image
-        val thumb = if (sharedPreferences.getBoolean("download_card_cover", true)) res.thumb else ""
+        // (a YouTube video's cover is known from its link alone, so it doesn't wait for the data)
+        val thumb = if (!sharedPreferences.getBoolean("download_card_cover", true)) "" else res.thumb.ifBlank {
+            res.url.takeIf { it.isYoutubeURL() && !sharedPreferences.getBoolean("low_data_mode", false) }
+                ?.getIDFromYoutubeURL()?.takeIf { it.length == 11 }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }.orEmpty()
+        }
         if (thumb.isBlank()) {
             card.isVisible = false
         } else {
@@ -817,7 +859,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val image = view.findViewById<ImageView>(R.id.download_thumb)
             if (image.tag != thumb) {
                 image.tag = thumb
-                Picasso.get().load(thumb).fit().centerCrop().into(image)
+                Picasso.get().load(thumb).noPlaceholder().fit().centerCrop().into(image)
             }
             view.findViewById<TextView>(R.id.download_thumb_duration).apply {
                 val duration = res.duration.takeUnless { it.isBlank() || it == "-1" || it == "0:00" }
@@ -901,6 +943,16 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
+    /** the title and channel in place of their loading shimmer */
+    private fun showHeaderText() {
+        title.visibility = View.VISIBLE
+        subtitle.isVisible = subtitle.text.isNotBlank()
+        shimmerLoading.visibility = View.GONE
+        shimmerLoadingSubtitle.visibility = View.GONE
+        shimmerLoading.stopShimmer()
+        shimmerLoadingSubtitle.stopShimmer()
+    }
+
     private fun initUpdateData() {
         kotlin.runCatching {
             if (result.url.isBlank()) {
@@ -926,6 +978,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         removeTabPages()
+        resultViewModel.cancelEarlyData()
         lifecycleScope.launch {
             resultViewModel.cancelUpdateItemData()
             resultViewModel.cancelUpdateFormatsItemData()

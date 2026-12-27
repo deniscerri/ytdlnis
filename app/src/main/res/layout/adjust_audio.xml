@@ -56,6 +56,14 @@
         app:chipSpacingVertical="8dp">
 
         <com.google.android.material.chip.Chip
+            android:id="@+id/metadata_chip"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_label"
+            android:text="@string/metadata" />
+
+        <com.google.android.material.chip.Chip
             android:id="@+id/filename_template"
             style="@style/YTindir.Glass.Chip"
             android:layout_width="wrap_content"

@@ -44,6 +44,14 @@
             app:summary="@string/embed_metadata_summary"
             app:title="@string/embed_metadata" />
 
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="false"
+            app:icon="@drawable/baseline_video_metadata"
+            app:key="all_artists_in_album_artist"
+            app:summary="@string/all_artists_in_album_artist_summary"
+            app:title="@string/all_artists_in_album_artist" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/audio">
@@ -113,6 +121,21 @@
             app:key="save_lrc"
             app:summary="@string/save_lrc_file_summary"
             app:title="@string/save_lrc_file" />
+
+        <Preference
+            app:icon="@drawable/ic_lyrics"
+            app:key="lyrics_providers"
+            app:title="@string/lyrics_providers" />
+
+        <ListPreference
+            android:defaultValue="line"
+            app:dialogTitle="@string/lyrics_level"
+            app:entries="@array/lyrics_level_entries"
+            app:entryValues="@array/lyrics_level_values"
+            app:icon="@drawable/ic_lyrics"
+            app:key="lyrics_level"
+            app:title="@string/lyrics_level"
+            app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"

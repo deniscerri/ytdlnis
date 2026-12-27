@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Patterns
 import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.database.DBManager.SORTING
+import com.deniscerri.ytdl.database.Pagination
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.dao.ResultDao
 import com.deniscerri.ytdl.database.models.ChapterItem
@@ -16,6 +17,7 @@ import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.Extensions.getIDFromYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.isYoutubeChannelURL
 import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
+import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.Extensions.isYoutubeWatchVideosURL
 import com.deniscerri.ytdl.util.Extensions.needsDataUpdating
 import com.deniscerri.ytdl.util.FileUtil
@@ -103,6 +105,13 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             .getOrDefault(Pair(listOf(""), null))
     }
 
+    suspend fun getMuxedStreamUrl(url: String) : Result<String> {
+        if (url.isYoutubeURL()) {
+            runCatching { newPipeUtil.getMuxedStreamUrl(url) }.getOrNull()?.let { return Result.success(it) }
+        }
+        return ytdlpUtil.getMuxedStreamUrl(url)
+    }
+
     suspend fun search(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
         if (resetResults) deleteAll()
         val res = when(sharedPreferences.getString("search_engine", "ytsearch")) {
@@ -165,6 +174,20 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
 
         itemCount.value = response.size
         return response
+    }
+
+    /**
+     * YTindir: a YouTube video's title, qualities and sizes for the download card while yt-dlp reads the link,
+     * null when it can't be had this way. Not with a proxy (this request wouldn't go through it) and not in the
+     * weak network mode.
+     */
+    fun getEarlyYoutubeData(url: String): ResultItem? {
+        if (getQueryType(url) != SourceType.YOUTUBE_VIDEO || url.endsWith(".txt")) return null
+        if (sharedPreferences.getBoolean("low_data_mode", false) || !sharedPreferences.getString("proxy", "").isNullOrBlank()) return null
+        val info = runCatching { newPipeUtil.getEarlyInfo(url) }.getOrNull() ?: return null
+        return ResultItem(0, url, info.title, info.author,
+            if (info.seconds > 0) info.seconds.toStringDuration(java.util.Locale.US) else "",
+            "https://i.ytimg.com/vi/${url.getIDFromYoutubeURL()}/hqdefault.jpg", "youtube", "", info.formats, "", null)
     }
 
     private suspend fun getYoutubeVideo(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
@@ -401,11 +424,9 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
     }
 
     fun getAll() : List<ResultItem> {
-        return resultDao.getAll()
-    }
-
-    fun getAllByIDs(ids: List<Long>) : List<ResultItem> {
-        return resultDao.getAllByIDs(ids)
+        return Pagination.keysetAsc({ it.id }) { afterId, limit ->
+            resultDao.getAllPaged(afterId, limit)
+        }
     }
 
     fun reorder(ids: List<Long>) {

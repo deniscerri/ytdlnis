@@ -54,6 +54,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
+import com.deniscerri.ytdl.util.extractors.newpipe.YoutubeEarlyInfo
 import java.io.File
 
 
@@ -106,20 +109,35 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
     // YTindir: a quick choice made before the formats were read, made again on the real ones when they arrive
     private var pendingQuickPick: QuickPick? = null
 
+    /** YTindir: set by the card before [updateUI]: this data is only YouTube's first answer */
+    var dataIsEarly = false
+    // the formats shown now are from that first answer
+    private var formatsAreEarly = false
+    // the user picked a format: later data keeps it (a format picked by the settings is picked again on it)
+    private var formatChosen = false
+    // the title and author of the first answer: still in their fields, they give way to yt-dlp's
+    private var earlyTitle: String? = null
+    private var earlyAuthor: String? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         lifecycleScope.launch {
+            // the first answer can be faster than the page itself
+            if (savedInstanceState?.containsKey("updated") == true) {
+                withTimeoutOrNull(5000) { while (!this@DownloadAudioFragment::downloadItem.isInitialized) delay(16); true } ?: return@launch
+            }
             downloadItem = withContext(Dispatchers.IO) {
                 if (savedInstanceState?.containsKey("updated") == true) {
                     downloadItem.apply {
                         // YTindir: the user's choice stays when the new data still has it
                         val previousFormat = format
+                        val wasEarly = formatsAreEarly
+                        formatsAreEarly = dataIsEarly
+                        val mayKeep = !wasEarly || formatChosen
                         title = resultItem!!.title
                         author = resultItem!!.author
                         allFormats = resultItem!!.formats.toMutableList()
                         // YTindir: and a quick list choice (MP3, M4A) is not one of the link's formats: it stays
-                        format = allFormats.firstOrNull {
-                            it.format_id == previousFormat.format_id && !previousFormat.format_id.contains("ytdlnisgeneric")
-                        } ?: previousFormat.takeIf { QuickFormats.isQuickAudio(it) }
+                        format = (if (mayKeep) YoutubeEarlyInfo.sameStream(previousFormat, wasEarly, allFormats) else null) ?: previousFormat.takeIf { QuickFormats.isQuickAudio(it) }
                             ?: downloadViewModel.getFormat(allFormats, DownloadType.audio, url)
                         duration = resultItem!!.duration
                         playlistIndex = resultItem!!.playlistIndex
@@ -134,6 +152,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                     val string = Gson().toJson(currentDownloadItem, DownloadItem::class.java)
                     Gson().fromJson(string, DownloadItem::class.java)
                 }else{
+                    formatsAreEarly = dataIsEarly
                     downloadViewModel.createDownloadItemFromResult(resultItem, url, DownloadType.audio)
                 }
             }
@@ -169,6 +188,15 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                     }
                 })
                 FloatingNavUtil.keepHorizontalDrag(author.editText)
+
+                if (savedInstanceState?.containsKey("updated") == true){
+                    val newTitle = downloadItem.title
+                    val newAuthor = downloadItem.author
+                    if (earlyTitle != null && title.editText?.text.toString() == earlyTitle) title.editText?.setText(newTitle)
+                    if (earlyAuthor != null && author.editText?.text.toString() == earlyAuthor) author.editText?.setText(newAuthor)
+                }
+                earlyTitle = resultItem?.title?.takeIf { formatsAreEarly }
+                earlyAuthor = resultItem?.author?.takeIf { formatsAreEarly }
 
                 if (savedInstanceState?.containsKey("updated") == true){
                     if (!listOf(resultItem?.title, downloadItem.title).contains(title.editText?.text.toString())){
@@ -221,7 +249,9 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 // YTindir: the folder under the options, with a pencil; a tap picks another folder
                 view.findViewById<TextView>(R.id.folder_line).apply {
                     text = GlassCard.folderLine(downloadItem.downloadPath)
-                    setOnClickListener { saveDir.editText?.performClick() }
+                    setOnClickListener {
+                        UiUtil.pickDownloadFolder(context, downloadItem.downloadPath, { setDownloadPath(it) }) { saveDir.editText?.performClick() }
+                    }
                 }
 
                 var formats = mutableListOf<Format>()
@@ -267,6 +297,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                     override fun onFormatClick(formatTuple: FormatTuple) {
                         // a choice of its own: an earlier quick choice is not made again
                         pendingQuickPick = null
+                        formatChosen = true
                         formatTuple.format?.apply {
                             downloadItem.format = this
                             val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, this, null, showSize = downloadItem.downloadSections.isEmpty())
@@ -449,6 +480,11 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             requireActivity(),
                             ytdlpViewModel,
                             listOf(downloadItem),
+                            metadataClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                    MetadataBottomSheetDialog(listOf(downloadItem), nonSpecific, changed).show(parentFragmentManager, "metadataSheet")
+                                }
+                            },
                             embedThumbClicked = {
                                 downloadItem.audioPreferences.embedThumb = it
                                 refreshToggles()
@@ -467,6 +503,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             },
                             filenameTemplateSet = {
                                 downloadItem.customFileNameTemplate = it
+                            },
+                            sponsorBlockClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("sponsorBlockSheet") == null) {
+                                    val bottomSheet = SponsorBlockBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    bottomSheet.show(parentFragmentManager, "sponsorBlockSheet")
+                                }
                             },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.audioPreferences.sponsorBlockFilters.clear()
@@ -489,10 +531,10 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                                     val snack = Snackbar.make(view, context.getString(R.string.please_wait), Snackbar.LENGTH_SHORT)
                                     snack.show()
                                 }else if (downloadItem.duration == "0:00" || downloadItem.duration == "-1"){
-                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unsupported), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unsupported), Snackbar.LENGTH_SHORT).setTextMaxLines(10)
                                     snack.show()
                                 }else if (!nonSpecific){
-                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unavailable_please_update_item), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unavailable_please_update_item), Snackbar.LENGTH_LONG).setTextMaxLines(10)
                                     snack.setAction(R.string.update){
                                         CoroutineScope(SupervisorJob()).launch(Dispatchers.IO) {
                                             resultItem?.apply {
@@ -605,17 +647,19 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 )
             }
 
-            downloadItem.downloadPath = result.data?.data.toString()
-            //downloadViewModel.updateDownload(downloadItem)
-            saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
-
-            val free = FileUtil.convertFileSize(
-                File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
-            freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
-            if (free == "?") freeSpace.visibility = View.GONE
-            refreshGlass()
-
+            setDownloadPath(result.data?.data.toString())
         }
+    }
+
+    private fun setDownloadPath(path: String) {
+        downloadItem.downloadPath = path
+        saveDir.editText?.setText(FileUtil.formatPath(path), TextView.BufferType.EDITABLE)
+
+        val free = FileUtil.convertFileSize(
+            File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
+        freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
+        if (free == "?") freeSpace.visibility = View.GONE
+        refreshGlass()
     }
 
     /** YTindir: the chosen format or its size changed: the free space check and the card */
@@ -751,6 +795,8 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
             GlassCard.Toggle(R.drawable.ic_chapters, R.string.chapters, R.id.split_by_chapters, { prefs().splitByChapters }),
             GlassCard.Toggle(R.drawable.ic_money, R.string.download_card_sponsor, R.id.sponsorblock_filters,
                 { prefs().sponsorBlockFilters.any { it.isNotBlank() } }),
+            GlassCard.Toggle(R.drawable.ic_label, R.string.download_card_tags, R.id.metadata_chip,
+                { prefs().metadataTags.isNotEmpty() }),
             GlassCard.Toggle(R.drawable.ic_terminal, R.string.download_card_commands, R.id.extra_commands,
                 { downloadItem.extraCommands.isNotBlank() }),
             GlassCard.Toggle(R.drawable.ic_incognito, R.string.download_card_incognito, null,

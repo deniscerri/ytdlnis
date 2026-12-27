@@ -106,6 +106,7 @@
     <string name="select_sponsorblock_filtering">Select SponsorBlock filtering</string>
     <string name="unfound_file" translatable="false">/404.404</string>
     <string name="save_dir">Save folder</string>
+    <string name="recent_folders">Recent folders</string>
     <string name="new_template">New template</string>
     <string name="adjust_templates">Adjust templates</string>
     <string name="edit_selected">Edit selected</string>
@@ -154,6 +155,9 @@
     <string name="confirm_delete_logs_desc">Delete the entire log list, permanently.</string>
     <string name="select">Select</string>
     <string name="selected">Selected</string>
+    <string name="external_player">Player</string>
+    <string name="open_in_external_player">Open in external player</string>
+    <string name="no_external_player">No app found that can play this video</string>
     <string name="all_items_selected">All items selected</string>
     <string name="access_all_directories">Allow access to all directories</string>
     <string name="access_all_directories_summary">Let the app download to folders that are restricted by default</string>
@@ -210,6 +214,7 @@
     <string name="cookies">Cookies</string>
     <string name="new_cookie">New cookie</string>
     <string name="get_cookies">Get cookies</string>
+    <string name="no_cookies_found">No cookies were found for this site. Finish signing in, then try again</string>
     <string name="delete_all_cookies">Delete all cookies</string>
     <string name="confirm_delete_cookies_desc">Delete all the cookies, permanently</string>
     <string name="download_over_metered_networks">Download over metered networks</string>
@@ -313,6 +318,8 @@
     <string name="use_cookies">Use cookies</string>
     <string name="embed_metadata">Embed metadata</string>
     <string name="embed_metadata_summary">Parse and embed metadata into the file</string>
+    <string name="all_artists_in_album_artist">Save all artists in Album Artist</string>
+    <string name="all_artists_in_album_artist_summary">Use all artists for the Album Artist tag instead of only the first one</string>
     <string name="update_formats_background">Update formats in background</string>
     <string name="auto_update_ytdlp">Auto-update yt-dlp</string>
     <string name="use_sponsorblock">Use SponsorBlock</string>
@@ -515,7 +522,7 @@
     <string name="visitor_data">Visitor Data</string>
     <string name="get_data_sync_id">Get Data Sync ID</string>
     <string name="desktop">Desktop</string>
-    <string name="url_regex">URL Regex</string>
+    <string name="url_regex">URL regex</string>
     <string name="disable_flat_playlist">Disable flat playlist</string>
     <string name="disable_flat_playlist_summary">Don\'t use --flat-playlist. Slower data fetching, but richer data</string>
     <string name="chapters">Chapters</string>
@@ -530,7 +537,7 @@
     <string name="app_icon">App icon</string>
     <string name="show_quick_download_share_menu">Show option to download immediately in the share menu</string>
     <string name="quick_download_title">Don\'t fetch data</string>
-    <string name="sponsorblock_hook">Hook/Greetings</string>
+    <string name="sponsorblock_hook">Hook/greetings</string>
     <string name="packages">Packages</string>
     <string name="not_installed">Not installed</string>
     <string name="bundled">Bundled</string>
@@ -589,8 +596,10 @@
     <string name="waiting_download_delay">Waiting for the download delay (%s seconds)…</string>
     <plurals name="every_minutes"><item quantity="one">Every minute</item><item quantity="other">Every %d minutes</item></plurals>
     <string name="bgutils_info">A proof-of-origin token (POT) provider for yt-dlp.\nWith it enabled, YTindir hosts the HTTP server that generates the POT and installs the related plugin that yt-dlp uses.</string>
+    <string name="webview_pot_provider">NewPipe WebView POT Provider</string>
+    <string name="webview_pot_provider_info">Generates proof-of-origin tokens (POT) automatically whenever yt-dlp needs one, using the same WebView based generator as NewPipe.</string>
     <string name="bgutils_pot_generation_script">Generation script</string>
-    <string name="bgutils_pot_generation_server">HTTP Server</string>
+    <string name="bgutils_pot_generation_server">HTTP server</string>
     <string name="bgutils_pot_generation_script_summary">Every yt-dlp call incurs the overhead of spawning a new js runtime process to run the script. This method is not recommended for high concurrency usage.</string>
     <string name="bgutils_pot_server_summary">A JavaScript HTTP server on port 4416. When it is not running, it starts automatically when the download queue starts or an observed source is checked. To stop it, use its notification!</string>
     <string name="please_install_package">Please install package %s</string>
@@ -700,12 +709,19 @@
     <string name="save_lrc_file">Save .lrc file</string>
     <string name="lyrics_offset">Offset</string>
     <string name="lyrics_not_found">No lyrics found</string>
+    <string name="lyrics_need_item_data">Update the item data to find lyrics automatically, or search for them</string>
     <string name="lyrics_unsynced">Lyrics are not synced, no timing to adjust</string>
-    <string name="lyrics_source">Lyrics from lrclib.net</string>
+    <string name="lyrics_from">Lyrics from %1$s</string>
     <string name="lyrics_no_preview">Preview unavailable, lyrics will still be added on download</string>
+    <string name="preview_unavailable">Preview unavailable</string>
     <string name="lyrics_synced">Synced</string>
     <string name="lyrics_plain">Plain text</string>
-    <string name="embed_lyrics_summary">Fetch lyrics from lrclib.net and embed them in audio downloads</string>
+    <string name="embed_lyrics_summary">Fetch lyrics and embed them in audio downloads</string>
+    <string name="lyrics_providers">Lyrics providers</string>
+    <string name="lyrics_providers_summary">Drag to set the order they are tried in, untick the ones to skip</string>
+    <string name="lyrics_level">Preferred lyrics level</string>
+    <string name="lyrics_word_synced">Word by word</string>
+    <string name="lyrics_line_synced">Line by line</string>
     <string name="save_lrc_file_summary">Save synced lyrics as a .lrc file next to audio downloads</string>
     <string name="ytindr_tone" translatable="false">YTindir</string>
     <string name="crop_unsupported">Cropping is not available for this item</string>
@@ -821,6 +837,9 @@
     <string name="download_card_title_author">Title and author</string>
     <string name="download_card_best">Best</string>
     <string name="download_card_recode">Re-encode</string>
+    <string name="saved_po_tokens">Tokens created earlier</string>
+    <string name="download_card_tags">Tags</string>
+    <string name="choose_folder">Choose a folder…</string>
     <string name="download_card_live">Live</string>
     <string name="download_card_sponsor">Sponsor</string>
     <string name="download_card_commands">Commands</string>
@@ -832,4 +851,33 @@
     <string name="download_card_container_locked">Crop and compatibility mode keep the file type</string>
     <string name="download_card_no_space">Not enough space · %1$s free</string>
     <string name="player_unavailable">This video can\'t be played here</string>
+    <string name="metadata">Metadata</string>
+    <string name="metadata_subtitle">Edit the tags saved in the file</string>
+    <string name="metadata_autofill">Autofill</string>
+    <string name="metadata_not_found">No metadata found</string>
+    <string name="metadata_not_embedded">With your current settings, only the title and author will be used. Other tags will not be embedded.</string>
+    <string name="metadata_album">Album</string>
+    <string name="metadata_album_artist">Album artist</string>
+    <string name="metadata_track">Track (3 or 3/12)</string>
+    <string name="metadata_disc">Disc (1 or 1/2)</string>
+    <string name="metadata_year">Year</string>
+    <string name="metadata_date">Date</string>
+    <string name="metadata_genre">Genre</string>
+    <string name="metadata_composer">Composer</string>
+    <string name="metadata_publisher">Publisher</string>
+    <string name="metadata_copyright">Copyright</string>
+    <string name="metadata_comment">Comment</string>
+    <string name="metadata_description">Description</string>
+    <string name="metadata_show">Show</string>
+    <string name="metadata_season">Season</string>
+    <string name="metadata_episode_number">Episode number</string>
+    <string name="metadata_episode">Episode</string>
+    <string name="metadata_network">Network</string>
+    <string name="metadata_keywords">Keywords</string>
+    <string name="metadata_language">Language</string>
+    <string name="metadata_purl">URL (purl)</string>
+    <string name="metadata_synopsis">Synopsis</string>
+    <string name="metadata_tag_disabled">Won\'t be written</string>
+    <string name="metadata_disable_tag">Don\'t write this tag</string>
+    <string name="metadata_enable_tag">Write this tag</string>
 </resources>

@@ -26,6 +26,8 @@ import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.schabi.newpipe.extractor.services.youtube.YoutubeStreamHelper
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -60,6 +62,14 @@ class NewPipeUtil(context: Context) {
         }catch (e: Exception) {
             return Result.failure(e)
         }
+    }
+
+    /** YTindir: the title, length, qualities and sizes of a video in one request (see [YoutubeEarlyInfo]) */
+    fun getEarlyInfo(url: String): YoutubeEarlyInfo? {
+        val id = url.getIDFromYoutubeURL()?.takeIf { it.length == 11 } ?: return null
+        val response = YoutubeStreamHelper.getVisionOsPlayerResponse(NewPipe.getPreferredContentCountry(),
+            NewPipe.getPreferredLocalization(), id, YoutubeParsingHelper.generateContentPlaybackNonce())
+        return YoutubeEarlyInfo.parse(response)
     }
 
     fun getFormats(url: String) : Result<List<Format> > {
@@ -163,6 +173,15 @@ class NewPipeUtil(context: Context) {
         }catch (e: Exception) {
             return Result.failure(e)
         }
+    }
+
+    fun getMuxedStreamUrl(url: String) : String? {
+        return runCatching {
+            val info = StreamInfo.getInfo(url)
+            // progressive mp4 plays in more apps than HLS, which is left for live streams that have nothing else
+            info.videoStreams.filter { !it.isVideoOnly && it.content.isNotBlank() }.maxByOrNull { it.height }?.content
+                ?: info.hlsUrl?.takeIf { it.isNotBlank() }
+        }.getOrNull()
     }
 
     suspend fun getChannelData(url: String, progress: suspend (pagedResults: MutableList<ResultItem>) -> Unit) : Result<List<ResultItem>> {

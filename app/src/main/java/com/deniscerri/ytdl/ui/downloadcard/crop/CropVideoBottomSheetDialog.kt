@@ -3,7 +3,6 @@ package com.deniscerri.ytdl.ui.downloadcard.crop
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
-import android.net.Uri
 import android.os.Bundle
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
@@ -13,6 +12,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -20,23 +20,22 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.MediaItem.fromUri
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
 import com.deniscerri.ytdl.util.Extensions.convertToTimestamp
 import com.deniscerri.ytdl.util.Extensions.toStringTimeStamp
+import com.deniscerri.ytdl.util.PreviewStream
 import com.deniscerri.ytdl.util.VideoPlayerUtil
+import com.deniscerri.ytdl.util.extractors.SkipSegments
+import com.deniscerri.ytdl.util.extractors.SponsorBlockUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
@@ -64,6 +63,7 @@ class CropVideoBottomSheetDialog(
     private lateinit var behavior: BottomSheetBehavior<View>
     private lateinit var player: ExoPlayer
     private lateinit var resultViewModel: ResultViewModel
+    private lateinit var frame: MaterialCardView
     private lateinit var cropOverlay: CropOverlayView
     private lateinit var cropValuesSection: LinearLayout
     private lateinit var durationText: TextView
@@ -96,6 +96,8 @@ class CropVideoBottomSheetDialog(
     private var cutStartTimestamp = 0L
     private var cutEndTimestamp = 0L
     private var hasCutRange = false
+    //parts SponsorBlock removes from the download, the preview skips them
+    private var skips = SkipSegments()
 
     private lateinit var ratioChipGroup: ChipGroup
 
@@ -141,13 +143,20 @@ class CropVideoBottomSheetDialog(
 
         player = VideoPlayerUtil.buildPlayer(requireContext())
 
-        val frame = view.findViewById<MaterialCardView>(R.id.frame_layout)
+        frame = view.findViewById(R.id.frame_layout)
         val videoView = view.findViewById<PlayerView>(R.id.video_view)
         videoView.player = player
         itemDurationTimestamp = item.duration.convertToTimestamp()
 
         cropOverlay = view.findViewById(R.id.crop_overlay)
         cropOverlay.visibility = View.INVISIBLE
+        // the box is kept in view pixels, so when the overlay gets fitted to the video it has to be
+        // put back on the same video pixels (they are in the text fields)
+        cropOverlay.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                readTextFieldsToVideoCoords()?.let { (x, y, w, h) -> applyVideoCoordsToOverlay(x, y, w, h) }
+            }
+        }
         cropValuesSection = view.findViewById(R.id.crop_values_section)
         cropValuesSection.visibility = View.GONE
 
@@ -252,8 +261,21 @@ class CropVideoBottomSheetDialog(
 
         showOverlayAndLoad()
 
+        val stream = PreviewStream(requireContext(), player, lifecycleScope, urls,
+            fetchUrls = { resultViewModel.getStreamingUrlAndChapters(item.url).first },
+            onLoading = { loading ->
+                if (loading) frame.visibility = View.VISIBLE
+                progress.visibility = if (loading) View.VISIBLE else View.GONE
+            },
+            onFailed = {
+                frame.visibility = View.GONE
+                playPauseBtn.setIconResource(R.drawable.exomedia_ic_play_arrow_white)
+                Toast.makeText(requireContext(), R.string.preview_unavailable, Toast.LENGTH_LONG).show()
+            }
+        )
+
         videoView.setOnClickListener {
-            if (player.isPlaying) player.pause() else player.play()
+            if (player.isPlaying) player.pause() else stream.play()
         }
 
         muteBtn.setOnClickListener {
@@ -270,7 +292,7 @@ class CropVideoBottomSheetDialog(
             if (player.isPlaying) {
                 player.pause()
             } else {
-                player.play()
+                stream.play()
             }
         }
 
@@ -290,42 +312,12 @@ class CropVideoBottomSheetDialog(
             }
         }
 
+        if (hasCutRange) player.seekTo(cutStartTimestamp)
+        stream.load()
+
         lifecycleScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    if (urls.isNullOrEmpty()) {
-                        resultViewModel.getStreamingUrlAndChapters(item.url)
-                    } else {
-                        Pair(urls.split("\n"), listOf())
-                    }
-                }
-
-                if (data.first.isEmpty()) throw Exception("No Data found!")
-
-                val streamUrls = data.first
-                if (streamUrls.size == 2) {
-                    val audioSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(streamUrls[0])))
-                    val videoSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(fromUri(Uri.parse(streamUrls[1])))
-                    player.setMediaSource(MergingMediaSource(videoSource, audioSource))
-                } else {
-                    player.addMediaItem(fromUri(Uri.parse(streamUrls[0])))
-                }
-
-                progress.visibility = View.GONE
-                player.prepare()
-                player.play()
-                if (hasCutRange) {
-                    player.seekTo(cutStartTimestamp)
-                }
-            } catch (e: Exception) {
-                progress.visibility = View.GONE
-                frame.visibility = View.GONE
-                videoView.visibility = View.GONE
-                e.printStackTrace()
+            skips = withContext(Dispatchers.IO) {
+                SponsorBlockUtil.forItem(requireContext(), item)
             }
         }
 
@@ -333,6 +325,10 @@ class CropVideoBottomSheetDialog(
         lifecycleScope.launch {
             videoProgress(player, pollProgressInterval).collect { currentTime ->
                 durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                if (player.isPlaying) {
+                    val end = if (hasCutRange) cutEndTimestamp else itemDurationTimestamp
+                    skips.skipTo(currentTime)?.takeIf { it <= end }?.let { player.seekTo(it) }
+                }
                 if (hasCutRange && currentTime >= cutEndTimestamp) {
                     player.seekTo(cutStartTimestamp)
                 }
@@ -341,9 +337,22 @@ class CropVideoBottomSheetDialog(
     }
 
     private fun showOverlayAndLoad() {
+        fitPreviewToVideo()
         cropOverlay.visibility = View.VISIBLE
         cropValuesSection.visibility = View.VISIBLE
         loadSavedCrop()
+    }
+
+    /**
+     * Fits the overlay to the picture the player draws (not the letterbox bars around it), so both
+     * scales are the same, and gives portrait / square videos a taller preview, up to 60% of the screen.
+     */
+    @OptIn(UnstableApi::class)
+    private fun fitPreviewToVideo() {
+        if (videoWidth <= 0 || videoHeight <= 0) return
+        val videoRatio = videoWidth.toFloat() / videoHeight
+        (cropOverlay.parent as AspectRatioFrameLayout).setAspectRatio(videoRatio)
+        VideoPlayerUtil.fitPreviewFrame(frame, videoRatio)
     }
 
     /**
