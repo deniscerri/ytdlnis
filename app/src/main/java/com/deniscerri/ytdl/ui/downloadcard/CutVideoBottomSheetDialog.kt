@@ -271,7 +271,6 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
             },
             onFailed = {
                 frame.visibility = View.GONE
-                playPauseBtn.setIconResource(R.drawable.exomedia_ic_play_arrow_white)
                 Toast.makeText(requireContext(), R.string.preview_unavailable, Toast.LENGTH_LONG).show()
             }
         )

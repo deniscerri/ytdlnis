@@ -4,7 +4,6 @@ import com.deniscerri.ytdl.receiver.ShareActivity
 import android.content.ComponentName
 import androidx.appcompat.widget.TooltipCompat
 import android.widget.Toast
-import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.annotation.SuppressLint
 import android.app.Dialog

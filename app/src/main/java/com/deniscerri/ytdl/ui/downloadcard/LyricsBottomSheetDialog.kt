@@ -228,7 +228,7 @@ class LyricsBottomSheetDialog(
         }
 
         seek.valueTo = max(1L, item.duration.convertToTimestamp()).toFloat()
-        seek.foreground = SegmentsDrawable(seek, { seek.valueTo }, { seek.trackWidth }, { seek.trackHeight }, { seek.trackCornerSize }, { SegmentsDrawable.removed(skips) })
+        seek.foreground = SegmentsDrawable(seek, { seek.valueTo }, { seek.trackWidth }, { seek.trackHeight }, { seek.trackHeight / 2 }, { SegmentsDrawable.removed(skips) })
         updateDurationText()
 
         lifecycleScope.launch {
