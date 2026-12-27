@@ -95,6 +95,7 @@ class App : Application() {
             PreferenceManager.setDefaultValues(this, R.xml.folders_preference, true)
             PreferenceManager.setDefaultValues(this, R.xml.updating_preferences, true)
             PreferenceManager.setDefaultValues(this, R.xml.ytdlp_update_preferences, true)
+            PreferenceManager.setDefaultValues(this, R.xml.gallerydl_update_preferences, true)
             PreferenceManager.setDefaultValues(this, R.xml.app_update_preferences, true)
             PreferenceManager.setDefaultValues(this, R.xml.advanced_preferences, true)
             sp.edit().putInt("spl", SPL).apply()

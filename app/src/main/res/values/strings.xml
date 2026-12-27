@@ -811,7 +811,7 @@
     <string name="gallery_default_file_types_summary">Which files to download by default. None selected downloads everything</string>
     <string name="gallery_write_metadata">Write metadata</string>
     <string name="gallery_write_metadata_summary">Save a JSON file with each image\'s details next to it</string>
-    <string name="gallery_dl_not_installed">Not downloaded yet. Tap to download</string>
+    <string name="gallery_dl_not_installed">Not downloaded yet</string>
     <string name="gallery_position" translatable="false">%1$d / %2$d</string>
     <string name="adjust_gallery">Adjust gallery</string>
     <string name="downloader">Downloader</string>

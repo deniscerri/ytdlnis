@@ -16,6 +16,7 @@ import com.deniscerri.ytdl.ui.more.settings.general.GeneralSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.processing.ProcessingSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.app.AppUpdateSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.UpdateSettingsModule
+import com.deniscerri.ytdl.ui.more.settings.updating.gallerydl.GalleryDlUpdateSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.ytdlp.YtdlpUpdateSettingsModule
 import java.util.Locale
 
@@ -29,6 +30,7 @@ object SettingsRegistry {
         R.xml.gallery_preferences to GallerySettingsModule,
         R.xml.updating_preferences to UpdateSettingsModule,
         R.xml.ytdlp_update_preferences to YtdlpUpdateSettingsModule,
+        R.xml.gallerydl_update_preferences to GalleryDlUpdateSettingsModule,
         R.xml.app_update_preferences to AppUpdateSettingsModule,
         R.xml.advanced_preferences to AdvancedSettingsModule
     )

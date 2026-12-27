@@ -15,8 +15,10 @@ class UpdateSettingsFragment : BaseSettingsFragment() {
 
     override fun onResume() {
         super.onResume()
-        // version / channel may have changed in the yt-dlp screen
-        findPreference<Preference>("ytdlp_update_screen")?.let { UpdateSettingsModule.bindLogic(it, this) }
+        // version / channel may have changed in their own screens
+        listOf("ytdlp_update_screen", "gallerydl_update_screen").forEach { key ->
+            findPreference<Preference>(key)?.let { UpdateSettingsModule.bindLogic(it, this) }
+        }
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {

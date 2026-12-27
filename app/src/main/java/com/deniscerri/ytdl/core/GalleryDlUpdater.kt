@@ -14,13 +14,18 @@ import java.net.URL
 internal object GalleryDlUpdater {
     private const val API_URL = "https://pypi.org/pypi/gallery-dl/json"
     private const val VERSION_KEY = "galleryDlVersion"
+    const val LAST_CHECK_KEY = "gallerydl_last_update_check"
 
     @Throws(IOException::class, ExecuteException::class)
     fun update(appContext: Context): RuntimeManager.UpdateStatus {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(appContext)
         val json = JSONObject(URL(API_URL).readText())
         val newVersion = json.getJSONObject("info").getString("version")
         val wheel = RuntimeManager.galleryDlWheel(appContext)
-        if (newVersion == version(appContext) && wheel.exists()) return RuntimeManager.UpdateStatus.ALREADY_UP_TO_DATE
+        if (newVersion == version(appContext) && wheel.exists()) {
+            preferences.edit { putLong(LAST_CHECK_KEY, System.currentTimeMillis()) }
+            return RuntimeManager.UpdateStatus.ALREADY_UP_TO_DATE
+        }
 
         val urls = json.getJSONArray("urls")
         val wheelUrl = (0 until urls.length()).map { urls.getJSONObject(it) }
@@ -37,7 +42,10 @@ internal object GalleryDlUpdater {
             tmp.delete()
         }
 
-        PreferenceManager.getDefaultSharedPreferences(appContext).edit { putString(VERSION_KEY, newVersion) }
+        preferences.edit {
+            putString(VERSION_KEY, newVersion)
+            putLong(LAST_CHECK_KEY, System.currentTimeMillis())
+        }
         return RuntimeManager.UpdateStatus.DONE
     }
 
