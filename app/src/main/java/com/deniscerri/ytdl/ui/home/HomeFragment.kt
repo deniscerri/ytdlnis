@@ -506,6 +506,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val strip = searchStatus ?: return
         if (show == strip.isVisible) return
         strip.isVisible = show
+        if (show) {
+            strip.findViewById<TextView>(R.id.search_status_previous).apply { text = ""; isVisible = false }
+            strip.findViewById<TextView>(R.id.search_status_line).text = resultViewModel.searchStatus.value ?: getString(R.string.loading)
+        }
         strip.findViewById<Chronometer>(R.id.search_status_time).apply {
             if (show) {
                 base = SystemClock.elapsedRealtime()

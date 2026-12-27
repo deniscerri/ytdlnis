@@ -234,8 +234,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
         if (!homeRecommendations.isNullOrBlank() && !emptyCustomRecommendations){
             try {
-                uiState.update {it.copy(processing = true)}
-                repository.searchStatus.value = null
+                startProcessing()
                 repository.getHomeRecommendations()
                 uiState.update {it.copy(processing = false)}
             } catch (e: CancellationException) {
@@ -268,7 +267,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     fun loadMore() {
         if (uiState.value.processing) return
-        uiState.update { it.copy(processing = true, errorMessage = null) }
+        startProcessing()
         parsingQueries = viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.loadMore()
@@ -279,6 +278,12 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                 uiState.update { it.copy(processing = false) }
             }
         }
+    }
+
+
+    private fun startProcessing() {
+        repository.searchStatus.value = null
+        uiState.update { it.copy(processing = true, errorMessage = null) }
     }
 
     fun stopProcessing() {
@@ -311,8 +316,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         if (inputQueries.size > 1 && updateItemCount){
             repository.itemCount.value = inputQueries.size
         }
-        uiState.update {it.copy(processing = true, errorMessage = null)}
-        repository.searchStatus.value = null
+        startProcessing()
         var failedCount = 0
         var doneCount = 0
 
