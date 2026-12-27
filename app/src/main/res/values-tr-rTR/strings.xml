@@ -732,7 +732,7 @@
     <string name="format_group_original">%1$s • Orijinal ses</string>
     <string name="format_group_dubbed">%1$s • Seslendirme / dublaj (%2$d)</string>
     <string name="youtube_quick_format_list">YouTube hızlı indirme menüsü</string>
-    <string name="youtube_quick_format_list_summary">YouTube bağlantısında önce YouTube\'un indirme menüsü gibi kısa bir liste açılır; Tüm seçenekler indirme kartını gösterir. Kapalıyken doğrudan indirme kartı açılır</string>
+    <string name="youtube_quick_format_list_summary">YTindir\'e paylaşılan ya da YTindir ile açılan YouTube bağlantısında önce YouTube\'un indirme menüsü gibi kısa bir liste açılır; Tüm seçenekler indirme kartını gösterir. Uygulama içinde ve kapalıyken doğrudan indirme kartı açılır</string>
     <string name="quick_pick_opens_card">Seçim indirme kartını açar</string>
     <string name="quick_pick_opens_card_summary">Hızlı listede bir kaliteye veya biçime dokununca daha fazlasını değiştirmek için indirme kartına dönülür. Kapalıyken seçim işaretlenir ve listedeki İndir düğmesi indirmeyi başlatır</string>
     <string name="quick_hint_best_quality">En iyi kalite</string>

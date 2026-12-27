@@ -235,7 +235,7 @@ class DownloadWorker(
                             WorkerEventBus.post(
                                 WorkerProgress(0, "Getting the original video", downloadItem.id, downloadItem.logID)
                             )
-                            withContext(Dispatchers.IO) { SocialMediaUtil.getTikTokOriginal(downloadItem.url) }
+                            withContext(Dispatchers.IO) { SocialMediaUtil.getTikTokOriginal(downloadItem.url, forDownload = true).source }
                         } else null
                         val sourceUrl = tiktokSource?.url
                         // a quick download has no title yet: "username_postid" from tikwm, as in the card

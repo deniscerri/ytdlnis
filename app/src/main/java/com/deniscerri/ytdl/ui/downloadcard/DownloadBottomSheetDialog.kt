@@ -287,7 +287,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // (a new card starts with the quick list again on its format field, a restored one keeps the choice)
         // (FORMAT_LIST=none from the app that shared the link: the user chose All options in its quick download
         // menu, so the card opens without the quick list and its format field opens the full format list)
-        val quickListOff = arguments?.getString("format_list") == "none"
+        // The quick list is for links shared to YTindir or opened with it (from YouTube); inside the app (search,
+        // a pasted link, a video of the home page) the card itself opens, and its format field the full list
+        val fromOutside = requireActivity() is com.deniscerri.ytdl.receiver.ShareActivity
+        val quickListOff = arguments?.getString("format_list") == "none" || !fromOutside
         if (!restored) ViewModelProvider(requireActivity())[FormatViewModel::class.java].quickListSkipped.value = quickListOff
         // YTindir: with "YouTube quick download menu" on, a new YouTube card opens with the quick list over it
         // (YouTube's download menu); All options in it shows the card, which has the capsules

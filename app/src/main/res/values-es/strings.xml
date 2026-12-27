@@ -748,14 +748,14 @@
     <string name="hint_geo_blocked">Este vídeo no está disponible en tu país. Una VPN (o un proxy en Ajustes → Descargas) puede ayudar.</string>
     <string name="hint_unavailable">Este vídeo se eliminó o ya no está disponible. Comprueba que el enlace todavía se abre en la app o en el navegador.</string>
     <string name="hint_rate_limited">El sitio recibió demasiadas solicitudes y las está pausando. Espera unos minutos o añade tu cuenta en Más → Cookies.</string>
-    <string name="hint_forbidden">El sitio rechazó la descarga. Vuelve a intentarlo; si sigue pasando, actualiza yt-dlp en Ajustes → Actualizaciones → yt-dlp o activa las cookies.</string>
+    <string name="hint_forbidden">El sitio rechazó la descarga. Vuelve a intentarlo; si sigue pasando, actualiza yt-dlp en Ajustes → Actualizando → yt-dlp o activa las cookies.</string>
     <string name="hint_unsupported">Este enlace no es compatible. Comparte el enlace de la propia publicación (no de un perfil ni de una búsqueda) y vuelve a intentarlo.</string>
     <string name="hint_format_unavailable">La calidad elegida no está disponible para este vídeo. Abre de nuevo la tarjeta de descarga y elige otra.</string>
     <string name="hint_no_space">El teléfono no tiene espacio. Libera algo de espacio y vuelve a intentarlo.</string>
     <string name="hint_certificate">No se pudo verificar el certificado de seguridad del sitio. Comprueba que la fecha y la hora del teléfono sean correctas. Una VPN, un bloqueador de anuncios, un antivirus o tu red (trabajo, escuela, Wi-Fi pública) pueden estar interceptando la conexión: prueba sin ellos o usa el botón de abajo para omitir la comprobación del certificado y reintentar.</string>
     <string name="skip_certificate_check_and_retry">Omitir certificado y reintentar</string>
     <string name="hint_network">La conexión falló. Comprueba tu conexión a internet (y el proxy, si hay uno configurado) y vuelve a intentarlo.</string>
-    <string name="hint_extractor_broken">El sitio cambió algo y yt-dlp no puede leerlo ahora. Actualiza yt-dlp en Ajustes → Actualizaciones → yt-dlp (Nightly recibe antes las correcciones) y vuelve a intentarlo.</string>
+    <string name="hint_extractor_broken">El sitio cambió algo y yt-dlp no puede leerlo ahora. Actualiza yt-dlp en Ajustes → Actualizando → yt-dlp (Nightly recibe antes las correcciones) y vuelve a intentarlo.</string>
     <string name="sort_relevance">Relevancia</string>
     <string name="sort_newest">Más recientes</string>
     <string name="sort_most_viewed">Más vistos</string>
@@ -770,7 +770,7 @@
     <string name="format_group_original">%1$s • Audio original</string>
     <string name="format_group_dubbed">%1$s • Audio doblado (%2$d)</string>
     <string name="youtube_quick_format_list">Menú de descarga rápida de YouTube</string>
-    <string name="youtube_quick_format_list_summary">Un enlace de YouTube se abre primero en una lista corta como el menú de descarga de YouTube; Todas las opciones muestra la tarjeta de descarga. Desactivado: se abre directamente la tarjeta de descarga</string>
+    <string name="youtube_quick_format_list_summary">Un enlace de YouTube compartido con YTindir o abierto con la aplicación muestra primero una lista corta como el menú de descarga de YouTube; Todas las opciones muestra la tarjeta de descarga. Dentro de la aplicación, o si está desactivado, se abre directamente la tarjeta de descarga</string>
     <string name="quick_pick_opens_card">La elección abre la tarjeta de descarga</string>
     <string name="quick_pick_opens_card_summary">Al tocar una calidad o formato en la lista rápida se vuelve a la tarjeta de descarga para cambiar más cosas. Desactivado: queda marcado y Descargar en la lista inicia la descarga</string>
     <string name="quick_hint_best_quality">Mejor calidad</string>

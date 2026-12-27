@@ -182,7 +182,8 @@ object QuickFormats {
      * when the link has no H.264 there), 2K and above in AV1, else VP9; SDR, highest frame rate first.
      */
     fun realVideoChoices(formats: List<Format>, lowest: Int = 360): List<Format> {
-        val videos = formats.filter { it.isVideo() && !it.format_id.contains("ytdlnisgeneric") }
+        // (TikTok's original has a capsule and a row of its own)
+        val videos = formats.filter { it.isVideo() && !it.format_id.contains("ytdlnisgeneric") && !SocialMediaUtil.isTikTokOriginal(it.format_id) }
         val byQuality = videos.groupBy { f -> heightOf(f)?.let { qualityOf(it) } }
         // down to [lowest] (360p in the quick list, 240p on the download card); the qualities below it only for
         // links without one that high (as in the "All formats" list), so a low quality video still gets its choices
@@ -192,6 +193,10 @@ object QuickFormats {
         }
         return heights.mapNotNull { height -> bestOfQuality(height, byQuality[height].orEmpty()) }
     }
+
+    /** of [realVideoChoices] (highest first): the highest at or under [height], else the closest one above it */
+    fun choiceUnder(height: Int, choices: List<Format>): Format? =
+        choices.firstOrNull { (qualityHeight(it) ?: 0) <= height } ?: choices.lastOrNull()
 
     /** the stream a quality stands for: H.264 up to 1080p, AV1 then VP9 above; SDR, highest frame rate */
     private fun bestOfQuality(height: Int, candidates: List<Format>): Format? {

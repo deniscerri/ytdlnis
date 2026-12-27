@@ -599,6 +599,8 @@ object GlassCard {
                 badge = listOfNotNull(height?.let { QuickFormats.badge(it) }, fpsOf(format)).joinToString(" · ").ifBlank { null }
                 val hasAudio = format.acodec.isNotBlank() && format.acodec != "none"
                 title = listOfNotNull(
+                    // TikTok's original, once its quality is known: its name goes beside it
+                    format.format_note.takeIf { height != null && com.deniscerri.ytdl.util.SocialMediaUtil.isTikTokOriginal(format.format_id) },
                     QuickFormats.codecLabel(format).takeIf { it.isNotBlank() },
                     QuickFormats.fps(format)?.let { "$it\u00A0fps" },
                     if (hasAudio) audioCodecName(format.acodec)?.let { "+ $it" } else null

@@ -1,6 +1,12 @@
 package com.deniscerri.ytdl.util
 
 import android.util.Log
+import com.deniscerri.ytdl.database.models.Format
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -300,10 +306,11 @@ object SocialMediaUtil {
     }
 
     private const val TIKWM = "https://www.tikwm.com"
+    private const val BROWSER = "Mozilla/5.0 (Android 14; Mobile; rv:141.0) Gecko/141.0 Firefox/141.0"
 
     private fun tikwmRequest(url: String) = Request.Builder()
         .url(url)
-        .header("User-Agent", "Mozilla/5.0 (Android 14; Mobile; rv:141.0) Gecko/141.0 Firefox/141.0")
+        .header("User-Agent", BROWSER)
         .header("Accept", "application/json, text/javascript, */*; q=0.01")
         .header("Origin", TIKWM)
         .header("Referer", "$TIKWM/originalDownloader.html")
@@ -328,40 +335,102 @@ object SocialMediaUtil {
     /** Where a TikTok download comes from, and a line about it for the download log. */
     class TikTokSource(val url: String?, val note: String)
 
+    /** What a download of the "Original" gets: its [source], picture, size and bitrate (0 where it isn't known). */
+    class TikTokOriginal(val source: TikTokSource, val width: Int = 0, val height: Int = 0, val bytes: Long = 0, val kbps: Int = 0) {
+        val readAt = System.currentTimeMillis()
+        /** older posts: TikTok's own best format downloads instead of the original (see [findTikTokOriginal]) */
+        var usesOwnBest = false
+    }
+
+    private const val TIKTOK_LINK_LIFE_MS = 10 * 60_000L
+    private val originals = java.util.concurrent.ConcurrentHashMap<String, Deferred<TikTokOriginal>>()
+    private val originalsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * The original of a TikTok video. The download card asks for it when it opens (to show its quality and size) and
+     * the download when it starts: both get the same answer, tikwm prepares it once. A link is used for 10 minutes,
+     * and for one download ([forDownload]): one that fails and is tried again gets a new link.
+     */
+    suspend fun getTikTokOriginal(videoUrl: String, forDownload: Boolean = false): TikTokOriginal {
+        originals.entries.removeAll { (_, d) -> d.isCompleted && !isFresh(d) }
+        val answer = originals.computeIfAbsent(videoUrl) { originalsScope.async { findTikTokOriginal(videoUrl) } }.await()
+        // only a real answer is kept, a failure is tried again the next time
+        if (forDownload || (answer.source.url == null && !answer.usesOwnBest)) originals.remove(videoUrl)
+        return answer
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun isFresh(answer: Deferred<TikTokOriginal>) = !answer.isCancelled && answer.getCompletionExceptionOrNull() == null &&
+        System.currentTimeMillis() - answer.getCompleted().readAt < TIKTOK_LINK_LIFE_MS
+
     /**
      * The link of a TikTok video's original upload, the same one tikwm.com/originalDownloader.html
      * gives. When tikwm can't make one, its HD link; no link only when both fail (the download then
      * falls back to yt-dlp, which TikTok sometimes answers with "HTTP Error 403").
      */
-    suspend fun getTikTokOriginal(videoUrl: String): TikTokSource {
+    private suspend fun findTikTokOriginal(videoUrl: String): TikTokOriginal {
         val original = getTikTokSourceUrl(videoUrl)
         val source = if (original.first != null) {
             TikTokSource(original.first, "TikTok: original file from tikwm.com")
         } else {
             val hd = getTikTokHdUrl(videoUrl)
-                ?: return TikTokSource(null, "TikTok: tikwm.com failed (${original.second}), downloading with yt-dlp")
+                ?: return TikTokOriginal(TikTokSource(null, "TikTok: tikwm.com failed (${original.second}), downloading with yt-dlp"))
             TikTokSource(hd, "TikTok: original not available (${original.second}), tikwm.com HD file instead")
         }
         // older posts: TikTok no longer keeps their upload, and tikwm gets a 576p file with 32 kbps
         // audio while TikTok itself still plays them in 720p / 1080p; then TikTok's best format instead
-        val size = probeVideoSize(source.url!!)
-        if (size != null && minOf(size.first, size.second) in 1 until 720) {
-            return TikTokSource(null, "TikTok: tikwm.com file is only ${size.first}x${size.second}, TikTok's own best format instead")
+        val video = probeVideo(source.url!!)
+        if (video != null && minOf(video.width, video.height) in 1 until 720) {
+            return TikTokOriginal(TikTokSource(null, "TikTok: tikwm.com file is only ${video.width}x${video.height}, TikTok's own best format instead"))
+                .apply { usesOwnBest = true }
         }
-        return source
+        return TikTokOriginal(source, video?.width ?: 0, video?.height ?: 0, remoteSize(source.url), video?.kbps ?: 0)
     }
 
-    /** Width and height of a remote video, read from its header only; null when it can't be read in time. */
-    private fun probeVideoSize(url: String): Pair<Int, Int>? {
+    /** The "Original" of a format list with the quality and size [found] for it; the list as it is when nothing is known. */
+    fun withTikTokOriginal(formats: List<Format>, found: TikTokOriginal): List<Format> {
+        val best = if (!found.usesOwnBest) null else formats
+            .filter { !isTikTokOriginal(it.format_id) && !it.format_id.startsWith("download") && it.vcodec.isNotBlank() && it.vcodec != "none" }
+            .maxWithOrNull(compareBy<Format> { minOf(it.width ?: 0, it.height ?: 0) }.thenBy { it.filesize })
+        return formats.map { f ->
+            when {
+                !isTikTokOriginal(f.format_id) -> f
+                best != null -> f.copy(filesize = best.filesize, isFilesizeApprox = best.isFilesizeApprox, tbr = best.tbr,
+                    _width = best.width?.toString(), _height = best.height?.toString())
+                else -> f.copy(filesize = found.bytes, isFilesizeApprox = false, tbr = if (found.kbps > 0) "${found.kbps}k" else f.tbr,
+                    _width = found.width.takeIf { it > 0 }?.toString(), _height = found.height.takeIf { it > 0 }?.toString())
+            }
+        }
+    }
+
+    /** A file's size, from the server's answer to a request for its first byte. */
+    private fun remoteSize(url: String): Long = runCatching {
+        val request = Request.Builder().url(url).header("User-Agent", BROWSER).header("Range", "bytes=0-0").build()
+        client.newCall(request).execute().use { r ->
+            when (r.code) {
+                206 -> r.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                200 -> r.header("Content-Length")?.toLongOrNull()
+                else -> null
+            }
+        }
+    }.getOrNull() ?: 0L
+
+    private class VideoInfo(val width: Int, val height: Int, val kbps: Int)
+
+    /** Width, height (as it plays) and bitrate of a remote video, read from its header only; null when it can't be read in time. */
+    private fun probeVideo(url: String): VideoInfo? {
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         return try {
-            executor.submit<Pair<Int, Int>?> {
+            executor.submit<VideoInfo?> {
                 val retriever = android.media.MediaMetadataRetriever()
                 try {
-                    retriever.setDataSource(url, mapOf("User-Agent" to "Mozilla/5.0 (Android 14; Mobile; rv:141.0) Gecko/141.0 Firefox/141.0"))
-                    val w = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
-                    val h = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
-                    if (w != null && h != null) w to h else null
+                    retriever.setDataSource(url, mapOf("User-Agent" to BROWSER))
+                    fun read(key: Int) = retriever.extractMetadata(key)?.toIntOrNull()
+                    val w = read(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                    val h = read(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                    val turned = read(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) in listOf(90, 270)
+                    val kbps = (read(android.media.MediaMetadataRetriever.METADATA_KEY_BITRATE) ?: 0) / 1000
+                    if (w == null || h == null) null else if (turned) VideoInfo(h, w, kbps) else VideoInfo(w, h, kbps)
                 } finally {
                     runCatching { retriever.release() }
                 }

@@ -736,14 +736,14 @@
     <string name="hint_geo_blocked">This video isn\'t available in your country. A VPN (or a proxy in Settings → Downloads) can help.</string>
     <string name="hint_unavailable">This video was removed or isn\'t available any more. Check that the link still opens in the app or browser.</string>
     <string name="hint_rate_limited">The site got too many requests and is pausing them. Wait a few minutes, or add your account in More → Cookies.</string>
-    <string name="hint_forbidden">The site refused the download. Try again; if it keeps happening, update yt-dlp in Settings → Updates → yt-dlp, or turn Cookies on.</string>
+    <string name="hint_forbidden">The site refused the download. Try again; if it keeps happening, update yt-dlp in Settings → Updating → yt-dlp, or turn Cookies on.</string>
     <string name="hint_unsupported">This link isn\'t supported. Share the post\'s own link (not a profile or search page) and try again.</string>
     <string name="hint_format_unavailable">The chosen quality isn\'t available for this video. Open the download card again and pick another one.</string>
     <string name="hint_no_space">The phone is out of storage. Free some space and try again.</string>
     <string name="hint_certificate">The site\'s security certificate couldn\'t be verified. Make sure the phone\'s date and time are correct. A VPN, ad blocker, antivirus or your network (work, school, public Wi-Fi) may be intercepting the connection: try without it, or use the button below to skip the certificate check and try again.</string>
     <string name="skip_certificate_check_and_retry">Skip certificate check, retry</string>
     <string name="hint_network">The connection failed. Check your internet connection (and the proxy, if one is set) and try again.</string>
-    <string name="hint_extractor_broken">The site changed something and yt-dlp can\'t read it right now. Update yt-dlp in Settings → Updates → yt-dlp (Nightly gets fixes first) and try again.</string>
+    <string name="hint_extractor_broken">The site changed something and yt-dlp can\'t read it right now. Update yt-dlp in Settings → Updating → yt-dlp (Nightly gets fixes first) and try again.</string>
     <string name="sort_relevance">Relevance</string>
     <string name="sort_newest">Newest</string>
     <string name="sort_most_viewed">Most viewed</string>
@@ -759,7 +759,7 @@
     <string name="format_group_original">%1$s • Original audio</string>
     <string name="format_group_dubbed">%1$s • Dubbed audio (%2$d)</string>
     <string name="youtube_quick_format_list">YouTube quick download menu</string>
-    <string name="youtube_quick_format_list_summary">A YouTube link opens first on a short list like YouTube\'s download menu; All options shows the download card. Off: the download card opens directly</string>
+    <string name="youtube_quick_format_list_summary">A YouTube link shared to YTindir or opened with it shows a short list first, like YouTube\'s download menu; All options shows the download card. Inside the app, or when off, the download card opens directly</string>
     <string name="quick_pick_opens_card">Choice opens the download card</string>
     <string name="quick_pick_opens_card_summary">Tapping a quality or format in the quick list goes back to the download card to change more. Off: it is marked, and Download in the list starts the download</string>
     <string name="quick_hint_best_quality">Best quality</string>

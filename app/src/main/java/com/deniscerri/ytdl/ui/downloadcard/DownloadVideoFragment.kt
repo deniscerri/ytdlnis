@@ -92,6 +92,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     private var glassToggles: List<Pair<View, GlassCard.Toggle>> = listOf()
     private var containerPick: ((Int) -> Unit)? = null
     private var quickPickJob: kotlinx.coroutines.Job? = null
+    private var originalJob: kotlinx.coroutines.Job? = null
 
 
     @SuppressLint("RestrictedApi")
@@ -439,6 +440,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     }
                 }
                 formatViewModel.quickItemVersion.value++
+                readTikTokOriginal()
 
                 formatCard.setOnLongClickListener {
                     UiUtil.showFormatDetails(downloadItem.format, requireActivity())
@@ -806,6 +808,26 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         refreshGlass()
     }
 
+    /**
+     * YTindir: TikTok's original: its quality and size aren't in TikTok's list, they come from the file itself, the
+     * one the download then takes. It can take some seconds to be ready; the card is used as usual meanwhile.
+     */
+    private fun readTikTokOriginal() {
+        if (nonSpecific || originalJob?.isActive == true || SocialMediaUtil.siteOf(downloadItem.url) != SocialMediaUtil.Site.TIKTOK) return
+        val original = downloadItem.allFormats.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) } ?: return
+        if (original.filesize > 0L) return
+        originalJob = viewLifecycleOwner.lifecycleScope.launch {
+            val url = downloadItem.url
+            val found = withContext(Dispatchers.IO) { runCatching { SocialMediaUtil.getTikTokOriginal(url) }.getOrNull() } ?: return@launch
+            if (downloadItem.url != url) return@launch
+            val formats = SocialMediaUtil.withTikTokOriginal(downloadItem.allFormats, found)
+            val known = formats.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) } ?: return@launch
+            downloadItem.allFormats = formats.toMutableList()
+            if (SocialMediaUtil.isTikTokOriginal(downloadItem.format.format_id)) downloadItem.format = known
+            refreshGlass()
+        }
+    }
+
     /** YTindir: the chosen format or its size changed: the free space check and the card */
     private fun onFormatChanged(@Suppress("UNUSED_PARAMETER") filesize: Long) {
         // (the free space warning is on the folder line now, see refreshGlass)
@@ -860,7 +882,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
      */
     private fun videoCapsules(): List<GlassCard.Capsule> {
         val item = downloadItem
-        val chosenHeight = QuickFormats.qualityHeight(item.format)
+        val chosenHeight = if (SocialMediaUtil.isTikTokOriginal(item.format.format_id)) null else QuickFormats.qualityHeight(item.format)
         val showSize = item.downloadSections.isEmpty()
         val real = if (QuickFormats.hasNoRealFormats(item)) listOf() else item.allFormats.toList()
         val choices = QuickFormats.realVideoChoices(real, lowest = 240)
@@ -868,7 +890,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         val original = real.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) }?.let { source ->
             val name = getString(R.string.original_source_quality)
             val selected = SocialMediaUtil.isTikTokOriginal(item.format.format_id)
-            GlassCard.Capsule(name.substringBefore("(").trim(), name.substringAfter("(", "").substringBefore(")").trim(), selected) {
+            // its quality and size, once they are known (see readTikTokOriginal)
+            val known = listOfNotNull(QuickFormats.qualityHeight(source)?.let { GlassCard.qualityLabel(it) },
+                if (showSize) GlassCard.sizeLabel(source.filesize) else null).joinToString(" · ")
+            GlassCard.Capsule(name.substringBefore("(").trim(),
+                known.ifBlank { name.substringAfter("(", "").substringBefore(")").trim() }, selected) {
                 if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, source)
             }
         }

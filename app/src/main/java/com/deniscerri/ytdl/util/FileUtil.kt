@@ -221,59 +221,15 @@ object FileUtil {
         }
         return withContext(Dispatchers.Main){
             val fileList = mutableListOf<String>()
-            val dir = File(formatPath(destDir))
-            if (!dir.exists()) dir.mkdirs()
+            // YTindir: off the main thread: a big video is copied here, and the whole app stood still meanwhile
+            // (the ways below through Android's file providers report on the main thread)
+            withContext(Dispatchers.IO) { moveDirectly(originDir, File(formatPath(destDir)), progress) }?.let { fileList.addAll(it) }
             originDir.walk().forEach {
                 if (it.isDirectory && it.absolutePath == originDir.absolutePath) return@forEach
                 var destFile: DocumentFile
                 try {
-                    if (
-                        it.name.matches("(^config.*.\\.txt\$)|(rList)|(.*.part-Frag.*)|(.*.live_chat)|(.*.ytdl)".toRegex())
-                        || it.length() == 0L
-                        ){
+                    if (!it.exists() || it.name.matches(SKIP_REGEX) || it.length() == 0L || (it.isDirectory && !hasFilesToMove(it))){
                         return@forEach
-                    }
-
-                    runCatching {
-                        if (File(formatPath(destDir)).canWrite()){
-                            val files = it.listFiles()?.filter { fil -> !fil.isDirectory }?.toTypedArray() ?: arrayOf(it)
-                            for (ff in files){
-                                val newFile =  File(dir.absolutePath + "/${ff.absolutePath.removePrefix(originDir.absolutePath)}")
-                                runCatching {
-                                    newFile.parentFile?.mkdirs()
-                                }
-                                if (Build.VERSION.SDK_INT >= 26 ) {
-                                    var newFileName = newFile.absolutePath
-                                    var counter = 1
-                                    while (Files.exists(File(newFileName).toPath())) {
-                                        // If the file already exists in the destination directory, add a number to differentiate it
-                                        newFileName = newFile.absolutePath.replace(newFile.nameWithoutExtension, newFile.nameWithoutExtension+" ($counter)")
-                                        counter++
-                                    }
-
-                                    fileList.add(Files.move(
-                                        ff.toPath(),
-                                        File(newFileName).toPath(),
-                                        StandardCopyOption.REPLACE_EXISTING
-                                    ).absolutePathString())
-                                    ff.delete()
-                                    fileList.add(newFileName)
-                                }else{
-                                    var newFileName = newFile.absolutePath
-                                    var counter = 1
-                                    while (File(newFileName).exists()) {
-                                        // If the file already exists in the destination directory, add a number to differentiate it
-                                        newFileName = newFile.absolutePath.replace(newFile.nameWithoutExtension, newFile.nameWithoutExtension+" ($counter)")
-                                        counter++
-                                    }
-
-                                    ff.copyTo(File(newFileName),false)
-                                    ff.delete()
-                                    fileList.add(newFileName)
-                                }
-                            }
-                            return@forEach
-                        }
                     }
 
                     val curr = DocumentFile.fromFile(it)
@@ -362,10 +318,81 @@ object FileUtil {
 
             }
             // nothing moved means the destination failed, keep the download in the cache instead of losing it
-            if (!keepCache && fileList.isNotEmpty()){
-                originDir.deleteRecursively()
+            withContext(Dispatchers.IO) {
+                if (!keepCache && fileList.isNotEmpty()){
+                    originDir.deleteRecursively()
+                }
+                scanMedia(fileList, context)
             }
-            return@withContext scanMedia(fileList, context)
+        }
+    }
+
+    private fun hasFilesToMove(dir: File) = dir.walk().any { it.isFile && it.length() > 0L && !it.name.matches(SKIP_REGEX) }
+
+    /**
+     * YTindir: the files of [originDir] moved to a folder the app can write to itself, with their subfolders;
+     * null when it can't. A file that couldn't be moved stays where it was, the caller tries it another way.
+     */
+    fun moveDirectly(originDir: File, destination: File, progress: (p: Int) -> Unit): List<String>? {
+        if (!destination.exists()) destination.mkdirs()
+        if (!destination.canWrite()) return null
+        val files = originDir.walk().filter { it.isFile && it.length() > 0L && !it.name.matches(SKIP_REGEX) }.toList()
+        val total = files.sumOf { it.length() }.coerceAtLeast(1L)
+        var done = 0L
+        var shown = -1
+        return files.mapNotNull { file ->
+            val folder = file.parentFile!!.relativeTo(originDir).path.let { if (it.isEmpty()) destination else File(destination, it) }
+            folder.mkdirs()
+            val size = file.length()
+            val before = done
+            val target = freeName(File(folder, file.name))
+            val moved = moveOne(file, target) { copied ->
+                val percent = ((before + copied) * 100 / total).toInt()
+                if (percent != shown) { shown = percent; progress(percent) }
+            }
+            done = before + size
+            target.absolutePath.takeIf { moved }
+        }
+    }
+
+    /** the file itself, or "name (1).mp4", "name (2).mp4"... when there is one with that name */
+    private fun freeName(wanted: File): File {
+        if (!wanted.exists()) return wanted
+        val extension = if (wanted.extension.isEmpty()) "" else ".${wanted.extension}"
+        return generateSequence(1) { it + 1 }.map { File(wanted.parentFile, "${wanted.nameWithoutExtension} ($it)$extension") }
+            .first { !it.exists() }
+    }
+
+    /**
+     * Renamed where the phone allows it (at once, whatever the size); else copied in big pieces (Android's own move
+     * copies 8 KB at a time, which takes very long for a big video) and then deleted.
+     */
+    private fun moveOne(file: File, target: File, copied: (Long) -> Unit): Boolean {
+        if (file.renameTo(target)) { copied(target.length()); return true }
+        return try {
+            val modified = file.lastModified()
+            val size = file.length()
+            file.inputStream().use { input ->
+                target.outputStream().use { output ->
+                    val piece = ByteArray(1024 * 1024)
+                    var done = 0L
+                    while (true) {
+                        val n = input.read(piece)
+                        if (n < 0) break
+                        output.write(piece, 0, n)
+                        done += n
+                        copied(done)
+                    }
+                }
+            }
+            if (target.length() != size) throw java.io.IOException("Only ${target.length()} of $size bytes were copied")
+            target.setLastModified(modified)
+            file.delete()
+            true
+        } catch (e: Exception) {
+            Log.e("FileUtil", "Copying to ${target.absolutePath} failed: ${e.message}")
+            target.delete()
+            false
         }
     }
 
