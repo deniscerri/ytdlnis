@@ -20,6 +20,7 @@ import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.UpdateUtil
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -123,7 +124,9 @@ object YtdlpUpdateSettingsModule : SettingModule {
 
     private fun loadVersion(context: Context, host: SettingHost, preferences: SharedPreferences) {
         val card = host.findPref("ytdlp_status_card") as? UpdateStatusCardPreference ?: return
-        val ytdlpViewModel = ViewModelProvider(host.hostViewModelStoreOwner)[YTDLPViewModel::class.java]
+        val ytdlpViewModel = runCatching {
+            ViewModelProvider(host.hostViewModelStoreOwner)[YTDLPViewModel::class.java]
+        }.getOrNull() ?: return
         host.hostLifecycleOwner.lifecycleScope.launch {
             val version = withContext(Dispatchers.IO) {
                 runCatching { ytdlpViewModel.getVersion(currentSource(preferences)) }.getOrDefault("")
@@ -167,6 +170,7 @@ object YtdlpUpdateSettingsModule : SettingModule {
                     }
                 }
             }.onFailure {
+                if (it is CancellationException) throw it
                 card?.status = UpdateStatusCardPreference.Status.ERROR
                 showErrorSnackbar(view, host, it.message ?: context.getString(R.string.errored))
             }
