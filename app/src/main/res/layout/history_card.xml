@@ -166,7 +166,7 @@
                         app:backgroundTint="?attr/colorErrorContainer"
                         app:cornerRadius="16dp"
                         app:iconPadding="8dp"
-                        app:iconSize="20dp"
+                        app:iconSize="24dp"
                         app:iconTint="?attr/colorOnErrorContainer" />
                 </FrameLayout>
 
