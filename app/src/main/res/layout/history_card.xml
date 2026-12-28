@@ -43,7 +43,7 @@
                     android:dividerPadding="5dp"
                     android:orientation="vertical"
                     app:layout_constraintBottom_toTopOf="@+id/downloads_info_time"
-                    app:layout_constraintEnd_toStartOf="@+id/downloads_download_button_type"
+                    app:layout_constraintEnd_toStartOf="@+id/downloads_action_container"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent">
 
@@ -82,23 +82,7 @@
                         android:textColor="#FFF"
                         android:textSize="11sp"
                         android:textStyle="bold" />
-                    <TextView
-                        android:id="@+id/file_missing_badge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/rounded_corner_error_badge"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="@string/file_missing"
-                        android:textColor="?attr/colorOnErrorContainer"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-
-
-                </LinearLayout>
+</LinearLayout>
 
                 <TextView
                     android:id="@+id/length"
@@ -139,23 +123,43 @@
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/downloads_download_button_type"
+                    app:layout_constraintTop_toBottomOf="@+id/downloads_action_container"
                     app:layout_constraintVertical_bias="1.0" />
 
-                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                <FrameLayout
+                    android:id="@+id/downloads_action_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="10dp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <com.google.android.material.floatingactionbutton.FloatingActionButton
                     android:id="@+id/downloads_download_button_type"
                     style="@style/Widget.Material3.ExtendedFloatingActionButton.Icon.Secondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_margin="10dp"
                     android:clickable="false"
                     android:contentDescription="@string/share"
                     app:cornerRadius="10dp"
                     android:elevation="0dp"
                     app:elevation="0dp"
-                    app:borderWidth="0dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:borderWidth="0dp" />
+
+                    <TextView
+                        android:id="@+id/file_missing_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|top"
+                        android:background="@drawable/rounded_corner_error_badge"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="@string/file_missing"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -152,6 +152,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             } else {
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorPrimaryContainer, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
             }
+            btn.isVisible = filesPresent
             card.findViewById<View>(R.id.file_missing_badge)?.isVisible = !filesPresent
 
             btn.setImageResource(UiUtil.historyIcon(item.type, filesPresent))
