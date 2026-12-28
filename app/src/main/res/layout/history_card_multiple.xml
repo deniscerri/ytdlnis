@@ -168,19 +168,28 @@
                         app:elevation="0dp"
                         app:borderWidth="0dp" />
 
-                    <TextView
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/file_missing_badge"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="48dp"
                         android:layout_gravity="end|top"
-                        android:background="@drawable/rounded_corner_error_badge"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="5dp"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="14dp"
                         android:text="@string/file_missing"
                         android:textColor="?attr/colorOnErrorContainer"
-                        android:textSize="11sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
-                        android:visibility="gone" />
+                        android:visibility="gone"
+                        app:backgroundTint="?attr/colorErrorContainer"
+                        app:cornerRadius="16dp"
+                        app:iconPadding="8dp"
+                        app:iconSize="20dp"
+                        app:iconTint="?attr/colorOnErrorContainer" />
                 </FrameLayout>
 
                 </androidx.constraintlayout.widget.ConstraintLayout>

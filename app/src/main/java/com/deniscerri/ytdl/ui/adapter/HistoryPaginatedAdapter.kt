@@ -153,7 +153,12 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorPrimaryContainer, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
             }
             btn.isVisible = filesPresent
-            card.findViewById<View>(R.id.file_missing_badge)?.isVisible = !filesPresent
+            card.findViewById<MaterialButton>(R.id.file_missing_badge)?.apply {
+                isVisible = !filesPresent
+                if (!filesPresent) {
+                    setIconResource(UiUtil.historyIcon(item.type, false))
+                }
+            }
 
             btn.setImageResource(UiUtil.historyIcon(item.type, filesPresent))
             if (btn.hasOnClickListeners()) btn.setOnClickListener(null)
