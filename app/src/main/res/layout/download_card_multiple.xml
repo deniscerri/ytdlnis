@@ -88,6 +88,22 @@
             android:textSize="12sp"
             app:layout_constraintTop_toTopOf="@+id/downloads_image_view"
             app:layout_constraintStart_toStartOf="@+id/downloads_image_view" />
+        <TextView
+            android:id="@+id/file_missing_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="4dp"
+            android:background="@drawable/rounded_corner_error_badge"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:text="@string/file_missing"
+            android:textColor="?attr/colorOnErrorContainer"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@+id/downloads_image_view"
+            app:layout_constraintTop_toTopOf="@+id/downloads_image_view" />
+
 
 
         <com.google.android.material.button.MaterialButton

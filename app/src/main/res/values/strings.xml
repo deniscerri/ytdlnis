@@ -820,4 +820,5 @@
     <string name="gallery_select_files">Select at least one file</string>
     <string name="select_files">Select files</string>
     <string name="gallery_selected_of">%1$d of %2$s selected</string>
+    <string name="file_missing">File missing</string>
 </resources>
