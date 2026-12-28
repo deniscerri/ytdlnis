@@ -1125,6 +1125,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     }
                     true
                 }
+                R.id.copy_urls -> {
+                    lifecycleScope.launch {
+                        val selectedIDs = getSelectedIDs()
+                        val urls = withContext(Dispatchers.IO) {
+                            resultViewModel.getURLsFromIDs(selectedIDs)
+                        }
+                        activity?.let { UiUtil.copyToClipboard(urls.distinct().joinToString("\n"), it) }
+                        actionMode?.finish()
+                    }
+                    true
+                }
                 R.id.select_all -> {
                     homeAdapter.checkAll()
                     val selectedCount = homeAdapter.getSelectedObjectsCount(totalCount)
