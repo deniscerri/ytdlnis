@@ -85,7 +85,7 @@
     <string name="video_format">Videoformat</string>
     <string name="update_app_summary">Neue Versionen der App beim Start ankündigen. Die Daten werden vom offiziellen GitHub Repository extrahiert</string>
     <string name="open_file">Datei öffnen</string>
-    <string name="best_quality">Höchste Qualität</string>
+    <string name="best_quality">Beste Qualität</string>
     <string name="warning">Warnung</string>
     <string name="sponsorblock_nonmusic">Nicht-musikalische und themenfremde Abschnitte</string>
     <string name="new_template">Neue Vorlage</string>
@@ -97,7 +97,7 @@
     <string name="defaultValue">Standard</string>
     <string name="template">Vorlage</string>
     <string name="logs">Protokolle</string>
-    <string name="container">Container</string>
+    <string name="container">Behälter</string>
     <string name="adjust_audio">Audio anpassen</string>
     <string name="file_name_template">Vorlage für Dateiname</string>
     <string name="language">Sprache</string>
@@ -135,7 +135,7 @@
     <string name="clear_temporary_files_summary">Löschen von zwischengespeicherten Dateien aus abgestürzten/fehlgeschlagenen/abgebrochenen Downloads</string>
     <string name="cache_cleared">Temporäre Dateien gelöscht</string>
     <string name="freespace">Freier Platz</string>
-    <string name="worst_quality">Schlechteste Qualität</string>
+    <string name="worst_quality">Schlechte Qualität</string>
     <string name="request_permission_desc">Diese App benötigt Dateiberechtigungen, um Downloads auf dem Gerät zu speichern</string>
     <string name="create_template">Vorlage erstellen</string>
     <string name="shortcuts_desc">Häufig verwendete Befehle zur Erstellung von Vorlagen verwenden</string>
