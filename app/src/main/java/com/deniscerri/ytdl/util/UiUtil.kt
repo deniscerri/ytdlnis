@@ -3161,6 +3161,7 @@ object UiUtil {
         val btnPrimary = dialogView.findViewById<MaterialButton>(R.id.btn_primary)
 
         val defaultWaveAmp = progressBar.waveAmplitude
+        val defaultWaveSpeed = progressBar.waveSpeed
 
         notesView.movementMethod = LinkMovementMethod.getInstance()
         val mw = Markwon.builder(context).usePlugin(object : AbstractMarkwonPlugin() {
@@ -3190,6 +3191,7 @@ object UiUtil {
             progressPercent.text = "$pct%"
             progressBar.isIndeterminate = false
             progressBar.waveAmplitude = 0
+            progressBar.waveSpeed = 0
             progressBar.setProgressCompat(pct, true)
             btnBackground.visibility = View.VISIBLE
             spacePause.visibility = View.VISIBLE
@@ -3204,6 +3206,7 @@ object UiUtil {
             progressStatus.text = context.getString(R.string.downloading)
             progressPercent.text = "$pct%"
             progressBar.waveAmplitude = defaultWaveAmp
+            progressBar.waveSpeed = defaultWaveSpeed
             progressBar.isIndeterminate = pct == 0
             if (pct > 0) progressBar.setProgressCompat(pct, true)
             btnBackground.visibility = View.VISIBLE
@@ -3269,6 +3272,7 @@ object UiUtil {
                             progressStatus.text = context.getString(R.string.please_wait)
                             progressPercent.text = "100%"
                             progressBar.waveAmplitude = defaultWaveAmp
+                            progressBar.waveSpeed = defaultWaveSpeed
                             progressBar.isIndeterminate = true
                             btnBackground.visibility = View.GONE
                             spacePause.visibility = View.GONE

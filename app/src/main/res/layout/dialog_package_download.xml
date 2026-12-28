@@ -64,7 +64,8 @@
             app:trackStopIndicatorSize="4dp"
             app:trackThickness="8dp"
             app:waveAmplitude="3dp"
-            app:wavelength="24dp" />
+            app:wavelength="24dp"
+            app:waveSpeed="20dp" />
     </LinearLayout>
 
     <LinearLayout
