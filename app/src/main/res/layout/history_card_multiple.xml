@@ -65,7 +65,7 @@
                         android:dividerPadding="5dp"
                         android:orientation="vertical"
                         app:layout_constraintBottom_toTopOf="@+id/downloads_info_time"
-                        app:layout_constraintEnd_toStartOf="@+id/downloads_download_button_type"
+                        app:layout_constraintEnd_toStartOf="@+id/downloads_action_container"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent">
 
@@ -104,8 +104,7 @@
                             android:textColor="#FFF"
                             android:textSize="11sp"
                             android:textStyle="bold" />
-
-                    </LinearLayout>
+</LinearLayout>
 
                     <TextView
                         android:id="@+id/length"
@@ -146,23 +145,52 @@
                         android:textStyle="bold"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toBottomOf="@+id/downloads_download_button_type"
+                        app:layout_constraintTop_toBottomOf="@+id/downloads_action_container"
                         app:layout_constraintVertical_bias="1.0" />
+
+                    <FrameLayout
+                    android:id="@+id/downloads_action_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="10dp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <com.google.android.material.floatingactionbutton.FloatingActionButton
                         android:id="@+id/downloads_download_button_type"
                         style="@style/Widget.Material3.ExtendedFloatingActionButton.Icon.Secondary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_margin="10dp"
                         android:clickable="false"
                         app:cornerRadius="10dp"
                         android:contentDescription="@string/share"
                         android:elevation="0dp"
                         app:elevation="0dp"
-                        app:borderWidth="0dp"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:borderWidth="0dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/file_missing_badge"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_gravity="end|top"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/file_missing"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:backgroundTint="?attr/colorErrorContainer"
+                        app:cornerRadius="16dp"
+                        app:iconPadding="8dp"
+                        app:iconSize="24dp"
+                        app:iconTint="?attr/colorOnErrorContainer" />
+                </FrameLayout>
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 

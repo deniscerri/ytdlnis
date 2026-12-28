@@ -3,8 +3,6 @@ package com.deniscerri.ytdl.ui.adapter
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.SharedPreferences
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -150,17 +148,16 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             //IS IN THE FILE SYSTEM?
             if (item.downloadPath.all { !File(it).exists() && it.isNotBlank()}) {
                 filesPresent = false
-                thumbnail.colorFilter = ColorMatrixColorFilter(object : ColorMatrix() {
-                    init {
-                        setSaturation(0f)
-                    }
-                })
-                thumbnail.alpha = 0.7f
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorSurface, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
-            }else{
-                thumbnail.alpha = 1f
-                thumbnail.colorFilter = null
+            } else {
                 btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorPrimaryContainer, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
+            }
+            btn.isVisible = filesPresent
+            card.findViewById<MaterialButton>(R.id.file_missing_badge)?.apply {
+                isVisible = !filesPresent
+                if (!filesPresent) {
+                    setIconResource(UiUtil.historyIcon(item.type, false))
+                }
             }
 
             btn.setImageResource(UiUtil.historyIcon(item.type, filesPresent))
@@ -230,18 +227,9 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             //IS IN THE FILE SYSTEM?
             if (item.downloadPath.all { !File(it).exists() && it.isNotBlank()}) {
                 filesPresent = false
-                thumbnail.colorFilter = ColorMatrixColorFilter(object : ColorMatrix() {
-                    init {
-                        setSaturation(0f)
-                    }
-                })
-                thumbnail.alpha = 0.7f
-                btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorSurface, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
-            }else{
-                thumbnail.alpha = 1f
-                thumbnail.colorFilter = null
-                btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorSurface, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
             }
+            btn.backgroundTintList = MaterialColors.getColorStateList(activity, R.attr.colorSurface, ContextCompat.getColorStateList(activity, android.R.color.transparent)!!)
+            card.findViewById<View>(R.id.file_missing_badge)?.isVisible = !filesPresent
 
             btn.setIconResource(UiUtil.historyIcon(item.type, filesPresent))
             if (btn.hasOnClickListeners()) btn.setOnClickListener(null)
