@@ -227,8 +227,8 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
             resp?.onSuccess {
                 tmpInstance?.clearActiveSource(requireContext())
                 bottomSheet?.dismiss()
-                listAdapter.notifyDataSetChanged()
                 RuntimeManager.reInit(requireContext())
+                listAdapter.notifyDataSetChanged()
             }
         }
     }
@@ -269,8 +269,8 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
         ) { result ->
             result.onSuccess {
                 bottomSheet?.dismiss()
-                listAdapter.notifyDataSetChanged()
                 RuntimeManager.reInit(requireContext())
+                listAdapter.notifyDataSetChanged()
             }.onFailure { f ->
                 Snackbar.make(requireActivity().findViewById(R.id.frame_layout), f.message ?: "", Snackbar.LENGTH_LONG).show()
             }

@@ -125,10 +125,13 @@ abstract class PackageBase {
 
         location = getLocation(context, baseDir)
         downloadedVersion = if (location.hasDownloaded) {
-            prefs.getString(downloadedVersionKey, null)
+            getDownloadedPackageAppVersion(context) ?: prefs.getString(downloadedVersionKey, null)
         } else {
             // package gone (maybe uninstalled outside the app), drop the user's choice with it
-            prefs.edit { remove(activeSourceKey) }
+            prefs.edit {
+                remove(activeSourceKey)
+                remove(downloadedVersionKey)
+            }
             ""
         }
     }
@@ -147,7 +150,14 @@ abstract class PackageBase {
     }
 
     private fun initBundled(context: Context, bundledZip: File, targetDir: File, packageApkVersion: String? = null) {
-        if (!bundledZip.exists()) return
+        if (!bundledZip.exists()) {
+            if (packageApkVersion != null) {
+                PreferenceManager.getDefaultSharedPreferences(context).edit {
+                    putString(downloadedVersionKey, packageApkVersion)
+                }
+            }
+            return
+        }
 
         val currentSize = bundledZip.length().toString()
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
