@@ -73,6 +73,16 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
     private var packageReleases: List<PackageBase.PackageRelease> = mutableListOf()
 
     private lateinit var installLauncher: ActivityResultLauncher<Intent>
+    private var hasResumed = false
+
+    override fun onResume() {
+        super.onResume()
+        if (hasResumed) {
+            RuntimeManager.reInit(requireContext())
+            listAdapter.notifyDataSetChanged()
+        }
+        hasResumed = true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
