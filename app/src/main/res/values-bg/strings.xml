@@ -509,4 +509,7 @@
     <string name="use_app_language_for_metadata_summary">Ако е активирано, полетата с метаданни ще следват езика на програмата и дори ще влияят на избора на формат, като предпочитат дублиращите се записи пред оригиналните</string>
     <string name="installed">Инсталирано</string>
     <string name="auto_update_ytdlp_summary">Препоръчително е да оставите тази опция активирана за правилната работа на приложението, тъй като yt-dlp се актуализира често! Всички данни се извличат от хранилището на yt-dlp в GitHub.</string>
+    <string name="search_results">Резултат от търсенето</string>
+    <string name="crop_validation_exceeds_w">X+W превишава %d</string>
+    <string name="save_subdirectory">Запазване в поддиректория</string>
 </resources>
