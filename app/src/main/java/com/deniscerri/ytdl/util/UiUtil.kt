@@ -3144,40 +3144,87 @@ object UiUtil {
         val instance = packageItem.getInstance()
         val filename = instance.getReleaseApkFileName(item)
         val uniqueWorkName = PackageDownloadWorker.uniqueWorkName(filename)
+        val asset = item.assets.firstOrNull()
         var installStarted = false
         var activeInDialog = false
+        var currentProgress = PackageDownloadWorker.getPartProgress(filename, item.downloadSize)
 
-        val updateDialog = MaterialAlertDialogBuilder(context)
-            .setTitle("${item.tag_name} (${FileUtil.convertFileSize(item.downloadSize)})")
-            .setMessage(item.body)
-            .setIcon(R.drawable.ic_update_app)
-            .setCancelable(true)
-            .setNegativeButton(context.getString(R.string.cancel)) { _: DialogInterface?, _: Int ->
-                workManager.cancelUniqueWork(uniqueWorkName)
-                ApkInstallUtil.cancelPendingInstall(context)
-            }
-            .setNeutralButton(context.getString(R.string.download_in_background), null)
-            .setPositiveButton(context.getString(R.string.download), null)
-        val view = updateDialog.show()
-        val textView = view.findViewById<TextView>(android.R.id.message)
-        textView!!.movementMethod = LinkMovementMethod.getInstance()
-        val mw = Markwon.builder(context).usePlugin(object: AbstractMarkwonPlugin() {
+        val dialogView = context.layoutInflater.inflate(R.layout.dialog_package_download, null)
+        val notesView = dialogView.findViewById<TextView>(R.id.release_notes)
+        val progressContainer = dialogView.findViewById<View>(R.id.progress_container)
+        val progressStatus = dialogView.findViewById<TextView>(R.id.progress_status)
+        val progressPercent = dialogView.findViewById<TextView>(R.id.progress_percent)
+        val progressBar = dialogView.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(R.id.progress_bar)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btn_cancel)
+        val btnBackground = dialogView.findViewById<MaterialButton>(R.id.btn_background)
+        val spacePause = dialogView.findViewById<View>(R.id.space_pause)
+        val btnPrimary = dialogView.findViewById<MaterialButton>(R.id.btn_primary)
 
+        val defaultWaveAmp = progressBar.waveAmplitude
+
+        notesView.movementMethod = LinkMovementMethod.getInstance()
+        val mw = Markwon.builder(context).usePlugin(object : AbstractMarkwonPlugin() {
             override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
-                builder.linkResolver { view, link ->
-                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
-                    context.startActivity(browserIntent)
+                builder.linkResolver { _, link ->
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
                 }
             }
         }).build()
-        mw.setMarkdown(textView, item.body)
+        mw.setMarkdown(notesView, item.body)
 
-        val positiveButton = view.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-        val neutralButton = view.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
-        neutralButton?.visibility = View.GONE
+        val view = MaterialAlertDialogBuilder(context)
+            .setTitle("${item.tag_name} (${FileUtil.convertFileSize(item.downloadSize)})")
+            .setIcon(R.drawable.ic_update_app)
+            .setView(dialogView)
+            .setCancelable(true)
+            .show()
 
-        neutralButton?.setOnClickListener {
-            view.dismiss()
+        var isRunningState = false
+        var isPausedState = PackageDownloadWorker.isPaused(context, filename)
+
+        fun renderPaused(pct: Int) {
+            isRunningState = false
+            isPausedState = true
+            progressContainer.visibility = View.VISIBLE
+            progressStatus.text = context.getString(R.string.paused)
+            progressPercent.text = "$pct%"
+            progressBar.isIndeterminate = false
+            progressBar.waveAmplitude = 0
+            progressBar.setProgressCompat(pct, true)
+            btnBackground.visibility = View.VISIBLE
+            spacePause.visibility = View.VISIBLE
+            btnPrimary.isEnabled = true
+            btnPrimary.text = context.getString(R.string.resume)
+        }
+
+        fun renderDownloading(pct: Int) {
+            isRunningState = true
+            isPausedState = false
+            progressContainer.visibility = View.VISIBLE
+            progressStatus.text = context.getString(R.string.downloading)
+            progressPercent.text = "$pct%"
+            progressBar.waveAmplitude = defaultWaveAmp
+            progressBar.isIndeterminate = pct == 0
+            if (pct > 0) progressBar.setProgressCompat(pct, true)
+            btnBackground.visibility = View.VISIBLE
+            spacePause.visibility = View.VISIBLE
+            btnPrimary.isEnabled = true
+            btnPrimary.text = context.getString(R.string.pause)
+        }
+
+        if (isPausedState) {
+            activeInDialog = true
+            renderPaused(currentProgress)
+        }
+
+        btnCancel.setOnClickListener {
+            PackageDownloadWorker.cancel(context, filename)
+            ApkInstallUtil.cancelPendingInstall(context)
+            if (view.isShowing) view.dismiss()
+        }
+
+        btnBackground.setOnClickListener {
+            if (view.isShowing) view.dismiss()
             val snackbar = Snackbar.make(
                 activityView,
                 context.getString(R.string.package_downloading_in_background, item.tag_name),
@@ -3187,16 +3234,29 @@ object UiUtil {
             snackbar.show()
         }
 
+        btnPrimary.setOnClickListener {
+            if (asset == null) {
+                Toast.makeText(context, context.getString(R.string.errored), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (isRunningState) {
+                PackageDownloadWorker.pause(context, filename, item.tag_name, asset.browser_download_url, asset.size, currentProgress)
+                renderPaused(currentProgress)
+            } else {
+                activeInDialog = true
+                renderDownloading(currentProgress)
+                PackageDownloadWorker.enqueue(context, filename, item.tag_name, asset.browser_download_url, asset.size)
+            }
+        }
+
         workManager.getWorkInfosForUniqueWorkLiveData(uniqueWorkName)
             .observe(lifecycleOwner) { infos ->
                 val info = infos.firstOrNull() ?: return@observe
                 when (info.state) {
                     WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING -> {
                         activeInDialog = true
-                        val progress = info.progress.getInt(PackageDownloadWorker.KEY_PROGRESS, 0)
-                        positiveButton?.isEnabled = false
-                        positiveButton?.text = "$progress%"
-                        neutralButton?.visibility = View.VISIBLE
+                        currentProgress = info.progress.getInt(PackageDownloadWorker.KEY_PROGRESS, currentProgress)
+                        renderDownloading(currentProgress)
                     }
                     WorkInfo.State.SUCCEEDED -> {
                         if (!activeInDialog) return@observe
@@ -3205,8 +3265,15 @@ object UiUtil {
                             installStarted = true
                             NotificationManagerCompat.from(context)
                                 .cancel(PackageDownloadWorker.finishedNotificationIdFor(filename))
-                            positiveButton?.text = context.getString(R.string.please_wait)
-                            neutralButton?.visibility = View.GONE
+                            progressContainer.visibility = View.VISIBLE
+                            progressStatus.text = context.getString(R.string.please_wait)
+                            progressPercent.text = "100%"
+                            progressBar.waveAmplitude = defaultWaveAmp
+                            progressBar.isIndeterminate = true
+                            btnBackground.visibility = View.GONE
+                            spacePause.visibility = View.GONE
+                            btnPrimary.isEnabled = false
+                            btnPrimary.text = context.getString(R.string.please_wait)
                             ApkInstallUtil.installApk(context, File(outputPath), installLauncher, lifecycleOwner) { result ->
                                 onResult(result)
                                 if (view.isShowing) view.dismiss()
@@ -3225,37 +3292,17 @@ object UiUtil {
                         }
                     }
                     WorkInfo.State.CANCELLED -> {
-                        if (activeInDialog && view.isShowing) view.dismiss()
+                        if (!activeInDialog) return@observe
+                        if (PackageDownloadWorker.isPaused(context, filename)) {
+                            currentProgress = PackageDownloadWorker.getPartProgress(filename, item.downloadSize)
+                            renderPaused(currentProgress)
+                        } else if (view.isShowing) {
+                            view.dismiss()
+                        }
                     }
                     else -> {}
                 }
             }
-
-        positiveButton?.setOnClickListener {
-            val asset = item.assets.firstOrNull()
-            if (asset == null) {
-                Toast.makeText(context, context.getString(R.string.errored), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            activeInDialog = true
-            positiveButton.isEnabled = false
-            positiveButton.text = "0%"
-            neutralButton?.visibility = View.VISIBLE
-
-            val request = OneTimeWorkRequestBuilder<PackageDownloadWorker>()
-                .setInputData(
-                    workDataOf(
-                        PackageDownloadWorker.KEY_URL to asset.browser_download_url,
-                        PackageDownloadWorker.KEY_SIZE to asset.size,
-                        PackageDownloadWorker.KEY_TITLE to item.tag_name,
-                        PackageDownloadWorker.KEY_FILENAME to filename
-                    )
-                )
-                .build()
-
-            workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, request)
-        }
     }
 
 
