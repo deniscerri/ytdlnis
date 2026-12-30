@@ -99,7 +99,8 @@
     <string name="add_chapter">ابواب شامل کریں</string>
     <string name="download_card_summary">ڈاؤن لوڈ کرنے سے پہلےاُس آئٹم کی سیٹنگز تبدیل کریں۔ اِس آپشن کو بند کرنے سے ڈاؤن لوڈ فوری طور پر شروع ہو جائے گا</string>
     <string name="you_are_going_to_delete_multiple_items">متعدد آئٹمز کو ڈیلیٹ کیا جا رہا ہے</string>
-    <string name="request_permission_desc">اس ایپ کو ڈیوائس پر ڈاؤن لوڈز کو محفوظ کرنے کے لیے فائل کی اجازت درکار ہے۔</string>
+    <string name="request_permission_desc">ڈاؤن لوڈز کو ڈیوائس پر محفوظ کرنے کے لیے اس ایپ کو فائل کی اجازتوں کی ضرورت ہے</string>
     <string name="exit_app">ایپ بند کریں</string>
     <string name="warning">خبردار</string>
+    <string name="sponsorblock_nonmusic">غیر موسیقی اور غیر متعلقہ حصے</string>
 </resources>
