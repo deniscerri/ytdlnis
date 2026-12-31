@@ -124,9 +124,7 @@ object YtdlpUpdateSettingsModule : SettingModule {
 
     private fun loadVersion(context: Context, host: SettingHost, preferences: SharedPreferences) {
         val card = host.findPref("ytdlp_status_card") as? UpdateStatusCardPreference ?: return
-        val ytdlpViewModel = runCatching {
-            ViewModelProvider(host.hostViewModelStoreOwner)[YTDLPViewModel::class.java]
-        }.getOrNull() ?: return
+        val ytdlpViewModel = ViewModelProvider(host.hostViewModelStoreOwner)[YTDLPViewModel::class.java]
         host.hostLifecycleOwner.lifecycleScope.launch {
             val version = withContext(Dispatchers.IO) {
                 runCatching { ytdlpViewModel.getVersion(currentSource(preferences)) }.getOrDefault("")
