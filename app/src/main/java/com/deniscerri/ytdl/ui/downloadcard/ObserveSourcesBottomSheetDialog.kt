@@ -489,12 +489,8 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
 
                 val category = ObserveSourcesRepository.EveryCategory.entries[categoryAdapter.getPosition(everyCat.text.toString())]
 
-                // Editing a source must not reset the run counter: with
-                // "only new uploads" that re-baselines and permanently
-                // ignores uploads published since the last run. Only reset
-                // when the URL changed or the option was just enabled.
-                val urlChanged = currentItem != null &&
-                    currentItem!!.url != url.editText!!.text.toString()
+                // links stored for another url don't apply to this one, and sync would delete their downloads
+                val sameSource = currentItem?.takeIf { it.url == url.editText!!.text.toString() }
 
                 val observeItem = ObserveSourcesItem(
                     id = currentItem?.id ?: 0,
@@ -523,17 +519,15 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
                     startsTime = startTime.tag as Long,
                     endsDate = ends,
                     endsAfterCount = endsAfterCount,
-                    runCount = com.deniscerri.ytdl.util.ObserveSourceLogic.runCountAfterEdit(
-                        currentItem?.runCount ?: 0, currentItem == null, urlChanged,
-                        getOnlyNewUploads.isChecked, currentItem?.getOnlyNewUploads == true),
+                    runCount = 0,
                     getOnlyNewUploads = getOnlyNewUploads.isChecked,
                     syncWithSource = syncWithSource.isChecked,
                     retryMissingDownloads = retryMissingDownloads.isChecked,
-                    alreadyProcessedLinks = if (urlChanged) mutableListOf() else currentItem?.alreadyProcessedLinks ?: mutableListOf(),
-                    ignoredLinks = if (!getOnlyNewUploads.isChecked || urlChanged){
+                    alreadyProcessedLinks = sameSource?.alreadyProcessedLinks ?: mutableListOf(),
+                    ignoredLinks = if (!getOnlyNewUploads.isChecked){
                         mutableListOf()
                     }else{
-                        currentItem?.ignoredLinks ?: mutableListOf()
+                        sameSource?.ignoredLinks ?: mutableListOf()
                     }
                 )
 
@@ -579,19 +573,10 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem{
-        return when(selectedTabPosition){
-            0 -> {
-                val f = fragmentManager?.findFragmentByTag("f0") as DownloadAudioFragment
-                f.downloadItem
-            }
-            1 -> {
-                val f = fragmentManager?.findFragmentByTag("f1") as DownloadVideoFragment
-                f.downloadItem
-            }
-            else -> {
-                val f = fragmentManager?.findFragmentByTag("f2") as DownloadCommandFragment
-                f.downloadItem
-            }
+        return when(val f = fragmentAdapter.fragments[selectedTabPosition]){
+            is DownloadAudioFragment -> f.downloadItem
+            is DownloadVideoFragment -> f.downloadItem
+            else -> (f as DownloadCommandFragment).downloadItem
         }
     }
 

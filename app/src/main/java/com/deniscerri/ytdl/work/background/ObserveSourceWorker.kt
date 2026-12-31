@@ -27,7 +27,6 @@ import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
 import com.deniscerri.ytdl.util.Extensions.hasReachedEnd
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
-import com.deniscerri.ytdl.util.ObserveSourceLogic
 import com.deniscerri.ytdl.util.ObserveAlarmScheduler
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
 import com.deniscerri.ytdl.work.YTDLPCoroutineWorker
@@ -72,20 +71,9 @@ class ObserveSourceWorker(
         var finished = false
         try {
 
-            val fetched = runCatching {
-                resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false)
-            }
-            if (fetched.isFailure) {
-                // Do not count a failed fetch as a run: with "only new uploads"
-                // the first successful run must still establish the baseline,
-                // otherwise the whole back catalogue gets queued next time.
-                Log.e("observe", fetched.exceptionOrNull().toString())
-                if (item.status == ObserveSourcesRepository.SourceStatus.ACTIVE) {
-                    ObserveAlarmScheduler(context).schedule(item)
-                }
-                return Result.success()
-            }
-            val list = ObserveSourceLogic.distinctByUrl(fetched.getOrThrow()) { it.url }.reversed()
+            // a failed fetch ends up in the catch below and doesn't count as a run,
+            // otherwise the next one would take every old video for a new upload
+            val list = resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false).reversed()
 
             //delete downloaded items not present in source if sync is enabled
             if (item.syncWithSource && item.alreadyProcessedLinks.isNotEmpty()){
@@ -101,6 +89,8 @@ class ObserveSourceWorker(
                 }
             }
 
+            // editing or resuming a source resets runCount but keeps ignoredLinks, uploads since the last run are still new then
+            val firstRun = item.runCount == 0 && item.ignoredLinks.isEmpty()
             val toProcess = mutableListOf<ResultItem>()
             //filter what results need to be downloaded, ignored
             for (result in list) {
@@ -114,10 +104,9 @@ class ObserveSourceWorker(
                 val hasHistory = history.isNotEmpty()
                 val hasExistingFile = history.any { h -> h.downloadPath.any { path -> FileUtil.exists(path) }}
 
-                // First-run "only new uploads": baseline everything that
-                // already exists, including items already in history.
-                if (ObserveSourceLogic.shouldBaseline(item.getOnlyNewUploads, item.runCount,
-                        item.retryMissingDownloads, hasExistingFile)) {
+                // First-run "only new uploads": ignore everything already there, except a missing file that should be retried
+                val retryFile = item.retryMissingDownloads && hasHistory && !hasExistingFile
+                if (item.getOnlyNewUploads && firstRun && !retryFile) {
                     item.ignoredLinks.add(result.url)
                     continue
                 }
@@ -162,7 +151,7 @@ class ObserveSourceWorker(
                 item.alreadyProcessedLinks.addAll(downloadItems.map { it.url })
             }
 
-            item.runCount = ObserveSourceLogic.runCountAfterFetch(item.runCount, fetchSucceeded = true)
+            item.runCount += 1
             val currentTime = System.currentTimeMillis()
             finished = item.hasReachedEnd(currentTime)
             if (finished) item.status = ObserveSourcesRepository.SourceStatus.STOPPED
