@@ -174,12 +174,13 @@ class DownloadWorker(
             if (hasDownloadDelay) {
                 concurrentDownloads = 1 - running.size
             }
+            if (concurrentDownloads <= 0) return@collectLatest
 
             val eligibleDownloads = if (priorityItemIDs.isNotEmpty()) {
                 val tmp = priorityItemIDs.take(concurrentDownloads)
                 items.filter { it.id !in running && tmp.contains(it.id) }
             }else{
-                items.take(concurrentDownloads).filter {  it.id !in running }
+                items.filter { it.id !in running }.take(concurrentDownloads)
             }
 
             eligibleDownloads.forEach{ queuedItem ->
