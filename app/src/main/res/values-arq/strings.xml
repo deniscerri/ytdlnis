@@ -193,10 +193,10 @@
     <string name="cookies">ملفات تعريف الارتباط</string>
     <string name="new_cookie">ملف تعريف ارتباط جديد</string>
     <string name="get_cookies">جلب ملفات تعريف الارتباط</string>
-    <string name="delete_all_cookies">حرف كامل ملفات تعريف الارتباط</string>
+    <string name="delete_all_cookies">حذف كامل ملفات تعريف الارتباط</string>
     <string name="confirm_delete_cookies_desc">حذف كامل ملفات تعريف الارتباط، نهائيا</string>
     <string name="download_over_metered_networks">التحميل عبر الشبكات المحدودة</string>
-    <string name="download_over_metered_networks_summary">التحميل راه يتم باستخدام أي نوع من الشبكات. غير هاذي، لازم الانتظار باش يتم الاتصال بشبكة غير محدودة</string>
+    <string name="download_over_metered_networks_summary">…التحميل راه يتم باستخدام أي نوع من الشبكات. غير هاذي، لازم الانتظار باش يتم الاتصال بشبكة غير محدودة</string>
     <string name="metered_network_download_start_info">التحميل راح يبدا أول ما تتصل بشبكة غير محدودة</string>
     <string name="invert_selected">عكس التحديد</string>
     <string name="save_subs">حفظ الترجمات</string>
@@ -205,7 +205,7 @@
     <string name="format_source">مصدر الصيغ</string>
     <string name="video_recommendations">اقتراحات الفيديو</string>
     <string name="video_recommendations_summary">أعرض الفيديوهات المقترحة في الشاشة الرئيسية</string>
-    <string name="preferred_search_engine">المحرك تاع البحث المفضل</string>
+    <string name="preferred_search_engine">محرك البحث المفضل</string>
     <string name="preferred_search_engine_summary">المحرك تاع البحث المستخدم للبحث داخل التطبيق</string>
     <string name="format_filtering_hint">لازم كامل العناصر تكون من نفس النوع لاستخدام هذا الخيار</string>
     <string name="preferred_home_screen">الشاشة الرئيسية المفضلة</string>
@@ -230,7 +230,7 @@
     <string name="yellow">أصفر</string>
     <string name="orange">برتقالي</string>
     <string name="monochrome">أحادي اللون</string>
-    <string name="downloaded">"تم التنزيل: "</string>
+    <string name="downloaded">"تم التنزيل:. "</string>
     <string name="finished_download_notification_channel_name">التنزيلات لي كملت</string>
     <string name="finished_download_notification_channel_description">إشعار للتنزيلات اللي كملت</string>
     <string name="errored_downloads">تنزيلات فشلت</string>
@@ -257,7 +257,7 @@
     <string name="select_backup_categories">تحديد فئات النسخ الاحتياطي</string>
     <string name="search_history">سجل البحث</string>
     <string name="backup_created_successfully">ملف تاع النسخ الاحتياطي راه تحفظ بنجاح</string>
-    <string name="appearance">السمة</string>
+    <string name="appearance">المظهر الخارجي</string>
     <string name="backup_restore">النسخ الاحتياطي والاستعادة</string>
     <string name="socks5_proxy_summary">استخدام بروكسي HTTP/HTTPS/SOCKS المحدد</string>
     <string name="socks5_proxy">عنوان الخادم الخاص بـSOCKS5</string>
@@ -289,8 +289,8 @@
     <string name="clear_saved">مسح المحفوظات</string>
     <string name="save_for_later">حفظ التحميل حتان من بعد ؟</string>
     <string name="write_description">حفظ الوصف</string>
-    <string name="write_description_summary">إنشاء ملف وصف</string>
-    <string name="extra_command">أمر زايد</string>
+    <string name="write_description_summary">كتابة ملف الوصف</string>
+    <string name="extra_command">أمر زيادة</string>
     <string name="use_cookies">استعمال ملفات تعريف الارتباط</string>
     <string name="embed_metadata">تضمين البيانات الوصفية</string>
     <string name="embed_metadata_summary">تحليل وتضمين البيانات الوصفية في الملف</string>
@@ -638,4 +638,40 @@
     <string name="welcome_perm_folders_header">المجلدات المستعادة</string>
     <string name="engine_fallback">اعادة التحميلات الفاشلة بالمحرك لوخر</string>
     <string name="history_quick_action">زر التصرف المزروب</string>
+    <string name="recent_folders">المجلدات الجديدة</string>
+    <string name="preferred_download_engine">محرك البحث لي حبيتو</string>
+    <string name="engine_fallback_summary">كي التحميل يفشل، عاود خطرة وحدوخرة بمحرك آخر يدعم اللينك. تحواس و الجذب دايما سيي بين زوج</string>
+    <string name="use_engine">استعمل %1$s</string>
+    <string name="status_fetching_with">تجيب ب %1$s</string>
+    <string name="selected_cuts">التقطيعات المختارة</string>
+    <string name="no_external_player">مكاش ابليكاسيو تقدر تلعب هذا الفيديو</string>
+    <plurals name="queue_items">
+        <item quantity="one">ولا عنصر %d</item>
+        <item quantity="other">عنصر واحد %d</item>
+    </plurals>
+    <string name="reorder_queue">اعادة ترتيب قائمة الانتظار</string>
+    <string name="translators">المترجمين</string>
+    <string name="translators_summary">الناس لي عاونوا في ترجمة التطبيق في weblate</string>
+    <string name="translators_unavailable">قائمة المترجمين مهيش متوفرة في هذي الحالة. مزالك تقدر تشوفكل واحد ساهم على weblate.</string>
+    <string name="no_cookies_found">ما كابن حتى ملف تعريف للسيت هذا. كمل التسجيل، موراها عاود</string>
+    <string name="toggle_all">تبديل الكل</string>
+    <string name="preferred_gallery_search_engine">محرك البحث gallery-dl المفضل</string>
+    <string name="gallery_safe_search">البحث الامن</string>
+    <string name="gallery_safe_search_summary">خبي تصاور تع الكبار في بحوثات gallery-dl، في مواقع لي تقيمهم</string>
+    <string name="merge_cuts">لصق كل القصاصات في ملف واحد</string>
+    <string name="status_failed_trying">%1$s فشل. يسيي ب %2$s</string>
+    <string name="status_nothing_trying">%1$s لقى والو. محاولة ب %2$s</string>
+    <string name="status_links_done">%1$d تع %2$d روابط مكمولة</string>
+    <string name="all_artists_in_album_artist">حفظ كل المؤلفين في ألبوم المؤلف</string>
+    <string name="all_artists_in_album_artist_summary">استعمل كل المؤلفين لوسم مؤلف الالبوم عوضا عن الاول فقط</string>
+    <string name="use_dearrow">عناوين اضافة مفتوحة المصدر</string>
+    <string name="use_dearrow_summary">خلافة عناوين يوتيوب الجاذبة بعناوين مصادقة بالمجتمع من اضافة مفتوحة المصدر للمتصفح</string>
+    <string name="crop_unavailable_please_update_item">لازم تحدث معلومات العنصر في سبيل انك تخدم بخاصية الاقتصاص</string>
+    <string name="preferred_format_size_audio">حجم صيغة الصوت المفضلة</string>
+    <string name="show_quick_download_share_menu_summary">يزيد خيار لقائمة المشاركة لي يطلع مباشرة، متخطيا بطاقة التحميل</string>
+    <plurals name="updates_available_summary">
+        <item quantity="one">ولا تحديث متوفر %d</item>
+        <item quantity="other">تحديث واحد متوفر %d</item>
+    </plurals>
+    <string name="update_install">تنزيل</string>
 </resources>
