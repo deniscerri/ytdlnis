@@ -85,6 +85,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     val allDownloads : Flow<PagingData<DownloadItem>>
     // filters the queue list, set from the search field in the queue sheet
     val queuedSearchQuery = MutableStateFlow("")
+    // filters the other queue tabs, set from the search in the toolbar
     val queueTabSearchQuery = MutableStateFlow("")
     val queuedDownloads : Flow<PagingData<DownloadItemSimple>>
     val activeDownloads : Flow<List<DownloadItem>>
@@ -642,8 +643,12 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         return repository.getQueuedCollectedFileSize()
     }
 
+    private fun searchQueryOf(status: List<String>) =
+        if (DownloadRepository.Status.Queued.toString() in status) queuedSearchQuery else queueTabSearchQuery
+
     fun getTotalSize(status: List<DownloadRepository.Status>) : LiveData<Int> {
-        return dbManager.downloadDao.getDownloadsCountByStatusFlow(status.map { it.toString() }).asLiveData()
+        val statuses = status.map { it.toString() }
+        return searchQueryOf(statuses).flatMapLatest { dbManager.downloadDao.getDownloadsCountByStatusFlow(statuses, it) }.asLiveData()
     }
 
     fun checkAllQueuedItemsAreScheduledAfterNow(items: List<Long>, inverted: Boolean, currentStartTime: Long) : Boolean {
@@ -651,7 +656,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
     fun getItemIDsNotPresentIn(items: List<Long>, status: List<DownloadRepository.Status>) : List<Long> {
-        return dbManager.downloadDao.getDownloadIDsNotPresentInList(items.ifEmpty { listOf(-1L) }, status.map { it.toString() })
+        val statuses = status.map { it.toString() }
+        return dbManager.downloadDao.getDownloadIDsNotPresentInList(items.ifEmpty { listOf(-1L) }, statuses, searchQueryOf(statuses).value)
     }
 
     suspend fun moveProcessingToSavedCategory(){
@@ -884,11 +890,11 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
     fun getIDsBetweenTwoItems(item1: Long, item2: Long, statuses: List<String>) : List<Long> {
-        return dao.getIDsBetweenTwoItems(item1, item2, statuses)
+        return dao.getIDsBetweenTwoItems(item1, item2, statuses, searchQueryOf(statuses).value)
     }
 
     fun getScheduledIDsBetweenTwoItems(item1: Long, item2: Long) : List<Long> {
-        return dao.getScheduledIDsBetweenTwoItems(item1, item2)
+        return dao.getScheduledIDsBetweenTwoItems(item1, item2, queueTabSearchQuery.value)
     }
 
     suspend fun updateProcessingIncognito(selectedItems: List<Long>?, incognito: Boolean) {

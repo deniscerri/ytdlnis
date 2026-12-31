@@ -20,6 +20,8 @@ import com.deniscerri.ytdl.database.repository.DownloadRepository
 import com.deniscerri.ytdl.database.Pagination
 import kotlinx.coroutines.flow.Flow
 
+private const val MATCHES_SEARCH = "(:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')"
+
 @Dao
 interface DownloadDao {
 
@@ -54,8 +56,8 @@ interface DownloadDao {
     @Query("SELECT COUNT(*) FROM downloads WHERE status in (:statuses)")
     fun getDownloadsCountFlow(statuses: List<String>) : Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM downloads WHERE status in (:status)")
-    fun getDownloadsCountByStatusFlow(status : List<String>) : Flow<Int>
+    @Query("SELECT COUNT(*) FROM downloads WHERE status in (:status) AND $MATCHES_SEARCH")
+    fun getDownloadsCountByStatusFlow(status : List<String>, query: String = "") : Flow<Int>
 
     @Query("SELECT COUNT(*) FROM downloads WHERE status in (:statuses)")
     fun getDownloadsCountByStatus(statuses : List<String>) : Int
@@ -138,7 +140,7 @@ interface DownloadDao {
     @RewriteQueriesToDropUnusedColumns
     @Query("""
         SELECT * FROM downloads WHERE status in ('Queued', 'QueuedPaused')
-        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
+        AND $MATCHES_SEARCH
         ORDER BY queueOrder, id
     """)
     fun getQueuedDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
@@ -179,11 +181,7 @@ interface DownloadDao {
     fun getQueuedDownloadsListIDs() : List<Long>
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("""
-        SELECT * FROM downloads WHERE status='Cancelled'
-        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
-        ORDER BY id DESC
-    """)
+    @Query("SELECT * FROM downloads WHERE status='Cancelled' AND $MATCHES_SEARCH ORDER BY id DESC")
     fun getCancelledDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE status='Cancelled' AND id < :beforeId ORDER BY id DESC LIMIT :limit")
@@ -191,11 +189,7 @@ interface DownloadDao {
 
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("""
-        SELECT * FROM downloads WHERE status='Error'
-        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
-        ORDER BY id DESC
-    """)
+    @Query("SELECT * FROM downloads WHERE status='Error' AND $MATCHES_SEARCH ORDER BY id DESC")
     fun getErroredDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE status='Error' AND id < :beforeId ORDER BY id DESC LIMIT :limit")
@@ -207,11 +201,7 @@ interface DownloadDao {
     fun getScheduledDownloadIDs(): List<Long>
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("""
-        SELECT * FROM downloads WHERE status='Saved'
-        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
-        ORDER BY id DESC
-    """)
+    @Query("SELECT * FROM downloads WHERE status='Saved' AND $MATCHES_SEARCH ORDER BY id DESC")
     fun getSavedDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
 
@@ -220,11 +210,7 @@ interface DownloadDao {
 
 
     @RewriteQueriesToDropUnusedColumns
-    @Query("""
-        SELECT * FROM downloads WHERE status='Scheduled'
-        AND (:query = '' OR title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR url LIKE '%' || :query || '%')
-        ORDER BY downloadStartTime, id DESC
-    """)
+    @Query("SELECT * FROM downloads WHERE status='Scheduled' AND $MATCHES_SEARCH ORDER BY downloadStartTime, id DESC")
     fun getScheduledDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
     @Query("SELECT * FROM downloads WHERE id=:id LIMIT 1")
@@ -347,8 +333,8 @@ interface DownloadDao {
     fun checkAllQueuedItemsAreScheduledAfterNow(items: List<Long>, inverted: String, currentStartTime: Long) : Boolean
 
 
-    @Query("Select id from downloads where id not in (:list) and status in (:status)")
-    fun getDownloadIDsNotPresentInList(list: List<Long>, status: List<String>) : List<Long>
+    @Query("Select id from downloads where id not in (:list) and status in (:status) AND $MATCHES_SEARCH")
+    fun getDownloadIDsNotPresentInList(list: List<Long>, status: List<String>, query: String) : List<Long>
 
     @Query("Select url from downloads where status in (:status)")
     fun getURLsByStatus(status: List<String>) : List<String>
@@ -469,11 +455,11 @@ interface DownloadDao {
     @Query("Update downloads set rowNumber=:newNr where id=:id")
     suspend fun updateDownloadRowNumber(id: Long, newNr: Int)
 
-    @Query("SELECT id from downloads WHERE id > :item1 AND id < :item2 AND status in (:statuses) ORDER BY id DESC")
-    fun getIDsBetweenTwoItems(item1: Long, item2: Long, statuses: List<String>) : List<Long>
+    @Query("SELECT id from downloads WHERE id > :item1 AND id < :item2 AND status in (:statuses) AND $MATCHES_SEARCH ORDER BY id DESC")
+    fun getIDsBetweenTwoItems(item1: Long, item2: Long, statuses: List<String>, query: String) : List<Long>
 
-    @Query("SELECT id from downloads WHERE id > :item1 AND id < :item2 AND status in('Scheduled') ORDER BY downloadStartTime, id")
-    fun getScheduledIDsBetweenTwoItems(item1: Long, item2: Long) : List<Long>
+    @Query("SELECT id from downloads WHERE id > :item1 AND id < :item2 AND status in('Scheduled') AND $MATCHES_SEARCH ORDER BY downloadStartTime, id")
+    fun getScheduledIDsBetweenTwoItems(item1: Long, item2: Long, query: String) : List<Long>
 
 
     @Query("UPDATE downloads set incognito=:incognito WHERE status='Processing'")
