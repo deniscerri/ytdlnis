@@ -169,6 +169,33 @@ android {
     }
 }
 
+abstract class GenerateEnglishStringsTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getInputStrings()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputResDir()
+
+    @TaskAction
+    void generate() {
+        def outDir = new File(outputResDir.get().asFile, "values-en")
+        outDir.mkdirs()
+        def content = inputStrings.get().asFile.getText("UTF-8")
+            .replaceAll(/(?s)<string\b[^>]*translatable="false"[^>]*>.*?<\/string>\s*/, "")
+        new File(outDir, "strings.xml").setText(content, "UTF-8")
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def capName = variant.name.capitalize()
+        def taskProvider = tasks.register("generate${capName}EnglishStrings", GenerateEnglishStringsTask) {
+            inputStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
+        }
+        variant.sources.res.addGeneratedSourceDirectory(taskProvider, { it.outputResDir })
+    }
+}
+
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
