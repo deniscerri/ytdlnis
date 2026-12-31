@@ -125,7 +125,7 @@ abstract class PackageBase {
 
         location = getLocation(context, baseDir)
         downloadedVersion = if (location.hasDownloaded) {
-            prefs.getString(downloadedVersionKey, null)
+            getDownloadedPackageAppVersion(context)
         } else {
             // package gone (maybe uninstalled outside the app), drop the user's choice with it
             prefs.edit { remove(activeSourceKey) }

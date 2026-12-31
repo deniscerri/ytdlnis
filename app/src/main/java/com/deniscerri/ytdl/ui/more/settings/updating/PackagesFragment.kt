@@ -74,6 +74,19 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
 
     private lateinit var installLauncher: ActivityResultLauncher<Intent>
 
+    override fun onResume() {
+        super.onResume()
+        // a package can be installed, updated or removed while this screen is in the background
+        val changed = RuntimeManager.initialized && RuntimeManager.packages.any {
+            val instance = it.getInstance()
+            instance.downloadedVersion.orEmpty() != instance.getDownloadedPackageAppVersion(requireContext()).orEmpty()
+        }
+        if (changed) {
+            RuntimeManager.reInit(requireContext())
+            listAdapter.notifyDataSetChanged()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installLauncher = ApkInstallUtil.registerInstallLauncher(this)
