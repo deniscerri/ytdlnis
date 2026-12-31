@@ -815,4 +815,5 @@
     <string name="gallery_select_files">Ən azı bir fayl seçin</string>
     <string name="select_files">Faylları seçin</string>
     <string name="gallery_selected_of">%2$s fayldan %1$d-i seçildi</string>
+    <string name="cache_directory_not_writable">Seçilmiş keş qovluğu yazıla bilən deyil</string>
 </resources>
