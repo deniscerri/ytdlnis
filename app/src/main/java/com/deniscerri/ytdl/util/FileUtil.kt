@@ -415,31 +415,16 @@ object FileUtil {
         return path
     }
 
-    fun isDirectoryWritable(path: String): Boolean {
-        if (path.isBlank() || isForeignProvider(path)) return false
-        val formatted = formatPath(path)
-        val dir = File(formatted)
-        if (!dir.exists() && !dir.mkdirs()) return false
-        if (!dir.isDirectory || !dir.canWrite()) return false
-        return runCatching {
-            val probe = File(dir, ".ytdlnis_write_probe")
-            if (probe.exists()) probe.delete()
-            val created = probe.createNewFile()
-            probe.delete()
-            created
-        }.getOrDefault(false)
+    // the picked folder can become unreachable later: access revoked, sd card removed
+    fun isCacheFolderUsable(path: String) : Boolean {
+        val dir = File(formatPath(path))
+        return (dir.isDirectory || dir.mkdirs()) && dir.canWrite()
     }
 
     fun getCachePath(context: Context) : String {
         val preference = PreferenceManager.getDefaultSharedPreferences(context).getString("cache_path", "")
-        if (!preference.isNullOrBlank() && !isForeignProvider(preference)) {
-            val formatted = formatPath(preference).let {
-                if (it.endsWith(File.separator)) it else "$it${File.separator}"
-            }
-            val dir = File(formatted)
-            if ((dir.exists() || dir.mkdirs()) && dir.isDirectory && dir.canWrite()) {
-                return formatted
-            }
+        if (!preference.isNullOrBlank() && isCacheFolderUsable(preference)) {
+            return formatPath(preference)
         }
 
         val externalPath = context.getExternalFilesDir(null)

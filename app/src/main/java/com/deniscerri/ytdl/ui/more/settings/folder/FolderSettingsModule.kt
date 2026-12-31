@@ -322,15 +322,11 @@ object FolderSettingsModule: SettingModule {
     private fun changePath(host: SettingHost, p: Preference?, data: Intent?, requestCode: Int) {
         val uri = data?.data ?: return
         val path = uri.toString()
-        if (requestCode == CACHE_PATH_CODE && !FileUtil.isDirectoryWritable(path)) {
-            Toast.makeText(
-                host.getHostContext(),
-                R.string.cache_directory_not_writable,
-                Toast.LENGTH_LONG
-            ).show()
+        if (requestCode == CACHE_PATH_CODE && !FileUtil.isCacheFolderUsable(path)) {
+            Toast.makeText(host.getHostContext(), R.string.cache_directory_not_writable, Toast.LENGTH_LONG).show()
             return
         }
-        p?.summary = FileUtil.formatPath(path)
+        p?.summary = FileUtil.formatPath(data.data.toString())
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
         val editor = sharedPreferences.edit()
         when (requestCode) {
