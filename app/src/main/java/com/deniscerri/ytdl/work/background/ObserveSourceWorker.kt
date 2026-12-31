@@ -71,11 +71,9 @@ class ObserveSourceWorker(
         var finished = false
         try {
 
-            val list = runCatching {
-                resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false)
-            }.onFailure {
-                Log.e("observe", it.toString())
-            }.getOrElse { listOf() }.reversed()
+            // a failed fetch ends up in the catch below and doesn't count as a run,
+            // otherwise the next one would take every old video for a new upload
+            val list = resultRepository.getResultsFromSource(item.url, resetResults = false, addToResults = false, singleItem = false).reversed()
 
             //delete downloaded items not present in source if sync is enabled
             //an empty list means the fetch failed or found nothing, not that everything was removed
@@ -92,6 +90,8 @@ class ObserveSourceWorker(
                 }
             }
 
+            // editing or resuming a source resets runCount but keeps ignoredLinks, uploads since the last run are still new then
+            val firstRun = item.runCount == 0 && item.ignoredLinks.isEmpty()
             val toProcess = mutableListOf<ResultItem>()
             //filter what results need to be downloaded, ignored
             for (result in list) {
@@ -105,8 +105,9 @@ class ObserveSourceWorker(
                 val hasHistory = history.isNotEmpty()
                 val hasExistingFile = history.any { h -> h.downloadPath.any { path -> FileUtil.exists(path) }}
 
-                // First-run "only new uploads" — ONLY if truly new (no history exists)
-                if (item.getOnlyNewUploads && item.runCount == 0 && !hasHistory) {
+                // First-run "only new uploads": ignore everything already there, except a missing file that should be retried
+                val retryFile = item.retryMissingDownloads && hasHistory && !hasExistingFile
+                if (item.getOnlyNewUploads && firstRun && !retryFile) {
                     item.ignoredLinks.add(result.url)
                     continue
                 }
