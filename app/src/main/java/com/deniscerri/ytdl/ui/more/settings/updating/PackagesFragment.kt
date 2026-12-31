@@ -73,15 +73,18 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
     private var packageReleases: List<PackageBase.PackageRelease> = mutableListOf()
 
     private lateinit var installLauncher: ActivityResultLauncher<Intent>
-    private var hasResumed = false
 
     override fun onResume() {
         super.onResume()
-        if (hasResumed) {
+        // a package can be installed, updated or removed while this screen is in the background
+        val changed = RuntimeManager.initialized && RuntimeManager.packages.any {
+            val instance = it.getInstance()
+            instance.downloadedVersion.orEmpty() != instance.getDownloadedPackageAppVersion(requireContext()).orEmpty()
+        }
+        if (changed) {
             RuntimeManager.reInit(requireContext())
             listAdapter.notifyDataSetChanged()
         }
-        hasResumed = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -237,8 +240,8 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
             resp?.onSuccess {
                 tmpInstance?.clearActiveSource(requireContext())
                 bottomSheet?.dismiss()
-                RuntimeManager.reInit(requireContext())
                 listAdapter.notifyDataSetChanged()
+                RuntimeManager.reInit(requireContext())
             }
         }
     }
@@ -279,8 +282,8 @@ class PackagesFragment : Fragment(), PackagesAdapter.OnItemClickListener, Packag
         ) { result ->
             result.onSuccess {
                 bottomSheet?.dismiss()
-                RuntimeManager.reInit(requireContext())
                 listAdapter.notifyDataSetChanged()
+                RuntimeManager.reInit(requireContext())
             }.onFailure { f ->
                 Snackbar.make(requireActivity().findViewById(R.id.frame_layout), f.message ?: "", Snackbar.LENGTH_LONG).show()
             }
