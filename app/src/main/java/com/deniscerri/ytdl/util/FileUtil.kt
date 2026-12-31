@@ -415,9 +415,15 @@ object FileUtil {
         return path
     }
 
+    // the picked folder can become unreachable later: access revoked, sd card removed
+    fun isCacheFolderUsable(path: String) : Boolean {
+        val dir = File(formatPath(path))
+        return (dir.isDirectory || dir.mkdirs()) && dir.canWrite()
+    }
+
     fun getCachePath(context: Context) : String {
         val preference = PreferenceManager.getDefaultSharedPreferences(context).getString("cache_path", "")
-        if (!preference.isNullOrBlank()) {
+        if (!preference.isNullOrBlank() && isCacheFolderUsable(preference)) {
             return formatPath(preference)
         }
 
