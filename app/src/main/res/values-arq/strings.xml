@@ -561,7 +561,7 @@
         <item quantity="other">كل يوم</item>
     </plurals>
     <plurals name="every_weeks">
-        <item quantity="one">بدون</item>
+        <item quantity="one">حتى سمانة</item>
         <item quantity="other">كل أسبوع</item>
     </plurals>
     <plurals name="every_months">
@@ -579,7 +579,7 @@
         <item quantity="other">كل دقيقة</item>
     </plurals>
     <string name="bgutils_info">مزوّد رمز إثبات المصدر (POT) تاع أداة yt-dlp.\nكي تديرله تفعيل، تطبيق YTDLnis يستضيف خادم تاع HTTP اللي يولّد رمز POT، ويثبّت الإضافة لي المرتبطة اللي تستخدمها yt-dlp.</string>
-    <string name="bgutils_pot_generation_script">السكربت تاع التوليد</string>
+    <string name="bgutils_pot_generation_script">السكريبت تاع التوليد</string>
     <string name="bgutils_pot_generation_server">خادم الـHTTP</string>
     <string name="bgutils_pot_generation_script_summary">كل استدعاء تديره بـyt-dlp راه يتحمّل عبء تاع إنشاء عملية جديدة لبيئة تشغيل JavaScript باش ينفذ السكربت. مش مستحسن استخدام هاذي الطريقة في الحالات تاع الاستخدام العالي التزامن.</string>
     <string name="bgutils_pot_server_summary">هذا راه خادم HTTP ومبني بلغة JavaScript، يمشي عبر منفذ 4416. إذا كان حابس، راه يشتغل تلقائيا كي تبدأ تنفيذ قائمة تشغيل ولا كي تدير جدولة مراقبة المصادر. باش تحبسه، لازم يدويا من شريط الاشعارات!</string>
@@ -600,4 +600,42 @@
     <string name="clear_info_json">مسح الملفات تاع infojson</string>
     <string name="internal_plugin_ffmpeg_preset">إعداد FFmpeg المسبق للإضافة الداخلية</string>
     <string name="internal_plugin_ffmpeg_preset_summary">الإعداد المسبق اللي تخدم بيه FFmpeg للإضافات الداخلية كيما حرق الترجمة وكذا. التعديل على هذا الخيار راه يأثر على حجم الملف النهائي!</string>
+    <string name="open_in_external_player">افتح في ابليكاسيو خارجية</string>
+    <string name="optional">اختياري</string>
+    <string name="welcome_permissions_summary">YTDlnis يمشي الافضل بهذي . تقدر تبدلهم اومبعد في الاعدادات.</string>
+    <string name="welcome_allow">اسمح</string>
+    <string name="welcome_allowed">مقبول</string>
+    <string name="welcome_finish">كملت</string>
+    <string name="webview_pot_provider_info">يخدم دليل تع اصل التوكن (pot) تلقائيا في اي وقت yt-dlp يسحق واحد. تخدم بنفس قارئ الويب على مصنع ك newpipe.</string>
+    <string name="welcome_get_started">تبدا</string>
+    <string name="welcome_perm_alarms">الرافاي و التذكيرات</string>
+    <string name="welcome_perm_notifications">النوتيفيكاسيو</string>
+    <string name="welcome_next">التالي</string>
+    <string name="welcome_guide_title">اقرا الكاتالوڨ</string>
+    <string name="welcome_perm_battery_summary">امنع التحميلات الطوال من انهم يحبسو في الخلفية (تع الجهاز).</string>
+    <string name="welcome_open_guide">افتح الكاتالوڨ</string>
+    <string name="welcome_permissions_title">الاذونات</string>
+    <string name="welcome_perm_notifications_summary">عرض وين راه لاحق التحميل و التحميلات المكمولة.</string>
+    <string name="welcome_perm_battery">استعمال الباتري تحت اي ضرف</string>
+    <string name="welcome_perm_storage">لاكسي للستوكاج</string>
+    <string name="welcome_perm_storage_summary">ستحق يحفظ تحميلاتك فالجهاز.</string>
+    <string name="background">الخلفية</string>
+    <string name="background_update_check">تفحص لتحديثات جديدة في خلفية الجهاز</string>
+    <string name="background_update_check_summary">تمشي هكذاك خطرة في اليوم، حتى لوكان التطبيق مغلوق</string>
+    <string name="background_update_check_types">ريقلي انواع التأكيد في خلفية الجهاز</string>
+    <string name="background_update_app">نوتيفاكسيو بلي كاين ميساجور للتطبيق</string>
+    <string name="background_update_packages">نوتيفيكاسيو تع تحديث الباكاج</string>
+    <string name="lyrics">الالحان</string>
+    <string name="embed_lyrics">تحميل الالحان</string>
+    <string name="save_lrc_file">حفظ ملف .lrc</string>
+    <string name="lyrics_not_found">لم يتم العثور على الحان</string>
+    <string name="load_more">‌اظهار المزيد</string>
+    <string name="download_anyway">طلع وخلاص</string>
+    <string name="clear">صافي</string>
+    <string name="welcome_title">اهلا في YTDLnis</string>
+    <string name="welcome_perm_alarms_summary">يخلي التحميلات مخصصة الوقت تبدا في هذيك اللحظة تحديدا.</string>
+    <string name="welcome_required">لازمة</string>
+    <string name="welcome_perm_folders_header">المجلدات المستعادة</string>
+    <string name="engine_fallback">اعادة التحميلات الفاشلة بالمحرك لوخر</string>
+    <string name="history_quick_action">زر التصرف المزروب</string>
 </resources>
