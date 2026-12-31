@@ -133,6 +133,14 @@ print(json.dumps(out))
         return resultDao.getURLs()
     }
 
+    fun getURLsFromIDs(ids: List<Long>) : List<String> {
+        val res : MutableList<String> = mutableListOf()
+        ids.chunked(500).forEach { chunks ->
+            res.addAll(resultDao.getURLsFromIDs(chunks))
+        }
+        return res
+    }
+
     suspend fun getHomeRecommendations(){
         deleteAll()
         val category = sharedPreferences.getString("recommendations_home", "")

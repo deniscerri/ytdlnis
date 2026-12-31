@@ -84,6 +84,9 @@ interface ResultDao {
     @Query("SELECT url FROM results")
     fun getURLs() : List<String>
 
+    @Query("SELECT url FROM results WHERE id IN (:ids)")
+    fun getURLsFromIDs(ids: List<Long>) : List<String>
+
     @Query("SELECT * FROM results WHERE url=:url")
     fun getAllByURL(url: String) : List<ResultItem>
 

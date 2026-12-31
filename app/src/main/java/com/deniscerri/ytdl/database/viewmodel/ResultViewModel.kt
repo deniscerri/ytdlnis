@@ -572,6 +572,10 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         return repository.getURLs()
     }
 
+    fun getURLsFromIDs(ids: List<Long>) : List<String> {
+        return repository.getURLsFromIDs(ids)
+    }
+
     private val reorderMutex = Mutex()
     fun reverseResults(resultItems: List<Long>): List<Long> {
         val reversed = resultItems.reversed()
