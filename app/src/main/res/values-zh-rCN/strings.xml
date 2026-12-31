@@ -805,4 +805,5 @@
     <string name="gallery_select_files">至少选择一个文件</string>
     <string name="select_files">选择文件</string>
     <string name="gallery_selected_of">选中了 %2$s 个文件中的 %1$d 个</string>
+    <string name="cache_directory_not_writable">所选缓存目录不可写入</string>
 </resources>
