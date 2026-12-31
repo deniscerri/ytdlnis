@@ -24,13 +24,13 @@ class DragSelectTouchListener private constructor(private val recyclerView: Recy
         var isDragging = false
             private set
 
-        /** the recycler view's adapter, or the first one of a [ConcatAdapter], must implement [Selectable] */
+        /** the recycler view's adapter, or one inside a [ConcatAdapter], must implement [Selectable] */
         fun attach(recyclerView: RecyclerView) {
             recyclerView.addOnItemTouchListener(DragSelectTouchListener(recyclerView))
         }
     }
 
-    private val selectable get() = recyclerView.adapter.let { if (it is ConcatAdapter) it.adapters.first() else it } as? Selectable
+    private val selectable get() = recyclerView.adapter.let { if (it is ConcatAdapter) it.adapters.find { a -> a is Selectable } else it } as? Selectable
 
     private var active = false
     private var anchor = RecyclerView.NO_POSITION
@@ -117,7 +117,9 @@ class DragSelectTouchListener private constructor(private val recyclerView: Recy
             x.coerceIn(0f, recyclerView.width - 1f),
             y.coerceIn(0f, recyclerView.height - 1f)
         ) ?: return RecyclerView.NO_POSITION
-        return recyclerView.getChildAdapterPosition(child)
+        // rows of the other adapters can't be selected
+        val holder = recyclerView.getChildViewHolder(child)
+        return if (holder.bindingAdapter === selectable) holder.bindingAdapterPosition else RecyclerView.NO_POSITION
     }
 
     private fun updateSelection() {

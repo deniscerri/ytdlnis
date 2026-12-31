@@ -191,9 +191,9 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
         }
     }
 
-    fun getQueuedCollectedFileSize() : Long {
+    fun getQueuedCollectedFileSize(query: String) : Long {
         return Pagination.keysetAsc({ it.id }) { afterId, limit ->
-            downloadDao.getSelectedFormatFromQueuedPaged(afterId, limit)
+            downloadDao.getSelectedFormatFromQueuedPaged(afterId, limit, query)
         }
             .filter { it.format.filesize > 10 }
             .sumOf { it.format.filesize }

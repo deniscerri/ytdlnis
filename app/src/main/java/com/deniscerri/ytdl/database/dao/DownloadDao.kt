@@ -145,8 +145,8 @@ interface DownloadDao {
     """)
     fun getQueuedDownloads(query: String = "") : PagingSource<Int, DownloadItemSimple>
 
-    @Query("SELECT id, format FROM downloads WHERE status in ('Queued', 'QueuedPaused') AND id > :afterId ORDER BY id LIMIT :limit")
-    fun getSelectedFormatFromQueuedPaged(afterId: Long, limit: Int) : List<DownloadIdFormat>
+    @Query("SELECT id, format FROM downloads WHERE status in ('Queued', 'QueuedPaused') AND id > :afterId AND $MATCHES_SEARCH ORDER BY id LIMIT :limit")
+    fun getSelectedFormatFromQueuedPaged(afterId: Long, limit: Int, query: String) : List<DownloadIdFormat>
 
     @Query("""
         SELECT * FROM downloads 

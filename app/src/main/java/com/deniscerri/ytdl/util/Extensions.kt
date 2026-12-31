@@ -182,11 +182,13 @@ object Extensions {
         }
     }
 
-    fun RecyclerView.enableFastScroll(){
+    /** [topInset] is the space in pixels that something else covers at the top of the list */
+    fun RecyclerView.enableFastScroll(topInset: Int = 0){
         val drawable = ShapeDrawable(OvalShape())
         drawable.paint.color = context.getColor(android.R.color.transparent)
 
         FastScrollerBuilder(this)
+            .apply { if (topInset > 0) setPadding(paddingLeft, topInset, paddingRight, paddingBottom) }
             .useMd2Style()
             .setTrackDrawable(drawable)
             .build()

@@ -90,7 +90,7 @@ class DownloadQueueMainFragment : Fragment(){
         }
 
         val fragments = mutableListOf(
-            ActiveQueuedDownloadsFragment(),
+            QueuedDownloadsFragment(),
             ScheduledDownloadsFragment(),
             CancelledDownloadsFragment(),
             ErroredDownloadsFragment(),
@@ -212,8 +212,6 @@ class DownloadQueueMainFragment : Fragment(){
         val searchItem = topAppBar.menu.findItem(R.id.search_queue)
         searchItem.collapseActionView()
         downloadViewModel.queueTabSearchQuery.value = ""
-        // the running tab has its own search in the queue sheet
-        searchItem.isVisible = selectedTabIndex != 0
         (searchItem.actionView as SearchView).apply {
             queryHint = getString(R.string.search)
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
