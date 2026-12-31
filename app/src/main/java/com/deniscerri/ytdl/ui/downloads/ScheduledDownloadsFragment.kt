@@ -76,7 +76,7 @@ class ScheduledDownloadsFragment : Fragment(), ScheduledDownloadAdapter.OnItemCl
     ): View? {
         fragmentView = inflater.inflate(R.layout.generic_list, container, false)
         activity = getActivity()
-        downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
+        downloadViewModel = ViewModelProvider(requireActivity())[DownloadViewModel::class.java]
         ytdlpViewModel = ViewModelProvider(this)[YTDLPViewModel::class.java]
         downloadCardViewModel = ViewModelProvider(requireActivity())[DownloadCardViewModel::class.java]
         preferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -148,13 +148,13 @@ class ScheduledDownloadsFragment : Fragment(), ScheduledDownloadAdapter.OnItemCl
             popup.show()
         }
 
-        lifecycleScope.launch {
-            downloadViewModel.scheduledDownloadsCount.collectLatest {
-                totalSize = it
-                listHeader.isVisible = it > 0
-                count.text = "$it ${getString(R.string.items)}"
-                noResults.visibility = if (it == 0) View.VISIBLE else View.GONE
-            }
+        downloadViewModel.getTotalSize(listOf(DownloadRepository.Status.Scheduled)).observe(viewLifecycleOwner){
+            totalSize = it
+            listHeader.isVisible = it > 0
+            count.text = "$it ${getString(R.string.items)}"
+            // its actions are for the whole tab
+            headerMenuBtn.isVisible = downloadViewModel.queueTabSearchQuery.value.isEmpty()
+            noResults.visibility = if (it == 0) View.VISIBLE else View.GONE
         }
 
     }

@@ -795,11 +795,12 @@ object UiUtil {
         )
     }
 
-    /** History marks whether the files are still there: audio and video get a "downloaded" variant, a command a crossed-out one. */
+    /** History marks whether the files are still there: audio and video get a "downloaded" variant, missing files a crossed-out one. */
     fun historyIcon(type: DownloadType, present: Boolean): Int = when (type) {
-        DownloadType.audio -> if (present) R.drawable.ic_music_downloaded else R.drawable.ic_music
-        DownloadType.video -> if (present) R.drawable.ic_video_downloaded else R.drawable.ic_video
+        DownloadType.audio -> if (present) R.drawable.ic_music_downloaded else R.drawable.baseline_music_off_24
+        DownloadType.video -> if (present) R.drawable.ic_video_downloaded else R.drawable.baseline_videocam_off_24
         DownloadType.command -> if (present) R.drawable.ic_terminal else R.drawable.baseline_code_off_24
+        DownloadType.gallery -> if (present) R.drawable.ic_image else R.drawable.baseline_hide_image_24
         else -> type.icon
     }
 

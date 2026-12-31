@@ -148,6 +148,8 @@ class CancelledDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClic
             totalSize = it
             listHeader.isVisible = it > 0
             count.text = "$it ${getString(R.string.items)}"
+            // its actions are for the whole tab
+            headerMenuBtn.isVisible = downloadViewModel.queueTabSearchQuery.value.isEmpty()
             noResults.visibility = if (it == 0) View.VISIBLE else View.GONE
         }
     }

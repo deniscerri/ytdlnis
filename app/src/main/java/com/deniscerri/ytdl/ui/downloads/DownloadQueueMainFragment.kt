@@ -7,6 +7,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -130,8 +131,8 @@ class DownloadQueueMainFragment : Fragment(){
         viewPager2.registerOnPageChangeCallback(object: ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 tabLayout.selectTab(tabLayout.getTabAt(position))
-                initMenu()
                 selectedTabIndex = position
+                initMenu()
             }
         })
         viewPager2.setCurrentItem(selectedTabIndex, false)
@@ -208,6 +209,24 @@ class DownloadQueueMainFragment : Fragment(){
     }
 
     private fun initMenu() {
+        val searchItem = topAppBar.menu.findItem(R.id.search_queue)
+        searchItem.collapseActionView()
+        downloadViewModel.queueTabSearchQuery.value = ""
+        // the running tab has its own search in the queue sheet
+        searchItem.isVisible = selectedTabIndex != 0
+        (searchItem.actionView as SearchView).apply {
+            queryHint = getString(R.string.search)
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(query: String): Boolean {
+                    clearFocus()
+                    return true
+                }
+                override fun onQueryTextChange(newText: String): Boolean {
+                    downloadViewModel.queueTabSearchQuery.value = newText.trim()
+                    return true
+                }
+            })
+        }
 
         topAppBar.setOnMenuItemClickListener { m: MenuItem ->
             try{
