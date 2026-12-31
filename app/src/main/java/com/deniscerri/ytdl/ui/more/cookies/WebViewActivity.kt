@@ -16,10 +16,14 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.view.children
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
+import androidx.webkit.WebViewFeature
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.viewmodel.CookieViewModel
 import com.deniscerri.ytdl.ui.BaseActivity
@@ -192,7 +196,31 @@ open class WebViewActivity : BaseActivity() {
             }
         }
 
-        webView?.loadUrl(url)
+        loadUrl()
+    }
+
+    /** Loads the page, through the same proxy as the downloads if WebView supports it. */
+    private fun loadUrl() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            webView?.loadUrl(url)
+            return
+        }
+        // reread from disk, the incognito page has its own process that doesn't notice changed settings
+        @Suppress("DEPRECATION")
+        val preferences = getSharedPreferences("${packageName}_preferences", MODE_MULTI_PROCESS)
+        // yt-dlp also takes a trailing slash and socks5h, which is what WebView calls socks5
+        val proxy = preferences.getString("proxy", "")!!.trim().trimEnd('/').replace("socks5h://", "socks5://")
+        val executor = ContextCompat.getMainExecutor(this)
+        val load = Runnable { webView?.loadUrl(url) }
+        try {
+            // the override lasts as long as the app's process, so it has to be cleared once the proxy is removed
+            if (proxy.isEmpty()) ProxyController.getInstance().clearProxyOverride(executor, load)
+            else ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule(proxy).build(), executor, load)
+        } catch (e: IllegalArgumentException) {
+            // a kind of proxy WebView doesn't support, e.g. one with a login
+            Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()
+            ProxyController.getInstance().clearProxyOverride(executor, load)
+        }
     }
 
     private suspend fun generateCookies() = withContext(Dispatchers.IO) {
