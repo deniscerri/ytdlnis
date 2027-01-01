@@ -9,7 +9,6 @@ import androidx.paging.PagingConfig
 import androidx.preference.PreferenceManager
 import androidx.work.Constraints
 import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -20,6 +19,7 @@ import com.deniscerri.ytdl.database.dao.DownloadDao
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
 import com.deniscerri.ytdl.database.models.DownloadSizeMetadata
+import com.deniscerri.ytdl.database.models.duplicateIDs
 import com.deniscerri.ytdl.util.Extensions.toListString
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.AlarmScheduler
@@ -236,6 +236,10 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
         downloadDao.deleteWithDuplicateStatus()
     }
 
+    fun getDuplicateIDs() : List<Long> {
+        return downloadDao.getDuplicateCandidates().duplicateIDs()
+    }
+
     suspend fun deleteAllWithIDs(ids: List<Long>){
         ids.chunked(100).forEach { chunkedIds ->
             downloadDao.deleteAllWithIDs(chunkedIds)
@@ -292,11 +296,7 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setInputData(inputData.build())
 
-        workManager.enqueueUniqueWork(
-            System.currentTimeMillis().toString(),
-            ExistingWorkPolicy.REPLACE,
-            workRequest.build()
-        )
+        workManager.enqueue(workRequest.build())
 
 
         val message = StringBuilder()

@@ -205,14 +205,32 @@ class SettingsViewModel(private val application: Application) : AndroidViewModel
                 }
             }
 
+            data.scheduled?.apply {
+                withContext(Dispatchers.IO){
+                    if (resetData) downloadRepository.deleteScheduled()
+                    data.scheduled!!.forEach {
+                        it.id = downloadRepository.insert(it)
+                    }
+                    // every start time needs a worker of its own
+                    data.scheduled!!.filter { it.downloadStartTime > System.currentTimeMillis() }
+                        .groupBy { it.downloadStartTime }.values.forEach { items ->
+                            downloadRepository.startDownloadWorker(items, application)
+                        }
+                }
+            }
+
             data.queued?.apply {
                 withContext(Dispatchers.IO){
                     if (resetData) downloadRepository.deleteQueued()
                     data.queued!!.forEach {
                         downloadRepository.insert(it)
                     }
-                    downloadRepository.startDownloadWorker(listOf(), application)
                 }
+            }
+
+            if (data.scheduled != null || data.queued != null) {
+                // also picks up scheduled downloads whose time has passed
+                downloadRepository.startDownloadWorker(listOf(), application)
             }
 
             data.cancelled?.apply {

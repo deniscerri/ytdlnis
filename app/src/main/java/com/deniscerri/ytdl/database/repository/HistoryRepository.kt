@@ -160,8 +160,8 @@ class HistoryRepository(private val historyDao: HistoryDao) {
         return res
     }
 
-    suspend fun deleteDuplicates(){
-        historyDao.deleteDuplicates()
+    fun getDuplicateIDs() : List<Long> {
+        return historyDao.getDuplicateIDs()
     }
 
     suspend fun update(item: HistoryItem){

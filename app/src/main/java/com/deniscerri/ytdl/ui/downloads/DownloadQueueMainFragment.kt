@@ -239,6 +239,11 @@ class DownloadQueueMainFragment : Fragment(){
                             downloadViewModel.cancelAllDownloads()
                         }
                     }
+                    R.id.remove_duplicates -> lifecycleScope.launch {
+                        UiUtil.showRemoveDuplicatesDialog(requireContext(), downloadViewModel.getDuplicateCount()) {
+                            downloadViewModel.deleteDuplicates()
+                        }
+                    }
                 }
             }catch (e: Exception){
                 Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()

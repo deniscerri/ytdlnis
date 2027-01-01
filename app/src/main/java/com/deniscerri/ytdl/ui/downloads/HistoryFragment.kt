@@ -309,18 +309,9 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                         deleteDialog.show()
                     }
                 }
-                R.id.remove_duplicates -> {
-                    if(websiteList.isEmpty()){
-                        Toast.makeText(context, R.string.history_is_empty, Toast.LENGTH_SHORT).show()
-                    }else{
-                        val deleteDialog = MaterialAlertDialogBuilder(fragmentContext!!)
-                        deleteDialog.setTitle(getString(R.string.confirm_delete_history))
-                        deleteDialog.setMessage(getString(R.string.confirm_delete_history_desc))
-                        deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
-                        deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
-                            historyViewModel.deleteDuplicates()
-                        }
-                        deleteDialog.show()
+                R.id.remove_duplicates -> lifecycleScope.launch {
+                    UiUtil.showRemoveDuplicatesDialog(requireContext(), historyViewModel.getDuplicateCount()) {
+                        historyViewModel.deleteDuplicates()
                     }
                 }
                 R.id.copy_urls -> {

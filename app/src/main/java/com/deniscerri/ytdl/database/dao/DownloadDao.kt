@@ -13,6 +13,7 @@ import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.DownloadItemConfigureMultiple
 import com.deniscerri.ytdl.database.models.DownloadItemSimple
+import com.deniscerri.ytdl.database.models.DownloadDuplicateCandidate
 import com.deniscerri.ytdl.database.models.DownloadIdFormat
 import com.deniscerri.ytdl.database.models.DownloadSizeMetadata
 import com.deniscerri.ytdl.database.models.Format
@@ -266,6 +267,14 @@ interface DownloadDao {
 
     @Query("DELETE FROM downloads WHERE status='Scheduled'")
     suspend fun deleteScheduled()
+
+    // paused and waiting items share a tab, and the same video scheduled for another time is not a duplicate
+    @Query("""
+        SELECT id, REPLACE(status, 'QueuedPaused', 'Queued') AS status, url, type, format, container, downloadSections, extraCommands,
+            CASE status WHEN 'Scheduled' THEN downloadStartTime ELSE 0 END AS downloadStartTime
+        FROM downloads WHERE status IN ('Queued', 'QueuedPaused', 'Scheduled', 'Cancelled', 'Error', 'Saved') AND url != '' ORDER BY id
+    """)
+    fun getDuplicateCandidates() : List<DownloadDuplicateCandidate>
 
     @Query("DELETE FROM downloads WHERE id in (:list)")
     suspend fun deleteAllWithIDs(list: List<Long>)
