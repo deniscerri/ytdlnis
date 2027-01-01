@@ -90,6 +90,8 @@
 
 # Rules for NewPipeExtractor
 -keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+# protobuf finds its message classes by reflection, without this R8 strips them and the lookup crashes (#1441)
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
