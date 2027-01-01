@@ -7,7 +7,6 @@ import com.deniscerri.ytdl.database.dao.HistoryDao
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
-import com.deniscerri.ytdl.util.DuplicateFinder
 import com.deniscerri.ytdl.util.FileUtil
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -161,28 +160,8 @@ class HistoryRepository(private val historyDao: HistoryDao) {
         return res
     }
 
-    /** Ids of duplicate history entries, e.g. from restoring a backup twice. */
-    fun findDuplicateIDs() : List<Long> {
-        return DuplicateFinder.duplicateIdsToRemove(getAll().map { item ->
-            DuplicateFinder.Entry(
-                item.id,
-                DuplicateFinder.historyKey(item.url, item.type.toString(), item.format.format_id, item.command)
-            )
-        })
-    }
-
-    /**
-     * Removes duplicate history entries, keeping one copy of each.
-     * Downloaded files are never deleted: the kept entry may point to the
-     * same file as a removed duplicate.
-     * Returns how many entries were removed.
-     */
-    suspend fun deleteDuplicates() : Int {
-        val ids = findDuplicateIDs()
-        ids.chunked(100).forEach { chunks ->
-            historyDao.deleteAllByIDs(chunks)
-        }
-        return ids.size
+    fun getDuplicateIDs() : List<Long> {
+        return historyDao.getDuplicateIDs()
     }
 
     suspend fun update(item: HistoryItem){

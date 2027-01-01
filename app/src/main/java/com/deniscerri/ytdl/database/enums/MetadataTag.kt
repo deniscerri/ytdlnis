@@ -127,7 +127,7 @@ enum class MetadataTag(
         fun setFieldArg(field: String, value: String): String {
             // a trailing backslash would escape the FROM:TO separator and yt-dlp would reject the argument
             val from = " " + value.trimEnd('\\').replace("%", "%%").replace(":", "\\:")
-            return from.replace("\\", "\\\\") + ":(?s)^ (?P<$field>.+)"
+            return from.replace("\\", "\\\\") + ":(?s) (?P<$field>.+)"
         }
 
         private val setFieldRegexForm = Regex("""\(\?s\)\^ \(\?P<(\w+)>\.\+\)"""")
