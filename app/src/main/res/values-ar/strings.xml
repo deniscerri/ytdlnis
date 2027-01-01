@@ -808,4 +808,5 @@
     <string name="metadata_enable_tag">أكتب هذا الوسم</string>
     <string name="use_downloaded_package">أستعمل النسخة المثبتة</string>
     <string name="use_downloaded_package_summary">تلقائياً، يتم استخدام النسخة الأحدث بين النسخة المدمجة والنسخة المنزّلة</string>
+    <string name="preferred_download_engine">محرك التحميل المفضل</string>
 </resources>
