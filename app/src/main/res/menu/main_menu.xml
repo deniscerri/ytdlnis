@@ -20,6 +20,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/sort_results"
+        android:title="@string/sort_by"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/copy_urls"
         android:icon="@drawable/ic_copy"
         android:title="@string/copy_urls"

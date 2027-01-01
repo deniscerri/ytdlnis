@@ -33,6 +33,7 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -82,6 +83,8 @@ import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -94,6 +97,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.paging.LoadState
@@ -273,6 +278,12 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 totalCount = it
                 searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
             }
+        }
+
+        lifecycleScope.launch {
+            // image search tiles show nothing to sort by
+            combine(resultViewModel.totalCount, resultViewModel.firstResult) { count, first -> count > 1 && first?.isSearchPost() == false }
+                .collectLatest { searchBar?.menu?.findItem(R.id.sort_results)?.isVisible = it }
         }
 
         lifecycleScope.launch {
@@ -602,6 +613,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         }
                     }
                 }
+                R.id.sort_results -> showSortSheet()
                 R.id.delete_search -> {
                     resultViewModel.deleteAllSearchQueryHistory()
                     searchSuggestionsAdapter?.submitList(listOf())
@@ -617,6 +629,34 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         queriesInitStartBtn.setOnClickListener {
             initSearch(searchView!!)
         }
+    }
+
+    private fun showSortSheet() = lifecycleScope.launch {
+        val current = withContext(Dispatchers.IO) { resultViewModel.getSort() }
+        val sortSheet = BottomSheetDialog(requireContext())
+        sortSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        sortSheet.setContentView(R.layout.processing_sort_sheet)
+
+        listOf("date" to R.id.date, "author" to R.id.author, "duration" to R.id.duration, "title" to R.id.title).forEach { (sortBy, id) ->
+            val option = sortSheet.findViewById<TextView>(id)!!
+            val icon = when (current) {
+                sortBy to false -> R.drawable.ic_down
+                sortBy to true -> R.drawable.ic_up
+                else -> R.drawable.empty
+            }
+            option.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            option.setOnClickListener {
+                sortSheet.dismiss()
+                lifecycleScope.launch {
+                    resultViewModel.sortResults(sortBy, descending = current == (sortBy to false))
+                    homeAdapter.onPagesUpdatedFlow.first()
+                    recyclerView?.scrollToPosition(0)
+                }
+            }
+        }
+
+        sortSheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sortSheet.show()
     }
 
     @SuppressLint("InflateParams")

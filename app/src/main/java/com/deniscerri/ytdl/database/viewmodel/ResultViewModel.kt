@@ -26,6 +26,7 @@ import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.ResultItem
+import com.deniscerri.ytdl.database.models.sortedIDs
 import com.deniscerri.ytdl.database.models.SearchHistoryItem
 import com.deniscerri.ytdl.database.repository.ResultRepository
 import com.deniscerri.ytdl.database.repository.SearchHistoryRepository
@@ -577,6 +578,24 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
     private val reorderMutex = Mutex()
+    private var lastSort = "date"
+
+    fun sortResults(sortBy: String, descending: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+        reorderMutex.withLock {
+            lastSort = sortBy
+            repository.reorder(repository.getAll().sortedIDs(sortBy, descending))
+        }
+    }
+
+    /** What the results are sorted by and if it is descending, read from their order as a new search starts unsorted. */
+    fun getSort(): Pair<String, Boolean>? {
+        val items = repository.getAll()
+        val current = repository.getFilteredIDs("")
+        return listOf(lastSort, "date", "title", "author", "duration").firstNotNullOfOrNull { sortBy ->
+            listOf(false, true).find { items.sortedIDs(sortBy, it) == current }?.let { sortBy to it }
+        }
+    }
+
     fun reverseResults(resultItems: List<Long>): List<Long> {
         val reversed = resultItems.reversed()
         viewModelScope.launch(Dispatchers.IO) {

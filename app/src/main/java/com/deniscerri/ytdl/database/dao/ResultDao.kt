@@ -102,12 +102,13 @@ interface ResultDao {
     @Query("UPDATE results SET creationTime = :creationTime where id = :id")
     fun updateCreationTime(id: Long, creationTime: Long)
 
-    @Query("SELECT MIN(creationTime) FROM results WHERE id IN (:ids)")
-    fun getMinCreationTime(ids: List<Long>): Long?
+    @Query("SELECT MAX(creationTime) FROM results")
+    fun getMaxCreationTime(): Long?
 
     @Transaction
     fun reorder(ids: List<Long>) {
-        val base = getMinCreationTime(ids) ?: return
-        ids.forEachIndexed { index, id -> updateCreationTime(id, base + index) }
+        // ends at the newest time, so no result gets a time in the future
+        val first = (getMaxCreationTime() ?: return) - ids.lastIndex
+        ids.forEachIndexed { index, id -> updateCreationTime(id, first + index) }
     }
 }
