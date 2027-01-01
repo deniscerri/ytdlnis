@@ -169,6 +169,15 @@ android {
     }
 }
 
+// AGP 8.8+ adds a defaultLocale to the generated locale config, and with it Android 15 can show the second phone language instead of english: https://issuetracker.google.com/406641857
+tasks.withType(com.android.build.gradle.tasks.GenerateLocaleConfigTask).configureEach {
+    doLast {
+        outputs.files.asFileTree.matching { include "**/*.xml" }.each {
+            it.text = it.text.replaceAll(/ android:defaultLocale="[^"]*"/, '')
+        }
+    }
+}
+
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])

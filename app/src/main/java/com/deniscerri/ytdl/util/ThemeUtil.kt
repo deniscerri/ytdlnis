@@ -171,60 +171,15 @@ object ThemeUtil {
 
 
     fun updateAppIcon(activity: Activity, theme: String, appIconMode: String) {
-        //disable old icons
+        val iconMode = if (appIconMode == "Default") theme else appIconMode
+        val current = availableIcons.firstOrNull { it.activityAlias == iconMode } ?: AppIcon.Default
+
         for (appIcon in availableIcons) {
-            val activityClass = "com.deniscerri.ytdl." + appIcon.activityAlias
-
-            // remove old icons
-            activity.packageManager.setComponentEnabledSetting(
-                ComponentName(activity.packageName, activityClass),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            )
-        }
-
-        var iconMode = appIconMode
-        if (appIconMode == "Default") {
-            iconMode = theme
-        }
-
-        when (iconMode) {
-            "LightIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "com.deniscerri.ytdl.LightIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            "DarkIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "com.deniscerri.ytdl.DarkIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            "BlueIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "com.deniscerri.ytdl.BlueIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            "GreenIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "com.deniscerri.ytdl.GreenIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            // or "System"
-            else -> {
-                //set dynamic icon
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "com.deniscerri.ytdl.Default"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
+            val component = ComponentName(activity.packageName, "com.deniscerri.ytdl." + appIcon.activityAlias)
+            val state = if (appIcon == current) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            // every change makes the system reload the app package, and this runs on every screen
+            if (activity.packageManager.getComponentEnabledSetting(component) != state) {
+                activity.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
             }
         }
     }
