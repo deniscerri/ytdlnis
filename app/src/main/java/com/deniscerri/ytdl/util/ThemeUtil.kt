@@ -172,37 +172,14 @@ object ThemeUtil {
 
     fun updateAppIcon(activity: Activity, theme: String, appIconMode: String) {
         val iconMode = if (appIconMode == "Default") theme else appIconMode
-        val targetAlias = when (iconMode) {
-            "LightIcon", "DarkIcon", "BlueIcon", "GreenIcon" -> iconMode
-            else -> "Default"
-        }
+        val current = availableIcons.firstOrNull { it.activityAlias == iconMode } ?: AppIcon.Default
 
-        val pm = activity.packageManager
         for (appIcon in availableIcons) {
-            val alias = appIcon.activityAlias
-            val component = ComponentName(activity.packageName, "com.deniscerri.ytdl.$alias")
-            val currentState = pm.getComponentEnabledSetting(component)
-            val isDefaultAlias = alias == "Default"
-            if (alias == targetAlias) {
-                val alreadyEnabled = currentState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-                    (isDefaultAlias && currentState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-                if (!alreadyEnabled) {
-                    pm.setComponentEnabledSetting(
-                        component,
-                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                        PackageManager.DONT_KILL_APP
-                    )
-                }
-            } else {
-                val alreadyDisabled = currentState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
-                    (!isDefaultAlias && currentState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-                if (!alreadyDisabled) {
-                    pm.setComponentEnabledSetting(
-                        component,
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP
-                    )
-                }
+            val component = ComponentName(activity.packageName, "com.deniscerri.ytdl." + appIcon.activityAlias)
+            val state = if (appIcon == current) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            // every change makes the system reload the app package, and this runs on every screen
+            if (activity.packageManager.getComponentEnabledSetting(component) != state) {
+                activity.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
             }
         }
     }
