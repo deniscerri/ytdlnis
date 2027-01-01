@@ -77,6 +77,8 @@ object RuntimeManager {
     const val BASENAME = "ytdlnis"
     const val ytdlpDirName = "yt-dlp"
     const val ytdlpBin = "yt-dlp"
+    const val galleryDlDirName = "gallery-dl"
+    const val galleryDlWheelName = "gallery_dl.whl"
 
     private var ENV_LD_LIBRARY_PATH: String? = null
     private var PATH: String? = null
@@ -85,6 +87,7 @@ object RuntimeManager {
         private set
     private var ENV_SSL_CERT_FILE: String? = null
     private var OPEN_SSL_CONF: String? = null
+    private var ENV_FONTCONFIG_PATH: String? = null
     private var ENV_PYTHONHOME: String? = null
     private var TMPDIR: String = ""
 
@@ -154,7 +157,11 @@ object RuntimeManager {
                         nodeLocation,
                     )
 
-                    val ldPaths = mutableListOf<String>()
+                    // Packages ship their libraries as lib*.so next to their binary. A downloaded package's
+                    // folder must come before the app's, which has the bundled copies under the same names.
+                    val ldPaths = locations.filter { it.isDownloaded && it.binDir.exists() }
+                        .map { it.binDir.absolutePath }.toMutableList()
+                    // older packages instead carry their libraries in the zip, extracted to usr/lib
                     locations.forEach {
                         val usrLib = File(it.ldDir, "usr/lib")
                         if (usrLib.exists()) {
@@ -184,6 +191,10 @@ object RuntimeManager {
                         .firstOrNull { it.exists() }
                         ?.absolutePath
                         ?: File(pythonLocation.ldDir, "usr/etc/tls/cert.pem").absolutePath
+
+                    // fontconfig (ffmpeg's libass) only knows the Termux path for its config
+                    ENV_FONTCONFIG_PATH = File(ffmpegLocation.ldDir, "usr/etc/fonts")
+                        .takeIf { it.exists() }?.absolutePath
 
                     OPEN_SSL_CONF = ""
                     if (nodeLocation.ldDir.exists()) {
@@ -480,10 +491,39 @@ object RuntimeManager {
         processId: String? = null,
         redirectErrorStream: Boolean = false,
         usingCacheDir: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
         callback: ((Float, Long, String) -> Unit)? = null
     ) : ExecuteResponse {
         val fullCommand = buildYTDLCommand(request, usingCacheDir)
-        return executeImpl(fullCommand, processId, redirectErrorStream, callback = callback)
+        return executeImpl(fullCommand, processId, redirectErrorStream, onErrLine = onErrLine, callback = callback)
+    }
+
+    fun galleryDlWheel(appContext: Context): File =
+        File(File(File(appContext.noBackupFilesDir, BASENAME), galleryDlDirName), galleryDlWheelName)
+
+    // no wheel downloaded yet: python resolves gallery_dl from its own site-packages if the python package bundles it
+    fun galleryDlEnv(): Map<String, String> =
+        galleryDlWheel(App.instance).takeIf { it.exists() }?.let { mapOf("PYTHONPATH" to it.absolutePath) } ?: emptyMap()
+
+    fun executeGalleryDl(
+        request: YTDLRequest,
+        processId: String? = null,
+        redirectErrorStream: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
+        callback: ((Float, Long, String) -> Unit)? = null
+    ) : ExecuteResponse {
+        assertInit()
+        val fullCommand = listOf(pythonLocation.executable.absolutePath, "-m", "gallery_dl") + request.buildCommand()
+        return executeImpl(fullCommand, processId, redirectErrorStream, extraEnv = galleryDlEnv(), onErrLine = onErrLine, callback = callback)
+    }
+
+    /** Runs a short python script with gallery-dl importable, e.g. the url support check. */
+    fun executePythonScript(script: String, args: List<String>, processId: String? = null) : ExecuteResponse {
+        assertInit()
+        val fullCommand = listOf(pythonLocation.executable.absolutePath, "-c", script) + args
+        // the yt-dlp zipapp is importable as a package straight from its file
+        val pythonPath = listOfNotNull(galleryDlEnv()["PYTHONPATH"], ytdlpPath?.takeIf { it.exists() }?.absolutePath)
+        return executeImpl(fullCommand, processId, false, extraEnv = mapOf("PYTHONPATH" to pythonPath.joinToString(":")))
     }
 
     fun executePython(
@@ -561,6 +601,7 @@ object RuntimeManager {
         redirectErrorStream: Boolean = false,
         executeDirectory: File? = null,
         extraEnv: Map<String, String> = emptyMap(),
+        onErrLine: ((String) -> Unit)? = null,
         callback: ((Float, Long, String) -> Unit)? = null
     ) : ExecuteResponse {
 
@@ -590,7 +631,7 @@ object RuntimeManager {
 
         return try {
             val stdOutProcessor = StreamProcessExtractor(outBuffer, process.inputStream, callback)
-            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream)
+            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream, onErrLine)
 
             stdOutProcessor.join()
             stdErrProcessor.join()
@@ -646,23 +687,25 @@ object RuntimeManager {
         request: YTDLRequest,
         processId: String? = null,
         usingCacheDir: Boolean = false,
+        onErrLine: ((String) -> Unit)? = null,
         outputHandler: (InputStream) -> T
     ): T {
         val fullCommand = buildYTDLCommand(request, usingCacheDir)
-        return executeStreamingImpl(fullCommand, processId, outputHandler = outputHandler)
+        return executeStreamingImpl(fullCommand, processId, onErrLine = onErrLine, outputHandler = outputHandler)
     }
 
     fun <T> executeStreamingImpl(
         fullCommand: List<String>,
         processId: String? = null,
         executeDirectory: File? = null,
+        onErrLine: ((String) -> Unit)? = null,
         outputHandler: (InputStream) -> T
     ): T {
         val process = startProcess(fullCommand, processId, executeDirectory = executeDirectory)
         val errBuffer = StringBuffer()
 
         return try {
-            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream)
+            val stdErrProcessor = StreamGobbler(errBuffer, process.errorStream, onErrLine)
 
             // Consume + fully drain stdout via the caller's handler BEFORE waitFor(),
             // to avoid deadlocking on a full stdout pipe while the process still runs.
@@ -694,6 +737,7 @@ object RuntimeManager {
             env["OPENSSL_CONF"] = OPEN_SSL_CONF
         }
         env["SSL_CERT_FILE"] = ENV_SSL_CERT_FILE
+        ENV_FONTCONFIG_PATH?.let { env["FONTCONFIG_PATH"] = it }
         env["PATH"] = PATH
         env["PYTHONHOME"] = ENV_PYTHONHOME
         env["HOME"] = ENV_PYTHONHOME

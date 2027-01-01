@@ -124,6 +124,43 @@ class LyricsCoreTest(unittest.TestCase):
         self.assertEqual(Fake(None).find(q, 'word')['id'], '3')
         self.assertEqual(Fake(None).find(q, 'line')['id'], '2')
 
+    def test_same_song(self):
+        cases = [
+            # (artist, track), (artist, track) of the result, same
+            (('Drake', 'Pound cake (Jay-Z)'), ('Drake, JAŸ-Z', 'Pound Cake / Paris Morton Music 2 (feat. JAY-Z)'), True),
+            (('Drake', 'Pound cake (Jay-Z)'), ('Drake', 'Fake Love'), False),
+            (('Adele', 'Hello'), ('Adele', 'Hell'), False),
+            (('Adele', 'One and Only'), ('Adele', 'Someone Like You'), False),
+            (('Queen', 'Bohemian Rhapsody - Remastered 2011'), ('Queen', 'Bohemian Rhapsody'), True),
+            (('Ed Sheeran', 'Perfect - Acoustic'), ('Ed Sheeran', 'Shape of You - Acoustic'), False),
+            # swapped, and a title nothing could be parsed from
+            (('Never Gonna Give You Up', 'Rick Astley'), ('Rick Astley', 'Never Gonna Give You Up (2022 Remaster)'), True),
+            (('fan', 'rick astley never gonna give you up hq'), ('Rick Astley', 'Never Gonna Give You Up'), True),
+            # translated title, only the artist can tell
+            (('YOASOBI', 'アイドル'), ('YOASOBI', 'Idol'), True),
+            (('YOASOBI', 'アイドル'), ('BTS', 'Idol'), False),
+        ]
+        for (a, t), (ra, rt), same in cases:
+            self.assertEqual(lc.same_song({'artist': a, 'track': t}, lc.result('x', 1, rt, ra)), same, (a, t, ra, rt))
+
+    def test_find_rejects_longer_versions_of_unknown_length(self):
+        class Fake(lc.Provider):
+            def search(self, query):
+                return self.results
+
+        def song(id, artist, last, duration=0):
+            return lc.with_lyrics(lc.result('fake', id, 'Pound Cake', artist, duration=duration),
+                                  [{'t': last * 1000, 'text': 'x', 'words': []}])
+
+        fake, q = Fake(None), {'track': 'Pound Cake', 'artist': 'Drake', 'duration': 215}
+        fake.results = [song(1, 'Drake', 357), song(2, 'Someone', 200)]
+        self.assertIsNone(fake.find(q, 'line'))
+        fake.results += [song(3, 'Drake', 200), song(4, 'Drake', 200, 217)]
+        # a known length goes before an unknown one
+        self.assertEqual(fake.find(q, 'line')['id'], '4')
+        fake.results.pop()
+        self.assertEqual(fake.find(q, 'line')['id'], '3')
+
 
 if __name__ == '__main__':
     unittest.main()

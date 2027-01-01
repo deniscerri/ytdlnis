@@ -402,8 +402,6 @@
 \nStisknutím tlačítka \"Resetovat\" vymažete a budete používat pouze uložená data v souboru.</string>
     <string name="use_alarm_manager">Použití AlarmManager místo WorkManageru pro plánování</string>
     <string name="use_alarm_manager_summary">Funkci povolte, pokud je WorkManager omezen výrobcem zařízení nebo pokud naplánované úlohy nejsou příliš přesné</string>
-    <string name="use_item_url_not_playlist">Použití URL položky místo URL playlistu</string>
-    <string name="use_item_url_not_playlist_summary">Metadata playlistu nebudou vložena, pokud je tato funkce povolena</string>
     <string name="recode_video">Překódování videa</string>
     <string name="recode_video_summary">Překóduje videosoubor do zadaného formátu videa</string>
     <string name="daily">Denně</string>

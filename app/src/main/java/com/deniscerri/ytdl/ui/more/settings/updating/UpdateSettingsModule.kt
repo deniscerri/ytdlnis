@@ -7,6 +7,7 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.core.GalleryDlUpdater
 import com.deniscerri.ytdl.ui.more.settings.SettingHost
 import com.deniscerri.ytdl.ui.more.settings.SettingModule
 import com.deniscerri.ytdl.util.ApkInstallUtil
@@ -36,6 +37,16 @@ object UpdateSettingsModule : SettingModule {
                     summary = "$version (${channel})"
                     setOnPreferenceClickListener {
                         host.requestNavigate(R.id.ytdlpUpdateSettingsFragment)
+                        true
+                    }
+                }
+            }
+            "gallerydl_update_screen" -> {
+                pref.apply {
+                    summary = GalleryDlUpdater.version(context).takeUnless { it.isNullOrBlank() }
+                        ?: context.getString(R.string.gallery_dl_not_installed)
+                    setOnPreferenceClickListener {
+                        host.requestNavigate(R.id.galleryDlUpdateSettingsFragment)
                         true
                     }
                 }

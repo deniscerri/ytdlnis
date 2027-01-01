@@ -309,18 +309,9 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                         deleteDialog.show()
                     }
                 }
-                R.id.remove_duplicates -> {
-                    if(websiteList.isEmpty()){
-                        Toast.makeText(context, R.string.history_is_empty, Toast.LENGTH_SHORT).show()
-                    }else{
-                        val deleteDialog = MaterialAlertDialogBuilder(fragmentContext!!)
-                        deleteDialog.setTitle(getString(R.string.confirm_delete_history))
-                        deleteDialog.setMessage(getString(R.string.confirm_delete_history_desc))
-                        deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
-                        deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
-                            historyViewModel.deleteDuplicates()
-                        }
-                        deleteDialog.show()
+                R.id.remove_duplicates -> lifecycleScope.launch {
+                    UiUtil.showRemoveDuplicatesDialog(requireContext(), historyViewModel.getDuplicateCount()) {
+                        historyViewModel.deleteDuplicates()
                     }
                 }
                 R.id.copy_urls -> {
@@ -453,35 +444,16 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
             sortSheet.show()
         }
 
-        //format
-        val audio = fragmentView.findViewById<Chip>(R.id.audio_chip)
-        audio.setOnClickListener {
-            if (audio.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.audio.toString())
-                audio.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                audio.isChecked = false
-            }
-        }
-        val video = fragmentView.findViewById<Chip>(R.id.video_chip)
-        video.setOnClickListener {
-            if (video.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.video.toString())
-                video.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                video.isChecked = false
-            }
-        }
-        val command = fragmentView.findViewById<Chip>(R.id.command_chip)
-        command.setOnClickListener {
-            if (command.isChecked) {
-                historyViewModel.setTypeFilter(DownloadType.command.toString())
-                command.isChecked = true
-            } else {
-                historyViewModel.setTypeFilter("")
-                command.isChecked = false
+        //format: the chip group allows one type at a time, unchecking shows all again
+        mapOf(
+            R.id.audio_chip to DownloadType.audio,
+            R.id.video_chip to DownloadType.video,
+            R.id.command_chip to DownloadType.command,
+            R.id.gallery_chip to DownloadType.gallery
+        ).forEach { (id, type) ->
+            val chip = fragmentView.findViewById<Chip>(id)
+            chip.setOnClickListener {
+                historyViewModel.setTypeFilter(if (chip.isChecked) type.toString() else "")
             }
         }
 

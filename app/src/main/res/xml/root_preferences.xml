@@ -27,6 +27,12 @@
         android:title="@string/updating"/>
 
     <Preference
+        android:key="gallery"
+        app:icon="@drawable/ic_image"
+        android:summary="@string/gallery_settings_summary"
+        android:title="@string/gallery"/>
+
+    <Preference
         android:key="advanced"
         app:icon="@drawable/baseline_settings_suggest_24"
         android:title="@string/advanced"/>

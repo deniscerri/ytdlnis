@@ -23,6 +23,7 @@ import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.FormatViewModel
+import com.deniscerri.ytdl.ui.SearchStatusView
 import com.deniscerri.ytdl.ui.adapter.FormatAdapter
 import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.FormatUtil
@@ -123,6 +124,9 @@ class FormatSelectionBottomSheetDialog(
         okBtn = view.findViewById(R.id.format_ok)
         filterBtn = view.findViewById(R.id.format_filter)
         val shimmers = view.findViewById<ShimmerFrameLayout>(R.id.format_list_shimmer)
+        val searchStatus = layoutInflater.inflate(R.layout.search_status, null) as SearchStatusView
+        searchStatus.pinOverSheet(view)
+        searchStatus.setOnStopListener { formatViewModel.cancelUpdateFormats() }
         tabLayout = view.findViewById(R.id.format_tablayout)
         tabLayout.addTab(tabLayout.newTab().setText(R.string.video))
         tabLayout.addTab(tabLayout.newTab().setText(R.string.audio))
@@ -214,9 +218,14 @@ class FormatSelectionBottomSheetDialog(
         }
 
         lifecycleScope.launch {
+            formatViewModel.searchStatus.collect { searchStatus.setStatus(it) }
+        }
+
+        lifecycleScope.launch {
             combine(formatViewModel.updatingFormatsUrls, formatViewModel.selectedItems) { urls, items ->
                 items.any { urls.contains(it.url) }
             }.distinctUntilChanged().collectLatest { updating ->
+                searchStatus.show(updating)
                 refreshBtn.isEnabled = !updating
                 filterBtn.isEnabled = !updating
                 okBtn.isEnabled = !updating

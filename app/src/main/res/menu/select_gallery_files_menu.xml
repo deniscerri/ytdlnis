@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:theme="@style/BaseTheme">
+
+    <item
+        android:id="@+id/select_between"
+        android:icon="@drawable/ic_select_between"
+        android:title="@string/select_between"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/invert_selected"
+        android:title="@string/invert_selected"
+        app:showAsAction="never" />
+
+</menu>

@@ -108,8 +108,9 @@ interface HistoryDao {
     @Query("DELETE FROM history where id in (:ids)")
     suspend fun deleteAllByIDs(ids: List<Long>)
 
-    @Query("DELETE FROM history WHERE id > (SELECT MIN(h.id) FROM history h WHERE h.url = history.url AND h.type = history.type)")
-    suspend fun deleteDuplicates()
+    // keeps the latest download, its file is the most likely to still exist. Command downloads can have no url
+    @Query("SELECT id FROM history WHERE url != '' AND id NOT IN (SELECT id FROM (SELECT id, MAX(time) FROM history GROUP BY url, type))")
+    fun getDuplicateIDs() : List<Long>
 
     @Update
     suspend fun update(item: HistoryItem)

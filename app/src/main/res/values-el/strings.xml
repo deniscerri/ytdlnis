@@ -295,7 +295,6 @@
     <string name="restore_info">Πατήστε «Επαναφορά» για να συγχωνεύσετε τα αποθηκευμένα δεδομένα με τα τρέχοντα δεδομένα σας.\nΠατήστε «Επαναφορά» για να διαγράψετε και να χρησιμοποιήσετε μόνο τα αποθηκευμένα δεδομένα του αρχείου.</string>
     <string name="saved">Αποθηκεύτηκε</string>
     <string name="my_filename_templates">Τα Πρότυπα αρχείων μου</string>
-    <string name="use_item_url_not_playlist_summary">Τα μεταδεδομένα της λίστας αναπαραγωγής δεν θα ενσωματώνονται με αυτό ενεργοποιημένο</string>
     <string name="deleted">Διαγράφηκε</string>
     <string name="preferred_command_template">Προτιμώμενο πρότυπο εντολών</string>
     <string name="status">Κατάσταση</string>
@@ -417,7 +416,6 @@
     <string name="queue">Ουρά</string>
     <string name="reset">Επαναφορά</string>
     <string name="use_alarm_manager">Χρήση του AlarmManager αντί του WorkManager για τον προγραμματισμό</string>
-    <string name="use_item_url_not_playlist">Χρήση URL αντικειμένου αντί για URL λίστας αναπαραγωγής</string>
     <string name="recode_video_summary">Επανακωδικοποιεί το αρχείο βίντεο στην καθορισμένη μορφή βίντεο</string>
     <string name="daily">Καθημερινά</string>
     <string name="weekly">Εβδομαδιαία</string>

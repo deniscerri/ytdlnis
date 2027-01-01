@@ -16,9 +16,9 @@
     <string name="failed_download">فائل ڈاؤن لوڈ نہیں ہو سکی</string>
     <string name="download_notification_channel_name">فائل ڈاؤنلوڈس</string>
     <string name="you_are_in_latest_version">تازہ ترین ورژن استعمال کیا جا رہا ہے</string>
-    <string name="ytld_update_success">نیا ورژن انسٹال ہو گیا</string>
-    <string name="ytdl_already_updating">نیا ورژن انسٹال کیا جا رہا ہے</string>
-    <string name="ytdl_updating_started">نیا ورژن ڈاؤن لوڈ ہو رہا ہے</string>
+    <string name="ytld_update_success">yt-dlp کا نیا ورژن انسٹال ہو گیا ہے</string>
+    <string name="ytdl_already_updating">yt-dlp کا نیا ورژن انسٹال کیا جا رہا ہے</string>
+    <string name="ytdl_updating_started">yt-dlp کا نیا ورژن ڈاؤن لوڈ ہو رہا ہے</string>
     <string name="Remove">حذف کریں</string>
     <string name="ok">ٹھیک ہے</string>
     <string name="worst_quality">بدترین معیار</string>
@@ -93,4 +93,15 @@
     <string name="save_dir">سیو ڈائریکٹری</string>
     <string name="recent_folders">حالیہ فولڈرز</string>
     <string name="new_template">نیا ٹیمپلیٹ</string>
+    <string name="optional">غیر لازمی</string>
+    <string name="search_results">تلاش کے نتائج</string>
+    <string name="embed_subtitles">سب ٹائٹلز شامل کریں</string>
+    <string name="add_chapter">ابواب شامل کریں</string>
+    <string name="download_card_summary">ڈاؤن لوڈ کرنے سے پہلےاُس آئٹم کی سیٹنگز تبدیل کریں۔ اِس آپشن کو بند کرنے سے ڈاؤن لوڈ فوری طور پر شروع ہو جائے گا</string>
+    <string name="you_are_going_to_delete_multiple_items">متعدد آئٹمز کو ڈیلیٹ کیا جا رہا ہے</string>
+    <string name="request_permission_desc">ڈاؤن لوڈز کو ڈیوائس پر محفوظ کرنے کے لیے اس ایپ کو فائل کی اجازتوں کی ضرورت ہے</string>
+    <string name="exit_app">ایپ بند کریں</string>
+    <string name="warning">خبردار</string>
+    <string name="sponsorblock_nonmusic">غیر موسیقی اور غیر متعلقہ حصے</string>
+    <string name="sponsorblock_sponsors">سپانسرز</string>
 </resources>

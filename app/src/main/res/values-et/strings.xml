@@ -432,8 +432,6 @@
     <string name="restore_info">Vajutage „Taasta“, et liita salvestatud andmed praeguste andmetega.\nVajutage „Lähtesta“, et kustutada olemasolevad andmed ja kasutada ainult failis leiduvaid salvestatud andmeid.</string>
     <string name="use_alarm_manager">Kasuta ajastamiseks WorkManageri asemel AlarmManagerit</string>
     <string name="use_alarm_manager_summary">Luba see, kui seadme tootja piirab WorkManageri tööd või kui ajastatud ülesanded pole kuigi täpsed</string>
-    <string name="use_item_url_not_playlist">Kasuta esitusloendi URL-i asemel üksuse URL-i</string>
-    <string name="use_item_url_not_playlist_summary">Kui see on lubatud, ei manustata esitusloendi metaandmeid</string>
     <string name="recode_video">Kodeeri video uuesti</string>
     <string name="recode_video_summary">Kodeerib videofaili ümber määratud videovormingusse</string>
     <string name="daily">Igapäevane</string>

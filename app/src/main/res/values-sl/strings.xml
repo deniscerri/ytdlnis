@@ -383,8 +383,6 @@
     <string name="restore_info">Pritisnite \'Obnovi\', da združite shranjene podatke s trenutnimi podatki.\nPritisnite \'Ponastavi\', da izbrišete podatke in uporabite samo shranjene podatke v datoteki.</string>
     <string name="use_alarm_manager">Za razporejanje uporabite AlarmManager namesto WorkManagerja</string>
     <string name="use_alarm_manager_summary">Omogočite to, če je WorkManager omejen s strani prodajalca vaše naprave ali če načrtovana opravila niso preveč natančna</string>
-    <string name="use_item_url_not_playlist">Uporabite URL elementa namesto URL seznama predvajanja</string>
-    <string name="use_item_url_not_playlist_summary">Metapodatki seznama predvajanja ne bodo vdelani, če je ta možnost omogočena</string>
     <string name="recode_video">Prekodiraj video</string>
     <string name="recode_video_summary">Prekodira video datoteko v določen video format</string>
     <string name="daily">Dnevno</string>

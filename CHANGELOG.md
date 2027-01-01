@@ -1,5 +1,102 @@
 # YTDLnis Changelog
 
+> # 1.9.2 (2026-12)
+
+# What's Changed
+
+## Material 3 Expressive
+
+The app got upgraded to Material 3 Expressive, with styling fixes all over the place. The app update card was also reworked.
+
+## SponsorBlock preview
+
+SponsorBlock in adjust audio/video now has its own sheet with a video/audio preview. Every category has its own color on the seek bar, the selected ones get skipped during playback, and you can see how much length is left. Tap a segment's time to play it.
+Cut, crop and lyrics sheets are also aware of it now, so they skip the removed parts. Multiple items and non-YouTube links still use the old list.
+
+## More lyrics providers and word by word lyrics
+
+Besides lrclib, the app can now get lyrics from lrc.red, YouTube Music, KuGou and NetEase. You can drag to reorder them, disable the ones you don't want, and choose if you prefer word by word or line by line lyrics.
+Matching is also a lot stricter, so it shows no lyrics instead of wrong ones.
+
+## Full metadata editing
+
+You can now edit the tags saved in the file for audio and video downloads: album, track, disc, year, genre, composer, show, season, episode etc. There is autofill, and you can turn off tags you don't want written.
+
+## NewPipe WebView PO Token provider
+
+Generates PO tokens automatically whenever yt-dlp needs one, using the same generator as NewPipe. Turn it on in Advanced settings, Generate PO Tokens. It can't be on together with BGUtils.
+The old manual PO token generator is removed. If you were using it, switch to this or BGUtils.
+
+## DeArrow titles
+
+Replaces clickbait YouTube titles with community titles from DeArrow. Off by default, find it in the processing settings.
+
+## Nightly update channel
+
+You can now pick nightly as the app's update channel. These builds are automatic and may be unstable.
+
+## Other stuff
+
+- Bump python to 3.14.10, ffmpeg to 9.0.2 and aria2c to 3.1.0 for github and f-droid builds
+- App now uses the newest version of a package, whether it's bundled or downloaded. You can still force the downloaded one
+- Rework the format bottom sheet, with separate video and audio tabs for video downloads
+- Format updating keeps its state when you go from the download card to the format sheet
+- Rework the apk installer, with proper error messages when an install fails
+- Choose which updates get checked in the background, or disable it. Also in the welcome screen
+- Add language picker to the welcome screen
+- Drag to select multiple items in lists
+- Add search in the queued downloads sheet
+- Add option to open a video in an external player
+- Show recent download folders in the download card for quick access
+- Add option to save all artists in Album Artist, thanks @pheonix14
+- Search settings in English even if the app is in another language, thanks @pheonix14
+- --exec commands can now use the app's tools like ffmpeg and python, in extra commands, templates and terminal
+- Terminal has its own font and a bigger max font size
+- NodeJS can now also run the BGUtils server, and the server restarts if it dies
+- Removed the incognito bar, and keyboards now go in incognito mode too
+- Notifications match the app icon color you picked
+- Active download cards remember their progress and current step (like [BurnSubs]) when you leave and come back
+- Download buttons stay disabled while data is being fetched
+- Download logs are now verbose
+- Prefer the original audio track over auto-dubs if no audio language is set
+- Remove duplicate artists from metadata
+- Ignore &list in YouTube video urls
+- Accept urls without https://
+- Add ios_producer YouTube player client
+- Moved the share menu toggles to the downloading settings
+- Changelog in settings now opens the github releases page
+- Show the app's own language picker on every android version
+- Update NewPipe extractor to v0.27.1
+- Small performance improvements
+- Renamed the foss build to fdroid
+- Add Georgian, Romany, Northern Khmer and Hindi (Latin script) languages
+- Fix downloads failing when lyrics can't be fetched, and the SSL error when fetching them #1548
+- Fix paused and failed downloads starting over instead of resuming
+- Fix downloads showing as finished when the file couldn't be moved. Now they fail and the file stays in the cache
+- Fix a cancelled priority download blocking the rest of the queue
+- Fix SponsorBlock removing the wrong parts when combined with cuts
+- Fix merged cuts failing with mp3 or a cover, and being cropped twice
+- Fix cut and crop preview for videos that aren't 16:9
+- Fix cut and crop warnings being cut off in some languages
+- Fix titles, authors and playlist names with special characters in metadata
+- Fix temporary config files not being deleted after a download
+- Fix crashes with big download queues #1437
+- Fix crash in settings when a saved value is no longer in the list
+- Fix "Instance not initialized" on slow devices during first launch, and the packages screen crashing because of it
+- Fix terminal freezing while the app is still unpacking, thanks @ApexAiOfficial
+- Fix new terminal button
+- Fix broken cookie file when using multiple cookies, thanks @wahajahmed010
+- Fix cookies not being saved in incognito, and cookie generation in cloned apps and work profiles
+- Add a fallback for generating cookies when the cookie database can't be read
+- Fix download history order after restoring a backup
+- Fix deleted files not showing a grey thumbnail in the history list
+- Fix wrong dialog title in adjust audio, chapters
+- Fix height and width not being translated in format details
+- Fix side navigation bar not showing on large screens
+- Fix app closing when changing the app icon
+- Fix a lot of broken strings and translations
+- and other small stuff i forgor
+
 > # 1.9.1.1 (2026-11)
 
 # Hotfix

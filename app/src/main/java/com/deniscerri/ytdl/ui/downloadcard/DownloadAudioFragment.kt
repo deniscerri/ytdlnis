@@ -39,7 +39,6 @@ import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.textfield.TextInputLayout.END_ICON_NONE
@@ -64,7 +63,8 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
     private lateinit var freeSpace : TextView
     private lateinit var genericAudioFormats: MutableList<Format>
 
-    lateinit var downloadItem : DownloadItem
+    override lateinit var downloadItem : DownloadItem
+    override val isReady get() = ::downloadItem.isInitialized
     lateinit var title : TextInputLayout
     lateinit var author : TextInputLayout
     lateinit var preferences: SharedPreferences
@@ -329,6 +329,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             filenameTemplateSet = {
                                 downloadItem.customFileNameTemplate = it
                             },
+                            sponsorBlockClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("sponsorBlockSheet") == null) {
+                                    val bottomSheet = SponsorBlockBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    bottomSheet.show(parentFragmentManager, "sponsorBlockSheet")
+                                }
+                            },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.audioPreferences.sponsorBlockFilters.clear()
                                 for (i in checkedItems.indices) {
@@ -454,11 +460,8 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 val updating = urls.contains(downloadItem.url)
                 // short updates finish before the bar would only flash
                 if (updating) delay(500)
-                view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.apply {
-                    isVisible = updating
-                    isClickable = updating
-                    setOnClickListener { formatViewModel.cancelUpdateFormats() }
-                }
+                view?.findViewById<View>(R.id.format_loading)?.isVisible = updating
+                view?.findViewById<View>(R.id.format_loading_stop)?.setOnClickListener { formatViewModel.cancelUpdateFormats() }
             }
         }
 

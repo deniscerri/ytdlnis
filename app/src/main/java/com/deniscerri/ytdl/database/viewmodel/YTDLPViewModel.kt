@@ -5,7 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import com.deniscerri.ytdl.database.DBManager
 import com.deniscerri.ytdl.database.dao.CommandTemplateDao
 import com.deniscerri.ytdl.database.models.DownloadItem
+import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil
 import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
+import com.deniscerri.ytdl.work.engine.DownloadEngine
 
 
 class YTDLPViewModel(private val application: Application) : AndroidViewModel(application) {
@@ -20,8 +23,14 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
     }
 
     fun parseYTDLRequestString(item: DownloadItem) : String {
-        val req = ytdlpUtil.buildYTDLRequest(item)
-        return ytdlpUtil.parseYTDLRequestString(req)
+        val engine = DownloadEngine.of(item, ytdlpUtil, GalleryDlUtil(application))
+        val request = engine.buildRequest(item)
+        // building the request writes a temporary config file, which is only read here
+        try {
+            return engine.describe(request)
+        } finally {
+            FileUtil.deleteConfigFiles(request)
+        }
     }
 
     suspend fun getMetadata(item: DownloadItem) : Map<String, String> {
@@ -32,7 +41,7 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
         return ytdlpUtil.getVersion(application, channel)
     }
 
-    fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String) : String {
+    suspend fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String) : String {
         return ytdlpUtil.getFilenameTemplatePreview(item, filenameTemplate)
     }
 }

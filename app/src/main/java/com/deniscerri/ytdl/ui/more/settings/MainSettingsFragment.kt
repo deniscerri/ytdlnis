@@ -124,6 +124,11 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
+        findPreference<Preference>("gallery")?.setOnPreferenceClickListener {
+            navController.navigate(R.id.action_mainSettingsFragment_to_gallerySettingsFragment)
+            true
+        }
+
         val updating = findPreference<Preference>("updating")
         updating?.summary = "${getString(R.string.update_ytdl)}$separator ${getString(R.string.update_app)}"
         updating?.setOnPreferenceClickListener {

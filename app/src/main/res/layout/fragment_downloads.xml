@@ -1,147 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/downloads_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/active_container"
-        android:name="com.deniscerri.ytdl.ui.downloads.ActiveDownloadsFragment"
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/download_recyclerview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="88dp"
+        android:scrollbars="none" />
 
-    <LinearLayout
-        android:id="@+id/queue_sheet"
-        style="@style/Widget.Material3.BottomSheet"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:behavior_fitToContents="true"
-        app:behavior_hideable="true"
-        app:behavior_peekHeight="0dp"
-        app:layout_behavior="@string/bottom_sheet_behavior">
+    <include
+        layout="@layout/no_results"
+        android:visibility="gone" />
 
-        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-            android:id="@+id/sheet_drag_handle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/sheet_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="20dp"
-            android:paddingBottom="8dp">
-
-            <TextView
-                android:id="@+id/sheet_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="20dp"
-                android:maxLines="1"
-                android:text="@string/in_queue"
-                android:textSize="20sp"
-                app:layout_constraintEnd_toStartOf="@+id/sheet_actions"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/sheet_subtitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="20dp"
-                android:fontFamily="sans-serif-light"
-                android:maxLines="1"
-                android:minLines="1"
-                android:textSize="12sp"
-                app:layout_constraintEnd_toStartOf="@+id/sheet_actions"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/sheet_title" />
-
-            <LinearLayout
-                android:id="@+id/sheet_actions"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:minHeight="48dp"
-                android:orientation="horizontal"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
-
-                <Button
-                    android:id="@+id/sheet_search"
-                    style="@style/Widget.Material3Expressive.Button.IconButton.Filled"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:outlineProvider="none"
-                    app:icon="@drawable/ic_search"
-                    android:contentDescription="@string/search" />
-
-                <Button
-                    android:id="@+id/sheet_pause_resume"
-                    style="@style/Widget.App.Button.ElevatedButton.Flat"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:autoLink="all"
-                    android:elevation="0dp"
-                    android:outlineProvider="none"
-                    android:stateListAnimator="@null"
-                    android:text="@string/pause_all"
-                    app:icon="@drawable/ic_lyrics_pause" />
-
-            </LinearLayout>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/sheet_search_layout"
-            style="@style/Widget.Material3.TextInputLayout.FilledBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="5dp"
-            android:hint="@string/search"
-            android:visibility="gone"
-            app:endIconMode="clear_text"
-            app:startIconDrawable="@drawable/ic_search">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/sheet_search_edittext"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionSearch"
-                android:saveEnabled="false"
-                android:inputType="text"
-                android:maxLines="1"
-                android:textSize="14sp" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <Button
-            android:id="@+id/sheet_reorder"
-            style="@style/Widget.Material3Expressive.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:text="@string/reorder_queue"
-            android:visibility="gone"
-            app:icon="@drawable/ic_drag_handle" />
-
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/queued_container"
-            android:name="com.deniscerri.ytdl.ui.downloads.QueuedDownloadsFragment"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-    </LinearLayout>
+    <!-- stays on the edge of the screen while the strip inside the list is scrolled away -->
+    <include
+        android:id="@+id/pinned_queue_strip"
+        layout="@layout/queue_strip"
+        android:visibility="invisible" />
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/empty_queue_fab"
+        android:id="@+id/pause_resume_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"

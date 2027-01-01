@@ -16,6 +16,7 @@ A lyrics result is a dict:
   hint: level the provider reported before the lyrics were loaded
 """
 import base64
+import difflib
 import http.client
 import json
 import re
@@ -50,6 +51,10 @@ _VERSION = re.compile(
     r'|.*\b(?:remix|mix|edit|acoustic|remaster(?:ed)?|version|instrumental|sped up|slowed(?:\s*\+\s*reverb)?|extended|live)'
     r'(?:\s+\d{4})?', re.IGNORECASE)
 _FEAT = re.compile(r'\s*[\(\[]\s*(?:feat|ft|featuring|with)\b[^\)\]]*[\)\]]|\s+(?:feat|ft|featuring)\b\.?\s.*$', re.IGNORECASE)
+_BRACKETS = re.compile(r'\s*[\(\[][^\)\]]*[\)\]]')
+# "Pound Cake / Paris Morton Music 2", "Track - Live"
+_TITLE_PARTS = re.compile(r'\s+[/\-–—]\s+')
+_ARTISTS = re.compile(r'\s*[,;/&]\s*|\s+(?:feat|ft)\b\.?\s*', re.IGNORECASE)
 # TWICE "FANCY" M/V, YOASOBI「アイドル」
 _QUOTED = re.compile(r'["“「『]([^"”」』]+)["”」』]')
 
@@ -158,6 +163,43 @@ def parse_title(title, uploader=''):
     return uploader, _strip_feat(title)
 
 
+def _words(text):
+    """Lowercase words with a space around each, so `in` only finds whole words."""
+    return f' {" ".join(re.findall(r"\w+", (text or "").lower()))} '
+
+
+def _titles(title):
+    """The names a title goes by: as is, without brackets and versions, and each half of "A / B"."""
+    first, *rest = _TITLE_PARTS.split(_BRACKETS.sub('', title or ''))
+    return [t for t in (title, first, *(r for r in rest if not _VERSION.fullmatch(r.strip()))) if _norm(t)]
+
+
+def same_artist(q, r):
+    """The asked artist or title names one of the result's artists."""
+    asked = _words(f'{q["artist"]} {q["track"]}')
+    return any(_norm(a) and _words(a) in asked for a in _ARTISTS.split(r['artist']))
+
+
+def same_song(q, r):
+    """Whether a result can be the asked song going by its names. Providers pad their results with other songs of the
+    artist, and one of those having the right length doesn't make it the song."""
+    mine, theirs = _titles(q['track']), _titles(r['track'])
+    if any(difflib.SequenceMatcher(None, _norm(a), _norm(b)).ratio() > 0.9 for a in mine for b in theirs):
+        return True
+    if not same_artist(q, r):
+        return False
+    # a title that didn't parse still has the song's name in it. A translated title can't be compared at all
+    asked = _words(f'{q["artist"]} {q["track"]}')
+    return any(_words(t) in asked for t in theirs) or \
+        bool(re.search('[a-z]', q['track'].lower())) != bool(re.search('[a-z]', r['track'].lower()))
+
+
+def ends_in_time(q, lyrics):
+    """False when there are lines after the track is over, so the lyrics are of a longer version."""
+    last = max((l['t'] for l in lyrics.get('synced') or [] if l['text']), default=0)
+    return not q.get('duration') or last <= (q['duration'] + DURATION_TOLERANCE) * 1000
+
+
 # ----- http -----
 
 def urllib_fetch(url, data, headers):
@@ -236,20 +278,26 @@ class Provider:
         return self.search(f'{q["artist"]} {q["track"]}'.strip())
 
     def find(self, q, wanted):
-        """Best match, preferring one that reaches `wanted`."""
+        """Best match, preferring one that reaches `wanted`. None when nothing fits the track's name and length."""
         def diff(r):
             return abs(r['duration'] - q['duration']) if q.get('duration') and r['duration'] else 0
 
+        def unknown_length(r):
+            return bool(q.get('duration')) and not r['duration']
+
         title = _norm(q['track'])
-        picks = [r for r in self.candidates(q) if diff(r) <= DURATION_TOLERANCE]
+        # without a length to compare, at least the artist has to match
+        picks = [r for r in self.candidates(q) if diff(r) <= DURATION_TOLERANCE and same_song(q, r)
+                 and (not unknown_length(r) or same_artist(q, r))]
         # same title first, so a remix of about the same length loses to the original. Unknown level counts as
         # reaching it, and the sort is stable so provider relevance breaks ties
-        picks.sort(key=lambda r: (_norm(r['track']) != title, rank(level_of(r) or wanted) < rank(wanted), diff(r)))
+        picks.sort(key=lambda r: (unknown_length(r), _norm(r['track']) != title, not same_artist(q, r),
+                                  rank(level_of(r) or wanted) < rank(wanted), diff(r)))
         best = None
         for pick in picks[:MAX_LOADS]:
             lyrics = self.load(pick)
             level = lyrics and level_of(lyrics)
-            if not level:
+            if not level or not ends_in_time(q, lyrics):
                 continue
             if rank(level) >= rank(wanted):
                 return lyrics
@@ -297,7 +345,7 @@ class LrcLib(Provider):
         if q['artist']:
             r = self._result(self._get('get', {'track_name': q['track'], 'artist_name': q['artist'],
                                                'album_name': q.get('album'), 'duration': q.get('duration') or None}))
-            if r:
+            if r and ends_in_time(q, r):
                 return r
         return super().find(q, wanted)
 

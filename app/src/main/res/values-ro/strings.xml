@@ -410,8 +410,6 @@
     <string name="restore_info">Apăsați pe „Restaurare” pentru a îmbina datele salvate cu datele curente.\nApăsați pe „Resetare” pentru a șterge și a utiliza doar datele salvate din fișier.</string>
     <string name="use_alarm_manager">Folosește AlarmManager în loc de WorkManager pentru programare</string>
     <string name="use_alarm_manager_summary">Activați această opțiune dacă WorkManager este restricționat de furnizorul dispozitivului sau dacă lucrările programate nu sunt prea precise</string>
-    <string name="use_item_url_not_playlist">Folosește URL-ul a elementului în loc de adresa URL-ul a playlist-ului</string>
-    <string name="use_item_url_not_playlist_summary">Metadata playlist-ului nu va fi încorporat dacă această opțiune este activată</string>
     <string name="recode_video">Recodează videoclipul</string>
     <string name="recode_video_summary">Recodează fișierul video în formatul video specificat</string>
     <string name="cleanup_leftover_downloads">Curățarea descărcărilor rămase (anulate, cu erori)</string>

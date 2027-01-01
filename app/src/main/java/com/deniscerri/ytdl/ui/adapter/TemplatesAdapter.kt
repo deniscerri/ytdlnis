@@ -14,6 +14,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.util.DragSelectTouchListener
 import com.deniscerri.ytdl.util.Extensions.enableTextHighlight
@@ -56,12 +58,21 @@ class TemplatesAdapter(onItemClickListener: OnItemClickListener, activity: Activ
         val title = card.findViewById<TextView>(R.id.title)
         title.text = item.title
 
+        card.findViewById<TextView>(R.id.templateEngine).apply {
+            text = context.getString(item.engine.label)
+        }
+
         val content = card.findViewById<TextView>(R.id.content)
         content.text = item.content
         content.enableTextHighlight()
 
         card.findViewById<TextView>(R.id.useInExtraCommands).apply {
             isVisible = item.useAsExtraCommand
+            // audio/video targets only exist for downloaders with those tabs
+            if (DownloadType.audio !in item.engine.downloadTypes) {
+                text = context.getString(R.string.extra_command)
+                return@apply
+            }
             val extraAudio = if (item.useAsExtraCommandAudio) context.getString(R.string.audio) else null
             val extraVideo = if (item.useAsExtraCommandVideo) context.getString(R.string.video) else null
             val finalText = context.getString(R.string.extra_command) + " " + listOfNotNull(
@@ -187,6 +198,7 @@ class TemplatesAdapter(onItemClickListener: OnItemClickListener, activity: Activ
                 return oldItem.title == newItem.title &&
                         oldItem.content == newItem.content &&
                         oldItem.useAsExtraCommand == newItem.useAsExtraCommand &&
+                    oldItem.engine == newItem.engine &&
                         oldItem.useAsExtraCommandAudio == newItem.useAsExtraCommandAudio &&
                         oldItem.useAsExtraCommandVideo == newItem.useAsExtraCommandVideo &&
                         oldItem.useAsExtraCommandDataFetching == newItem.useAsExtraCommandDataFetching &&

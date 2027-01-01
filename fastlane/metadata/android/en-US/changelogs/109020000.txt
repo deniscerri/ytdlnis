@@ -1,0 +1,14 @@
+# What's Changed
+
+- Material 3 Expressive design
+- SponsorBlock preview
+- More lyrics providers, word by word lyrics
+- Edit all metadata tags
+- NewPipe PO Token provider, manual generator removed
+- DeArrow titles
+- Python 3.14.10, ffmpeg 9.0.2, aria2c 3.1.0
+- Drag to select items
+- Open videos in an external player
+- Fix downloads failing when lyrics can't be fetched
+- Fix paused downloads not resuming
+- other fixes

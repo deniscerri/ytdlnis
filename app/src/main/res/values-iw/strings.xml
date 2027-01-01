@@ -352,7 +352,6 @@
     <string name="save_auto_subs">לשמור כתוביות אוטומטיות</string>
     <string name="display_over_apps_summary">‬הפוך את כרטיס ההורדה תמיד להופיע למעלה. הפעל זאת אם האפליקציה הפועלת כעת נסגרת כאשר כרטיס ההורדה מופיע</string>
     <string name="no_audio">וידאו ללא שמע</string>
-    <string name="use_item_url_not_playlist_summary"> מטא נתונים של רשימת השמעה לא יוטמעו כאשר זה מופעל</string>
     <string name="no_download_fragments">לא להוריד כחלקים</string>
     <string name="no_download_fragments_summary">אל תשתמש בקבצי part. ותכתוב ישירות לקובץ הפלט</string>
     <string name="swipe_gestures_download_card">תנועות החלקה בכרטיס ההורדה</string>
@@ -403,7 +402,6 @@
     <string name="format_filter">מסנן תסדירים</string>
     <string name="format_smallest">התסדיר הקטן ביותר (לכל רזולוציה)</string>
     <string name="cut_unavailable_please_update_item">יש לעדכן את נתוני הפריט כדי להשתמש ביכולת החיתוך</string>
-    <string name="use_item_url_not_playlist">להשתמש בכתובת של פריט במקום בכתובת של רשימת נגינה</string>
     <string name="recode_video_summary">מקודד מחדש את קובץ הוידאו לפורמט הוידאו שצוין</string>
     <string name="recode_video">קידוד וידאו מחדש</string>
     <string name="daily">יום יומי</string>

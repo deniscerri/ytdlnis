@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.AsyncDifferConfig
 import androidx.recyclerview.widget.DiffUtil
@@ -87,12 +88,7 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
         author.text = info
 
         val type = card.findViewById<MaterialButton>(R.id.download_type)
-        when(item.type){
-            DownloadType.audio -> type.setIconResource(R.drawable.ic_music)
-            DownloadType.video -> type.setIconResource(R.drawable.ic_video)
-            DownloadType.command -> type.setIconResource(R.drawable.ic_terminal)
-            else -> {}
-        }
+        type.setIconResource(item.type.icon)
 
         val formatDetailsChip = card.findViewById<Chip>(R.id.format_note)
 
@@ -103,6 +99,7 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
         val fileSize = FileUtil.convertFileSize(item.format.filesize)
         if (fileSize != "?" && item.downloadSections.isBlank()) sideDetails.add(fileSize)
         formatDetailsChip.text = sideDetails.filter { it.isNotBlank() }.joinToString("  ·  ")
+        formatDetailsChip.isVisible = formatDetailsChip.text.isNotBlank()
 
         //OUTPUT
         val output = card.findViewById<TextView>(R.id.output)

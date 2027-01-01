@@ -398,7 +398,6 @@
     <string name="reset">Redefinir</string>
     <string name="restore_info">Pressione \'Restaurar\' para mesclar os dados salvos com os dados atuais. \nPressione \'Redefinir\' para apagar e usar apenas os dados salvos no arquivo.</string>
     <string name="continue_anyway">Continuar mesmo assim</string>
-    <string name="use_item_url_not_playlist_summary">Os metadados da playlist não serão adicionados com esta opção habilitada</string>
     <string name="pause_all">Pausar todos</string>
     <string name="resume_all">Retomar todos</string>
     <string name="package_name">Nome do pacote</string>
@@ -412,7 +411,6 @@
     <string name="use_alarm_manager_summary">Habilite isto se o \"WorkManager\" for restrito pelo fornecedor do seu dispositivo ou se as tarefas agendadas não forem muito precisas</string>
     <string name="enable_alarm_permission">Você precisa habilitar a permissão \"SCHEDULE_EXACT_ALARM\" nas configurações do aplicativo.</string>
     <string name="process_downloads_background">"Os downloads ainda estão sendo carregados. Continuar processando-os em segundo plano e iniciar o download? "</string>
-    <string name="use_item_url_not_playlist">Usar URL do item em vez do URL da playlist</string>
     <string name="recode_video">Recodificar vídeo</string>
     <string name="recode_video_summary">Recodifica o arquivo de vídeo para o formato especificado</string>
     <string name="disable_write_info_json">Desabilitar salvamento de informações Json</string>

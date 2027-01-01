@@ -409,8 +409,6 @@
     <string name="restore_info">Paina \'Palauta\' yhdistääksesi tallennetut tiedot nykyisiin tietoihisi.\nPaina \'Nollaa\' tyhjentääksesi tiedot ja käyttääksesi vain tiedoston tallennettuja tietoja.</string>
     <string name="use_alarm_manager">Käytä AlarmManageria WorkManagerin sijaan ajastukseen</string>
     <string name="use_alarm_manager_summary">Ota tämä käyttöön, jos laitteesi valmistaja rajoittaa WorkManageria tai ajastetut tehtävät eivät ole riittävän tarkkoja</string>
-    <string name="use_item_url_not_playlist">Käytä kohteen URL:ää soittolistan URL:n sijaan</string>
-    <string name="use_item_url_not_playlist_summary">Soittolistan metatietoja ei upoteta tämän ollessa käytössä</string>
     <string name="recode_video">Uudelleenkoodaa video</string>
     <string name="recode_video_summary">Uudelleenkoodaa videotiedosto määriteltyyn videoformaattiin</string>
     <string name="daily">Päivittäin</string>

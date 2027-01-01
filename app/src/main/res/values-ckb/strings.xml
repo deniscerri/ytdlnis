@@ -423,8 +423,6 @@
     <string name="chapters">بەشەکان</string>
     <string name="auth">دانەر</string>
     <string name="use_alarm_manager_summary">ئەمە کارا بکە ئەگەر وۆرک مانەجەر سنووردارکرابوو لەلایەن ئامێرەکەتەوە یان کارە خشتەبۆداندراوەکان زۆر دروست نەبوون</string>
-    <string name="use_item_url_not_playlist">بەستەری بابەت بەکاربهێنە لەجیاتیی بەستەری پلەیلیست</string>
-    <string name="use_item_url_not_playlist_summary">مێتاداتای پلەیلیست ناچەسپێندرێت ئەگەر ئەمە کارا بێت</string>
     <string name="recode_video">ڤیدیۆکە دووبارە کۆد بکەرەوە</string>
     <string name="recode_video_summary">ڤیدیۆکە دووبارە کۆد دەکاتەوە بۆ فۆرماتێکی ڤیدیۆی دیاریکراو</string>
     <string name="cleanup_leftover_downloads">دابەزاندنە بەجێماوەکان لاببە (هەڵوەشێندراو، هەڵەبوو)</string>

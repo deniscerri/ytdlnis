@@ -535,18 +535,6 @@
 
         <activity android:name=".ui.more.cookies.WebViewActivityIncognito" android:process=":incognito_process" />
 
-        <activity
-            android:name=".ui.more.settings.advanced.generateyoutubepotokens.webview.PoTokenWebViewLoginActivity"
-            android:configChanges="locale"
-            android:exported="true"
-            android:launchMode="standard"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="ytdlnis.PoTokenWebViewLoginActivity" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
         <receiver android:name=".receiver.CancelDownloadNotificationReceiver" />
         <receiver android:name=".receiver.CancelWorkReceiver" />
         <receiver android:name=".receiver.PauseDownloadNotificationReceiver" />

@@ -44,9 +44,19 @@
             app:layout_constraintTop_toTopOf="parent" />
 
 
+        <View
+            android:id="@+id/format_loading_cover"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/rounded_corner"
+            android:backgroundTint="?attr/colorPrimaryInverse"
+            app:layout_constraintTop_toTopOf="@id/container"
+            app:layout_constraintBottom_toBottomOf="@id/container"
+            app:layout_constraintStart_toStartOf="@id/container"
+            app:layout_constraintEnd_toEndOf="@id/container" />
+
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/format_loading_progress"
-            android:visibility="gone"
             android:layout_width="0dp"
             android:indeterminate="true"
             app:trackCornerRadius="20dp"
@@ -59,6 +69,26 @@
             app:layout_constraintStart_toStartOf="@id/container"
             app:layout_constraintEnd_toEndOf="@id/container"
             android:layout_height="wrap_content" />
+
+        <ImageView
+            android:id="@+id/format_loading_stop"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/cancel"
+            android:scaleType="center"
+            android:src="@drawable/baseline_stop_24"
+            app:tint="@color/white"
+            app:layout_constraintTop_toTopOf="@id/container"
+            app:layout_constraintBottom_toBottomOf="@id/container"
+            app:layout_constraintStart_toStartOf="@id/container"
+            app:layout_constraintEnd_toEndOf="@id/container" />
+
+        <androidx.constraintlayout.widget.Group
+            android:id="@+id/format_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:constraint_referenced_ids="format_loading_cover,format_loading_progress,format_loading_stop" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="0dp"

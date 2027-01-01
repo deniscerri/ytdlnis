@@ -350,11 +350,7 @@ class TerminalFragment : Fragment() {
 
                 val color = TerminalUtils.getViewColor(requireContext())
                 val bgColor = TerminalUtils.getBackgroundColor(requireContext())
-                termView.mEmulator?.mColors?.mCurrentColors?.apply {
-                    set(256, color)
-                    set(257, bgColor)
-                    set(258, color)
-                }
+                termView.mEmulator?.mColors?.mCurrentColors?.let { TerminalUtils.applyPalette(it, color, bgColor) }
 
                 terminalViewModel.virtualKeysView?.apply {
                     virtualKeysViewClient = terminalViewModel.terminalView?.mTermSession?.let {

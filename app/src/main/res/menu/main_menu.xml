@@ -4,12 +4,6 @@
     tools:context=".MainActivity" >
 
     <item
-        android:id="@+id/sort_results"
-        android:title="@string/sort_results"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/delete_results"
         android:title="@string/remove_results"
         app:showAsAction="never" />
@@ -22,6 +16,12 @@
     <item
         android:id="@+id/select_range"
         android:title="@string/select_between"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/sort_results"
+        android:title="@string/sort_by"
         android:visible="false"
         app:showAsAction="never" />
 

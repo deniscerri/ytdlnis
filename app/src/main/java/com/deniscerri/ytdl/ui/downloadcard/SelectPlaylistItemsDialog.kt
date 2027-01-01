@@ -25,7 +25,6 @@ import android.view.MotionEvent
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.ResultSorting
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
@@ -144,11 +143,11 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
 
                     lifecycleScope.launch {
                         val resultsInMiddle = withContext(Dispatchers.IO){
-                            ResultSorting.idsBetween(resultItemIDs, resultItemIDs[startNr], resultItemIDs[endNr])
+                            resultViewModel.getResultsBetweenTwoItems(resultItemIDs[startNr], resultItemIDs[endNr])
                         }.toMutableList()
 
                         if (resultsInMiddle.isNotEmpty()) {
-                            listAdapter.checkMultipleItems(resultsInMiddle)
+                            listAdapter.checkMultipleItems(resultsInMiddle.map { it.id })
                         }
                         ok.isEnabled = true
                         val selectedIds = getSelectedIDs()
@@ -176,11 +175,11 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
 
                     lifecycleScope.launch {
                         val resultsInMiddle = withContext(Dispatchers.IO){
-                            ResultSorting.idsBetween(resultItemIDs, resultItemIDs[startNr], resultItemIDs[endNr])
+                            resultViewModel.getResultsBetweenTwoItems(resultItemIDs[startNr], resultItemIDs[endNr])
                         }.toMutableList()
 
                         if (resultsInMiddle.isNotEmpty()) {
-                            listAdapter.checkMultipleItems(resultsInMiddle)
+                            listAdapter.checkMultipleItems(resultsInMiddle.map { it.id })
                         }
 
                         val selectedIDs = getSelectedIDs().toMutableList()
@@ -276,10 +275,10 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
                             m.isVisible = false
                         }else{
                             val resultsInMiddle = withContext(Dispatchers.IO){
-                                ResultSorting.idsBetween(resultItemIDs, selectedIDs.first(), selectedIDs.last())
+                                resultViewModel.getResultsBetweenTwoItems(selectedIDs.first(), selectedIDs.last())
                             }.toMutableList()
                             if (resultsInMiddle.isNotEmpty()){
-                                selectedIDs.addAll(resultsInMiddle)
+                                selectedIDs.addAll(resultsInMiddle.map { it.id })
                                 listAdapter.checkMultipleItems(selectedIDs)
                                 val selectedIDs = getSelectedIDs().toMutableList()
                                 count.text = "${selectedIDs.size} ${resources.getString(R.string.selected)}"

@@ -15,9 +15,6 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.DBManager
-import com.deniscerri.ytdl.database.ResultSortOrder
-import com.deniscerri.ytdl.database.ResultSortType
-import com.deniscerri.ytdl.database.ResultSorting
 import com.deniscerri.ytdl.database.dao.ResultDao
 import com.deniscerri.ytdl.BuildConfig
 import com.deniscerri.ytdl.core.RuntimeManager
@@ -27,7 +24,9 @@ import com.deniscerri.ytdl.database.models.PackageItem
 import com.deniscerri.ytdl.util.UpdateUtil
 import com.deniscerri.ytdl.database.models.ChapterItem
 import com.deniscerri.ytdl.database.models.Format
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.models.ResultItem
+import com.deniscerri.ytdl.database.models.sortedIDs
 import com.deniscerri.ytdl.database.models.SearchHistoryItem
 import com.deniscerri.ytdl.database.repository.ResultRepository
 import com.deniscerri.ytdl.database.repository.SearchHistoryRepository
@@ -69,8 +68,6 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     val repository : ResultRepository
     private val searchHistoryRepository : SearchHistoryRepository
     val playlistFilter = MutableStateFlow("")
-    val sortType = MutableStateFlow(ResultSortType.RELEVANCE)
-    val sortOrder = MutableStateFlow(ResultSortOrder.ASC)
 
     var paginatedItems : Flow<PagingData<ResultItem>>
     var totalCount = MutableStateFlow(0)
@@ -92,6 +89,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     ))
 
 
+    val searchStatus: StateFlow<String?> get() = repository.searchStatus
+    val canLoadMore get() = combine(uiState, repository.gallerySearch) { state, search -> !state.processing && search != null }
     val updatingData: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateResultData: MutableStateFlow<List<ResultItem?>?> = MutableStateFlow(null)
     private var updateResultDataJob : Job? = null
@@ -174,21 +173,19 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                 initialValue = emptyList()
             )
 
-        val filters = listOf(dao.getResultsFlow(), playlistFilter, sortType, sortOrder)
+        val filters = listOf(dao.getResultsFlow(), playlistFilter)
         paginatedItems = combine(filters) { f ->
             val playlistF = f[1] as String
-            val sortT = f[2] as ResultSortType
-            val sortO = f[3] as ResultSortOrder
             var pager = Pager(
                 config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
                 pagingSourceFactory = {
-                    repository.getPaginatedSource(playlistF, sortT, sortO)
+                    dao.getPaginatedFilteredFlow(playlistF)
                 }
             ).flow
 
             withContext(Dispatchers.IO) {
                 firstResult.value = dao.getFirstMatchingResult(playlistF)
-                totalCount.value = repository.getFilteredIDs(playlistF, sortT, sortO).size
+                totalCount.value = repository.getFilteredIDs(playlistFilter.value).size
             }
 
             pager
@@ -200,12 +197,6 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
     fun setPlaylistFilter(p: String){
         playlistFilter.value = p
-    }
-
-    fun setSorting(selected: ResultSortType){
-        val (type, order) = ResultSorting.nextSort(sortType.value, sortOrder.value, selected)
-        sortType.value = type
-        sortOrder.value = order
     }
 
     private fun resetPlaylistFilter() = viewModelScope.launch(Dispatchers.Main) {
@@ -244,7 +235,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
 
         if (!homeRecommendations.isNullOrBlank() && !emptyCustomRecommendations){
             try {
-                uiState.update {it.copy(processing = true)}
+                startProcessing()
                 repository.getHomeRecommendations()
                 uiState.update {it.copy(processing = false)}
             } catch (e: CancellationException) {
@@ -273,6 +264,34 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         getHomeRecommendations()
     }
 
+    fun getEngineSupport(url: String) = repository.getEngineSupport(url)
+
+    fun loadMore() {
+        if (uiState.value.processing) return
+        startProcessing()
+        parsingQueries = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.loadMore()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                uiState.update { it.copy(errorMessage = e.message.toString()) }
+            } finally {
+                uiState.update { it.copy(processing = false) }
+            }
+        }
+    }
+
+
+    private fun startProcessing() {
+        repository.searchStatus.value = null
+        uiState.update { it.copy(processing = true, errorMessage = null) }
+    }
+
+    fun stopProcessing() {
+        cancelParsingQueries()
+        homeRecommendationsJob?.cancel()
+    }
+
     fun cancelParsingQueries(){
         parsingQueries?.cancel()
         synchronized(parsingQueriesJobList) {
@@ -292,13 +311,15 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         updateItemCount: Boolean = true,
         trackFailures: Boolean = false,
         showErrorDialog: Boolean = true,
+        firstEngine: Engine? = null,
         onResult: (list: List<ResultItem?>) -> Unit
     ) {
         if (inputQueries.size > 1 && updateItemCount){
             repository.itemCount.value = inputQueries.size
         }
-        uiState.update {it.copy(processing = true, errorMessage = null)}
+        startProcessing()
         var failedCount = 0
+        var doneCount = 0
 
         val res = mutableListOf<ResultItem?>()
         val requestSemaphore = Semaphore(10)
@@ -309,7 +330,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                     launch(Dispatchers.IO) {
                         requestSemaphore.withPermit {
                             try {
-                                val results = repository.getResultsFromSource(inputQuery, resetResults)
+                                val results = repository.getResultsFromSource(inputQuery, resetResults, firstEngine = firstEngine)
                                 if (trackFailures && results.isEmpty() && inputQuery.isURL()) {
                                     throw Exception(getApplication<App>().getString(R.string.no_results))
                                 }
@@ -325,6 +346,11 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                                 // with multiple queries the failures are collected instead of showing a dialog for each one
                                 if (showErrorDialog && (!trackFailures || inputQueries.size == 1)) {
                                     uiState.update { it.copy(processing = false, errorMessage = e.message.toString()) }
+                                }
+                            } finally {
+                                if (inputQueries.size > 1) {
+                                    val done = synchronized(res) { ++doneCount }
+                                    repository.searchStatus.value = getApplication<App>().getString(R.string.status_links_done, done, inputQueries.size)
                                 }
                             }
                         }
@@ -350,12 +376,13 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         }
     }
 
-    suspend fun parseQueries(inputQueries: List<String>, onResult: (list: List<ResultItem?>) -> Unit) {
+    /** [firstEngine] searches text and is tried first on links, instead of the preferred download engine. */
+    suspend fun parseQueries(inputQueries: List<String>, firstEngine: Engine? = null, onResult: (list: List<ResultItem?>) -> Unit) {
         if (parsingQueries == null || parsingQueries?.isCancelled == true || parsingQueries?.isCompleted == true) {
             // a new search starts a new list of failures
             clearFailedQueries()
             parsingQueries = viewModelScope.launch(Dispatchers.IO) {
-                parseQueriesImpl(inputQueries, trackFailures = true) {
+                parseQueriesImpl(inputQueries, trackFailures = true, firstEngine = firstEngine) {
                     onResult(it)
                 }
             }
@@ -475,7 +502,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         updateResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 updatingData.value = true
-                parseQueriesImpl(listOf(res.url)) { result ->
+                // the card's engine goes first, so a switch made in the card survives the fetch
+                parseQueriesImpl(listOf(res.url), firstEngine = res.engine) { result ->
                     if (isActive) {
                         updateResultData.value = result
                     }
@@ -516,9 +544,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         return res
     }
 
-    /** Ids displayed between two selected items, in the current sort order. */
-    fun getResultsBetweenTwoItems(item1: Long, item2: Long) : List<Long>{
-        return ResultSorting.idsBetween(getAllIds(), item1, item2)
+    fun getResultsBetweenTwoItems(item1: Long, item2: Long) : List<ResultItem>{
+        return dao.getResultsBetweenTwoItems(item1, item2)
     }
 
     fun getSearchSuggestions(searchQuery: String) : ArrayList<String> {
@@ -534,22 +561,42 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
     fun getItemIDsNotPresentIn(not: List<Long>) : List<Long> {
-        val ids = repository.getFilteredIDs(playlistFilter.value, sortType.value, sortOrder.value)
+        val ids = repository.getFilteredIDs(playlistFilter.value)
         return ids.filter { !not.contains(it) }
     }
 
     fun getAllIds() : List<Long> {
-        return repository.getFilteredIDs(playlistFilter.value, sortType.value, sortOrder.value)
+        return repository.getFilteredIDs(playlistFilter.value)
     }
 
     fun getURLs() : List<String> {
         return repository.getURLs()
     }
 
+    fun getURLsFromIDs(ids: List<Long>) : List<String> {
+        return repository.getURLsFromIDs(ids)
+    }
+
     private val reorderMutex = Mutex()
+    private var lastSort = "date"
+
+    fun sortResults(sortBy: String, descending: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+        reorderMutex.withLock {
+            lastSort = sortBy
+            repository.reorder(repository.getAll().sortedIDs(sortBy, descending))
+        }
+    }
+
+    /** What the results are sorted by and if it is descending, read from their order as a new search starts unsorted. */
+    fun getSort(): Pair<String, Boolean>? {
+        val items = repository.getAll()
+        val current = repository.getFilteredIDs("")
+        return listOf(lastSort, "date", "title", "author", "duration").firstNotNullOfOrNull { sortBy ->
+            listOf(false, true).find { items.sortedIDs(sortBy, it) == current }?.let { sortBy to it }
+        }
+    }
+
     fun reverseResults(resultItems: List<Long>): List<Long> {
-        sortType.value = ResultSortType.RELEVANCE
-        sortOrder.value = ResultSortOrder.ASC
         val reversed = resultItems.reversed()
         viewModelScope.launch(Dispatchers.IO) {
             reorderMutex.withLock {

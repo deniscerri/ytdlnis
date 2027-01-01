@@ -175,7 +175,10 @@ class NewPipeUtil(context: Context) {
             val req = ChannelInfo.getInfo(ServiceList.YouTube, url)
             println(Gson().toJson(req))
             val items = mutableListOf<ResultItem>()
+            // a url like /@name/videos asks for that tab only
+            val requestedTab = url.trimEnd('/').substringAfterLast("/").takeIf { it in listOf("videos", "shorts", "streams") }
             for (tab in req.tabs) {
+                if (requestedTab != null && !tab.url.endsWith("/$requestedTab")) continue
                 if (listOf("videos", "shorts", "livestreams").contains(tab.contentFilters[0])) {
                     val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
                     val tmp = getChannelTabData(tab, tabInfo, req.name, "${url}/${tabInfo.url.split("/").last()}") {
@@ -185,6 +188,8 @@ class NewPipeUtil(context: Context) {
                     else items.addAll(tmp.getOrNull()!!)
                 }
             }
+            // nothing could be read, let yt-dlp try
+            if (items.isEmpty()) return Result.failure(Throwable("No videos found"))
             return Result.success(items)
         }catch (e: Exception) {
             return Result.failure(e)
@@ -196,6 +201,7 @@ class NewPipeUtil(context: Context) {
             val totalItems = mutableListOf<ResultItem>()
             var nextPage : Page? = null
             var playlistName = ""
+            var index = 0
 
             while (true) {
                 val items = mutableListOf<ResultItem>()
@@ -214,12 +220,14 @@ class NewPipeUtil(context: Context) {
                 if (req.isEmpty()) return Result.failure(Throwable())
 
                 for (element in req) {
+                    index++
                     if (element is StreamInfoItem) {
                         if (element.duration <= 0) continue
                         val v = createVideoFromStreamInfoItem(element, element.url) ?: continue
                         v.apply {
                             playlistTitle = playlistName
                             this.playlistURL = playlistURL
+                            playlistIndex = index
                             items.add(this)
                         }
                     }
@@ -241,6 +249,7 @@ class NewPipeUtil(context: Context) {
             val totalItems = mutableListOf<ResultItem>()
             var nextPage : Page? = null
             var playlistName = ""
+            var index = 0
 
             while (true) {
                 val items = mutableListOf<ResultItem>()
@@ -258,12 +267,14 @@ class NewPipeUtil(context: Context) {
                 }
 
                 for (element in req) {
+                    index++
                     if (element is StreamInfoItem) {
                         if (element.duration <= 0) continue
                         val v = createVideoFromStreamInfoItem(element, element.url) ?: continue
                         v.apply {
                             playlistTitle = playlistName
                             this.playlistURL = playlistURL
+                            playlistIndex = index
                             items.add(this)
                         }
                     }

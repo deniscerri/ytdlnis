@@ -3,9 +3,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/search_queue"
+        android:icon="@drawable/ic_search"
+        android:title="@string/search"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
+        app:showAsAction="collapseActionView|ifRoom" />
+    <item
         android:id="@+id/clear_queue"
         android:icon="@drawable/ic_delete_all"
         android:title="@string/remove_downloading"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/remove_duplicates"
+        android:icon="@drawable/ic_delete_all"
+        android:title="@string/remove_duplicates"
         app:showAsAction="never" />
     <item
         android:id="@+id/clear_all"

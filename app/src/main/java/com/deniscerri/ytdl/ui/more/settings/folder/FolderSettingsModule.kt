@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.MultiSelectListPreference
@@ -27,6 +28,7 @@ object FolderSettingsModule: SettingModule {
     const val MUSIC_PATH_CODE = 33333
     const val VIDEO_PATH_CODE = 55555
     const val COMMAND_PATH_CODE = 77777
+    const val GALLERY_PATH_CODE = 77779
     const val CACHE_PATH_CODE = 99999
 
     override fun bindLogic(
@@ -119,6 +121,25 @@ object FolderSettingsModule: SettingModule {
                             }
                             true
                         }
+                }
+            }
+            "gallery_path" -> {
+                if (preferences.getString(pref.key, "")!!.isEmpty()) {
+                    preferences.edit(commit = true) { putString(pref.key, FileUtil.getDefaultGalleryPath()) }
+                }
+                pref.summary = FileUtil.formatPath(preferences.getString(pref.key, "")!!)
+                pref.setOnPreferenceClickListener {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    host.activityResultDelegate.launch(intent) { result ->
+                        result.data?.data?.let {
+                            host.getHostContext().contentResolver?.takePersistableUriPermission(
+                                it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            )
+                        }
+                        changePath(host, pref, result.data, GALLERY_PATH_CODE)
+                    }
+                    true
                 }
             }
             "cache_path" -> {
@@ -299,14 +320,20 @@ object FolderSettingsModule: SettingModule {
     }
 
     private fun changePath(host: SettingHost, p: Preference?, data: Intent?, requestCode: Int) {
-        val path = data!!.data.toString()
-        p!!.summary = FileUtil.formatPath(data.data.toString())
+        val uri = data?.data ?: return
+        val path = uri.toString()
+        if (requestCode == CACHE_PATH_CODE && !FileUtil.isCacheFolderUsable(path)) {
+            Toast.makeText(host.getHostContext(), R.string.cache_directory_not_writable, Toast.LENGTH_LONG).show()
+            return
+        }
+        p?.summary = FileUtil.formatPath(data.data.toString())
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
         val editor = sharedPreferences.edit()
         when (requestCode) {
             MUSIC_PATH_CODE -> editor.putString("music_path", path)
             VIDEO_PATH_CODE -> editor.putString("video_path", path)
             COMMAND_PATH_CODE -> editor.putString("command_path", path)
+            GALLERY_PATH_CODE -> editor.putString("gallery_path", path)
             CACHE_PATH_CODE -> editor.putString("cache_path", path)
         }
         editor.apply()

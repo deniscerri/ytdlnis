@@ -11,10 +11,12 @@ import com.deniscerri.ytdl.ui.more.settings.advanced.AdvancedSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.downloading.DownloadSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.folder.FolderSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.folder.temporary.TemporaryFilesModule
+import com.deniscerri.ytdl.ui.more.settings.gallery.GallerySettingsModule
 import com.deniscerri.ytdl.ui.more.settings.general.GeneralSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.processing.ProcessingSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.app.AppUpdateSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.UpdateSettingsModule
+import com.deniscerri.ytdl.ui.more.settings.updating.gallerydl.GalleryDlUpdateSettingsModule
 import com.deniscerri.ytdl.ui.more.settings.updating.ytdlp.YtdlpUpdateSettingsModule
 import java.util.Locale
 
@@ -25,8 +27,10 @@ object SettingsRegistry {
         R.xml.temporary_files_preferences to TemporaryFilesModule,
         R.xml.downloading_preferences to DownloadSettingsModule,
         R.xml.processing_preferences to ProcessingSettingsModule,
+        R.xml.gallery_preferences to GallerySettingsModule,
         R.xml.updating_preferences to UpdateSettingsModule,
         R.xml.ytdlp_update_preferences to YtdlpUpdateSettingsModule,
+        R.xml.gallerydl_update_preferences to GalleryDlUpdateSettingsModule,
         R.xml.app_update_preferences to AppUpdateSettingsModule,
         R.xml.advanced_preferences to AdvancedSettingsModule
     )

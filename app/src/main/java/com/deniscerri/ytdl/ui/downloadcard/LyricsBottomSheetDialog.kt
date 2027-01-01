@@ -2,7 +2,6 @@ package com.deniscerri.ytdl.ui.downloadcard
 
 import android.annotation.SuppressLint
 import android.app.Dialog
-import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -24,12 +23,8 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem.fromUri
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
@@ -42,7 +37,10 @@ import com.deniscerri.ytdl.database.enums.LyricsLevel
 import com.deniscerri.ytdl.database.enums.LyricsProvider
 import com.deniscerri.ytdl.database.models.LrcLine
 import com.deniscerri.ytdl.database.models.Lyrics
+import com.deniscerri.ytdl.util.extractors.SkipSegments
+import com.deniscerri.ytdl.util.extractors.SponsorBlockUtil
 import com.deniscerri.ytdl.util.extractors.lyrics.LyricsUtil
+import com.deniscerri.ytdl.util.PreviewStream
 import com.deniscerri.ytdl.util.VideoPlayerUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -69,6 +67,7 @@ class LyricsBottomSheetDialog(
 ) : BottomSheetDialogFragment() {
     private lateinit var behavior: BottomSheetBehavior<View>
     private lateinit var player: ExoPlayer
+    private lateinit var stream: PreviewStream
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var item: DownloadItem
 
@@ -81,7 +80,6 @@ class LyricsBottomSheetDialog(
     private lateinit var durationText: TextView
     private lateinit var playBtn: MaterialButton
     private lateinit var audioLoading: View
-    private var streamFetching = true
     private lateinit var offsetSection: View
     private lateinit var offsetValue: TextView
     private lateinit var embedSwitch: MaterialSwitch
@@ -98,6 +96,8 @@ class LyricsBottomSheetDialog(
     //artist and track the automatic match searched with, the manual search starts from it
     private var matchQuery: String? = null
     private var seeking = false
+    //parts SponsorBlock removes from the download. Lyrics are timed to what is left, the preview plays the whole video
+    private var skips = SkipSegments()
     private var lastUserScroll = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -157,7 +157,7 @@ class LyricsBottomSheetDialog(
         view.findViewById<Button>(R.id.lyrics_done).setOnClickListener { dismiss() }
 
         loadLyrics()
-        loadStream()
+        stream.load()
     }
 
     override fun onDestroy() {
@@ -181,28 +181,35 @@ class LyricsBottomSheetDialog(
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun setupPlayer(view: View) {
+        stream = PreviewStream(requireContext(), player, lifecycleScope, urls,
+            fetchUrls = { resultViewModel.getStreamingUrlAndChapters(item.url).first },
+            onLoading = { updateAudioLoading() },
+            onFailed = { Toast.makeText(requireContext(), R.string.lyrics_no_preview, Toast.LENGTH_LONG).show() }
+        )
+
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playBtn.setIconResource(if (isPlaying) R.drawable.ic_lyrics_pause else R.drawable.ic_lyrics_play)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                updateAudioLoading(playbackState == Player.STATE_BUFFERING)
+                updateAudioLoading()
                 if (playbackState == Player.STATE_READY && player.duration > 0) {
                     seek.valueTo = player.duration.toFloat()
                     seek.isEnabled = true
-                    durationText.text = player.duration.toStringTimeStamp()
+                    updateDurationText()
                 }
             }
         })
 
-        playBtn.setOnClickListener { if (player.isPlaying) player.pause() else player.play() }
+        playBtn.setOnClickListener { if (player.isPlaying) player.pause() else stream.play() }
         view.findViewById<View>(R.id.lyrics_rewind).setOnClickListener {
-            player.seekTo(max(0, player.currentPosition - 10_000))
+            //in cut time, rewinding into a skipped segment would only skip forward again
+            player.seekTo(skips.toVideo(max(0, skips.toCut(player.currentPosition) - 10_000)))
         }
         view.findViewById<View>(R.id.lyrics_forward).setOnClickListener {
             val end = if (player.duration > 0) player.duration else Long.MAX_VALUE
-            player.seekTo(min(end, player.currentPosition + 10_000))
+            player.seekTo(min(end, skips.toVideo(skips.toCut(player.currentPosition) + 10_000)))
         }
 
         seek.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
@@ -219,11 +226,13 @@ class LyricsBottomSheetDialog(
             if (fromUser) positionText.text = value.toLong().toStringTimeStamp()
         }
 
-        durationText.text = item.duration
         seek.valueTo = max(1L, item.duration.convertToTimestamp()).toFloat()
+        seek.foreground = SegmentsDrawable(seek, { seek.valueTo }, { seek.trackWidth }, { seek.trackHeight }, { seek.trackCornerSize }, { SegmentsDrawable.removed(skips) })
+        updateDurationText()
 
         lifecycleScope.launch {
             while (isActive) {
+                if (player.isPlaying && !seeking) skips.skipTo(player.currentPosition)?.let { player.seekTo(it) }
                 val position = player.currentPosition
                 if (!seeking) {
                     positionText.text = position.toStringTimeStamp()
@@ -235,45 +244,19 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun updateAudioLoading(buffering: Boolean = false) {
-        val loading = streamFetching || buffering
-        audioLoading.isVisible = loading
-        playBtn.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+    private fun durationMs() = if (player.duration > 0) player.duration else item.duration.convertToTimestamp()
+
+    /** Full length, then what is left of it after the skipped segments */
+    private fun updateDurationText() {
+        val total = durationMs()
+        val cut = skips.toCut(total)
+        durationText.text = total.toStringTimeStamp() + if (cut < total) " (${cut.toStringTimeStamp()})" else ""
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun loadStream() {
-        updateAudioLoading()
-        lifecycleScope.launch {
-            try {
-                val streams = withContext(Dispatchers.IO) {
-                    if (urls.isNullOrEmpty()) resultViewModel.getStreamingUrlAndChapters(item.url).first
-                    else urls.split("\n")
-                }
-                if (streams.isEmpty()) throw Exception("No Data found!")
-
-                if (streams.size == 2) {
-                    val factory = DefaultMediaSourceFactory(requireContext())
-                    val sources: List<MediaSource> = streams.map { factory.createMediaSource(fromUri(Uri.parse(it))) }
-                    player.setMediaSource(MergingMediaSource(sources[0], sources[1]))
-                } else {
-                    player.addMediaItem(fromUri(Uri.parse(streams[0])))
-                }
-                streamFetching = false
-                player.prepare()
-                player.play()
-                updateAudioLoading(player.playbackState == Player.STATE_BUFFERING)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.printStackTrace()
-                streamFetching = false
-                if (isAdded) {
-                    updateAudioLoading()
-                    Toast.makeText(requireContext(), R.string.lyrics_no_preview, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+    private fun updateAudioLoading() {
+        val loading = stream.loading || player.playbackState == Player.STATE_BUFFERING
+        audioLoading.isVisible = loading
+        playBtn.visibility = if (loading) View.INVISIBLE else View.VISIBLE
     }
 
     private fun setupOffset(view: View) {
@@ -312,7 +295,21 @@ class LyricsBottomSheetDialog(
         }
     }
 
-    private fun loadLyrics(search: suspend () -> Lyrics? = { lyricsUtil.forItem(item).also { matchQuery = it.query }.lyrics }) {
+    /** The item's lyrics. Its segments are needed first, the lyrics have to fit what is left after them. */
+    private suspend fun itemLyrics(): Lyrics? {
+        val found = SponsorBlockUtil.forItem(requireContext(), item)
+        withContext(Dispatchers.Main) {
+            skips = found
+            if (skips.byCategory.isNotEmpty()) seek.trackActiveTintList = SegmentsDrawable.neutralTrack(seek)
+            seek.invalidate()
+            updateDurationText()
+        }
+        val match = lyricsUtil.forItem(item, found.toCut(item.duration.convertToTimestamp()))
+        matchQuery = match.query
+        return match.lyrics
+    }
+
+    private fun loadLyrics(search: suspend () -> Lyrics? = ::itemLyrics) {
         lyricsProgress.isVisible = true
         lyricsMessage.isVisible = false
         lifecycleScope.launch {
@@ -340,7 +337,7 @@ class LyricsBottomSheetDialog(
             lyricsMessage.setText(if (item.title.isBlank()) R.string.lyrics_need_item_data else R.string.lyrics_not_found)
             lyricsMessage.isVisible = true
             offsetSection.isVisible = false
-            matchText.text = getString(R.string.lyrics)
+            matchText.text = getString(R.string.embed_lyrics_summary)
             return
         }
 
@@ -371,7 +368,7 @@ class LyricsBottomSheetDialog(
         val synced = lyrics?.synced ?: return
         if (synced.isEmpty()) return
         //line is active once position reaches its timestamp + offset
-        val target = position - offset
+        val target = skips.toCut(position) - offset
         var lo = 0
         var hi = synced.size - 1
         var idx = -1
@@ -408,7 +405,7 @@ class LyricsBottomSheetDialog(
     private fun seekToLine(index: Int) {
         val synced = lyrics?.synced ?: return
         if (index !in synced.indices) return
-        player.seekTo(max(0, synced[index].timeMs + offset))
+        player.seekTo(skips.toVideo(max(0, synced[index].timeMs + offset)))
         player.play()
         lastUserScroll = 0
     }
@@ -494,7 +491,7 @@ class LyricsBottomSheetDialog(
     }
 
     private fun resultsAdapter(results: List<Lyrics>): ArrayAdapter<Lyrics> {
-        val itemSeconds = (item.duration.convertToTimestamp() / 1000).toInt()
+        val itemSeconds = (skips.toCut(item.duration.convertToTimestamp()) / 1000).toInt()
         return object : ArrayAdapter<Lyrics>(requireContext(), 0, results) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView ?: LayoutInflater.from(context).inflate(R.layout.lyrics_search_result_item, parent, false)

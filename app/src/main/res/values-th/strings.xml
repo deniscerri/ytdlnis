@@ -355,8 +355,6 @@
     <string name="restore_info">กด \'กู้คืน\' เพื่อรวมข้อมูลที่บันทึกไว้กับข้อมูลปัจจุบัน\nกด \'รีเซ็ต\' เพื่อลบและใช้เฉพาะข้อมูลที่มีอยู่ในไฟล์</string>
     <string name="use_alarm_manager">ใช้ AlarmManager แทนที่ WorkManager สำหรับการตั้งตารางเวลา</string>
     <string name="use_alarm_manager_summary">เปิดใช้งาน WorkManager หากถูกจำกัดโดยผู้จำหน่ายอุปกรณ์หรืองานที่กำหนดเวลาไว้ไม่แม่นยำเกินไป</string>
-    <string name="use_item_url_not_playlist">ใช้ URL ของรายการแทน URL ของเพลย์ลิสต์</string>
-    <string name="use_item_url_not_playlist_summary">ข้อมูลอภิพันธุ์ของเพลย์ลิสต์จะไม่ถูกฝังหากมีการเปิดใช้งาน</string>
     <string name="embed_subtitles">ฝังคำบรรยาย</string>
     <string name="sponsorblock_intro">บทนำ</string>
     <string name="sponsorblock_outro">สรุป</string>

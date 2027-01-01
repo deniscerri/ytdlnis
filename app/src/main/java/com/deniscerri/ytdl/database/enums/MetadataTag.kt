@@ -130,7 +130,8 @@ enum class MetadataTag(
             return from.replace("\\", "\\\\") + ":(?s) (?P<$field>.+)"
         }
 
-        private val setFieldRegexForm = Regex("""\(\?s\)\^ \(\?P<(\w+)>\.\+\)"""")
+        // matches the form setFieldArg writes now and the earlier one with a ^ anchor
+        private val setFieldRegexForm = Regex("""\(\?s\)\^? \(\?P<(\w+)>\.\+\)"""")
 
         /** Older commands in history wrote these as VALUE:field, so compare both forms as the same command */
         fun normalizeForComparison(command: String) = command.replace(setFieldRegexForm, "$1\"")

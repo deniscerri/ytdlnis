@@ -415,9 +415,15 @@ object FileUtil {
         return path
     }
 
+    // the picked folder can become unreachable later: access revoked, sd card removed
+    fun isCacheFolderUsable(path: String) : Boolean {
+        val dir = File(formatPath(path))
+        return (dir.isDirectory || dir.mkdirs()) && dir.canWrite()
+    }
+
     fun getCachePath(context: Context) : String {
         val preference = PreferenceManager.getDefaultSharedPreferences(context).getString("cache_path", "")
-        if (!preference.isNullOrBlank()) {
+        if (!preference.isNullOrBlank() && isCacheFolderUsable(preference)) {
             return formatPath(preference)
         }
 
@@ -449,6 +455,9 @@ object FileUtil {
             request.getArguments("--config-locations")?.forEach {
                 if (it != null) File(it).delete()
             }
+            request.getArguments("--load-info-json")?.forEach {
+                if (it != null) File(it).delete()
+            }
             request.getArguments("-o")?.firstOrNull { it?.startsWith("infojson:") == true }?.apply {
                 File(this.removePrefix("infojson:")).delete()
             }
@@ -461,6 +470,10 @@ object FileUtil {
 
     fun getDefaultVideoPath() : String{
         return "${getDefaultApplicationPath()}/Video"
+    }
+
+    fun getDefaultGalleryPath() : String {
+        return "${getDefaultApplicationPath()}/Gallery"
     }
 
     fun getDefaultCommandPath() : String {
@@ -480,6 +493,15 @@ object FileUtil {
     }
 
     fun getDownloadArchivePath(context: Context) : String {
+        return "${getDownloadArchiveFolder(context)}download_archive.txt"
+    }
+
+    // gallery-dl keeps its archive in sqlite, so it cannot share yt-dlp's download_archive.txt
+    fun getGalleryDlArchivePath(context: Context) : String {
+        return "${getDownloadArchiveFolder(context)}gallery_dl_archive.sqlite3"
+    }
+
+    private fun getDownloadArchiveFolder(context: Context) : String {
         var folder = PreferenceManager.getDefaultSharedPreferences(context).getString("download_archive_path", "")!!
         if (folder == "") {
             val externalPath = context.getExternalFilesDir(null)
@@ -489,7 +511,7 @@ object FileUtil {
                 externalPath.absolutePath + File.separator
             }
         }
-        return "${formatPath(folder)}download_archive.txt"
+        return formatPath(folder)
     }
 
     fun getBundledYTDLPPluginsPath(context: Context) : String {

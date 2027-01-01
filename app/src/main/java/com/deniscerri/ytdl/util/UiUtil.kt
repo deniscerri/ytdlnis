@@ -59,10 +59,12 @@ import com.afollestad.materialdialogs.utils.MDUtil.textChanged
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.packages.PackageBase
 import com.deniscerri.ytdl.database.enums.DownloadType
+import com.deniscerri.ytdl.database.enums.Engine
 import com.deniscerri.ytdl.database.enums.MetadataTag
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
+import com.deniscerri.ytdl.database.models.GalleryDlOptions
 import com.deniscerri.ytdl.database.models.GithubRelease
 import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.PackageItem
@@ -75,6 +77,7 @@ import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
 import com.deniscerri.ytdl.ui.downloadcard.VideoCutListener
 import com.deniscerri.ytdl.ui.downloadcard.crop.VideoCropListener
 import com.deniscerri.ytdl.util.Extensions.calculateNextTimeForObserving
+import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.Extensions.createBadge
 import com.deniscerri.ytdl.util.Extensions.displayStatus
 import com.deniscerri.ytdl.util.Extensions.enableTextHighlight
@@ -99,6 +102,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -239,7 +243,8 @@ object UiUtil {
          lifeCycle: LifecycleOwner,
          commandTemplateViewModel: CommandTemplateViewModel,
          newTemplate: (newTemplate: CommandTemplate) -> Unit,
-         dismissed: () -> Unit
+         dismissed: () -> Unit,
+         defaultEngine: Engine = Engine.ytdlp
      ){
         val bottomSheet = BottomSheetDialog(context)
         bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -261,7 +266,21 @@ object UiUtil {
         val urlRegex : TextInputLayout = bottomSheet.findViewById(R.id.url_regex)!!
         val urlRegexChips : ChipGroup = bottomSheet.findViewById(R.id.urlRegexChipGroup)!!
 
-        extraCommandsDataFetchingSwitch.isVisible = sharedPreferences.getBoolean("enable_data_fetching_extra_commands", false)
+        val engineInput : MaterialAutoCompleteTextView = bottomSheet.findViewById(R.id.template_engine_textview)!!
+        var engine = item?.engine ?: defaultEngine
+        val dataFetchingEnabled = sharedPreferences.getBoolean("enable_data_fetching_extra_commands", false)
+        extraCommandsDataFetchingSwitch.isVisible = dataFetchingEnabled
+        // the audio/video targets only exist for engines with those tabs
+        fun hasAudioVideo() = DownloadType.audio in engine.downloadTypes
+        fun canSave() = title.editText!!.text.isNotEmpty() && content.editText!!.text.isNotEmpty() &&
+            (!hasAudioVideo() || !extraCommandsSwitch.isChecked || extraCommandsAudio.isChecked || extraCommandsVideo.isChecked)
+        fun applyEngine() {
+            extraCommandsAudio.isVisible = hasAudioVideo() && extraCommandsSwitch.isChecked
+            extraCommandsVideo.isVisible = hasAudioVideo() && extraCommandsSwitch.isChecked
+            ok.isEnabled = canSave()
+        }
+        engineInput.setSimpleItems(Engine.entries.map { context.getString(it.label) }.toTypedArray())
+        engineInput.setText(context.getString(engine.label), false)
 
         if (item != null){
             title.editText!!.setText(item.title)
@@ -279,13 +298,7 @@ object UiUtil {
             override fun beforeTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun afterTextChanged(p0: Editable?) {
-                ok.isEnabled = title.editText!!.text.isNotEmpty() &&
-                        content.editText!!.text.isNotEmpty() &&
-                        if (extraCommandsSwitch.isChecked){
-                            ((extraCommandsAudio.isChecked || extraCommandsVideo.isChecked))
-                        }else{
-                            true
-                        }
+                ok.isEnabled = canSave()
             }
         })
 
@@ -293,13 +306,7 @@ object UiUtil {
             override fun beforeTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {}
             override fun afterTextChanged(p0: Editable?) {
-                ok.isEnabled = title.editText!!.text.isNotEmpty() &&
-                                content.editText!!.text.isNotEmpty() &&
-                                if (extraCommandsSwitch.isChecked){
-                                    ((extraCommandsAudio.isChecked || extraCommandsVideo.isChecked))
-                                }else{
-                                    true
-                                }
+                ok.isEnabled = canSave()
 
                 if (content.editText!!.text.isNotEmpty()){
                     content.endIconDrawable = AppCompatResources.getDrawable(context, R.drawable.ic_delete_all)
@@ -357,9 +364,9 @@ object UiUtil {
          }
 
          extraCommandsSwitch.setOnCheckedChangeListener { compoundButton, b ->
-             extraCommandsAudio.isVisible = extraCommandsSwitch.isChecked
+             extraCommandsAudio.isVisible = extraCommandsSwitch.isChecked && hasAudioVideo()
              extraCommandsAudio.isChecked = true
-             extraCommandsVideo.isVisible = extraCommandsSwitch.isChecked
+             extraCommandsVideo.isVisible = extraCommandsSwitch.isChecked && hasAudioVideo()
              extraCommandsVideo.isChecked = true
 
              val canUseURLRegex = extraCommandsSwitch.isChecked || extraCommandsDataFetchingSwitch.isChecked || preferredCommandSwitch.isChecked
@@ -370,11 +377,11 @@ object UiUtil {
 
 
          extraCommandsAudio.setOnCheckedChangeListener { compoundButton, b ->
-             ok.isEnabled = (extraCommandsAudio.isChecked || extraCommandsVideo.isChecked) && title.editText!!.text.isNotEmpty() && content.editText!!.text.isNotEmpty()
+             ok.isEnabled = canSave()
          }
 
          extraCommandsVideo.setOnCheckedChangeListener { compoundButton, b ->
-             ok.isEnabled = (extraCommandsAudio.isChecked || extraCommandsVideo.isChecked) && title.editText!!.text.isNotEmpty() && content.editText!!.text.isNotEmpty()
+             ok.isEnabled = canSave()
          }
 
          extraCommandsDataFetchingSwitch.setOnCheckedChangeListener { compoundButton, b ->
@@ -382,6 +389,12 @@ object UiUtil {
              urlRegex.isVisible = canUseURLRegex
              urlRegexChips.isVisible = canUseURLRegex
          }
+
+         engineInput.setOnItemClickListener { _, _, position, _ ->
+             engine = Engine.entries[position]
+             applyEngine()
+         }
+         applyEngine()
 
          urlRegex.isEndIconVisible = false
          urlRegex.editText!!.doOnTextChanged { text, start, before, count ->
@@ -428,7 +441,8 @@ object UiUtil {
                     extraCommandsVideo.isChecked,
                     extraCommandsDataFetchingSwitch.isChecked,
                     preferredCommandSwitch.isChecked,
-                    urlRegexes
+                    urlRegexes,
+                    engine
                 )
                 commandTemplateViewModel.insert(t)
                 newTemplate(t)
@@ -441,6 +455,7 @@ object UiUtil {
                 item.useAsExtraCommandDataFetching = extraCommandsDataFetchingSwitch.isChecked
                 item.preferredCommandTemplate = preferredCommandSwitch.isChecked
                 item.urlRegex = urlRegexes
+                item.engine = engine
                 commandTemplateViewModel.update(item)
                 newTemplate(item)
             }
@@ -617,18 +632,7 @@ object UiUtil {
 
         // BUTTON ----------------------------------
         val btn = bottomSheet.findViewById<FloatingActionButton>(R.id.download_button_type)
-        val typeImageResource: Int =
-            when (item.type) {
-                DownloadType.audio -> {
-                    R.drawable.ic_music
-                }
-                DownloadType.video -> {
-                    R.drawable.ic_video
-                }
-                else -> {
-                    R.drawable.ic_terminal
-                }
-            }
+        val typeImageResource = item.type.icon
         btn?.setImageResource(typeImageResource)
 
         val time = bottomSheet.findViewById<Chip>(R.id.time)
@@ -791,6 +795,15 @@ object UiUtil {
         )
     }
 
+    /** History marks whether the files are still there: audio and video get a "downloaded" variant, missing files a crossed-out one. */
+    fun historyIcon(type: DownloadType, present: Boolean): Int = when (type) {
+        DownloadType.audio -> if (present) R.drawable.ic_music_downloaded else R.drawable.baseline_music_off_24
+        DownloadType.video -> if (present) R.drawable.ic_video_downloaded else R.drawable.baseline_videocam_off_24
+        DownloadType.command -> if (present) R.drawable.ic_terminal else R.drawable.baseline_code_off_24
+        DownloadType.gallery -> if (present) R.drawable.ic_image else R.drawable.baseline_hide_image_24
+        else -> type.icon
+    }
+
     fun showHistoryItemDetailsCard(
         item: HistoryItem?,
         context: Activity,
@@ -822,22 +835,7 @@ object UiUtil {
         // BUTTON ----------------------------------
         val btn = bottomSheet.findViewById<FloatingActionButton>(R.id.download_button_type)
 
-        val typeImageResource: Int =
-        if (item!!.type == DownloadType.audio) {
-            if (isPresent) {
-                R.drawable.ic_music_downloaded
-            } else {
-                R.drawable.ic_music
-            }
-        } else if (item.type == DownloadType.video) {
-            if (isPresent) {
-                R.drawable.ic_video_downloaded
-            } else {
-                R.drawable.ic_video
-            }
-        }else{
-            R.drawable.ic_terminal
-        }
+        val typeImageResource = historyIcon(item!!.type, isPresent)
         btn?.setImageResource(typeImageResource)
 
         if (isPresent){
@@ -1254,14 +1252,14 @@ object UiUtil {
     }
 
 
-    suspend fun showCommandTemplates(activity: Activity, commandTemplateViewModel: CommandTemplateViewModel, onlyOne: Boolean = false, itemSelected: (itemSelected: List<CommandTemplate>) -> Unit) {
+    suspend fun showCommandTemplates(activity: Activity, commandTemplateViewModel: CommandTemplateViewModel, onlyOne: Boolean = false, engine: Engine = Engine.ytdlp, itemSelected: (itemSelected: List<CommandTemplate>) -> Unit) {
         val bottomSheet = BottomSheetDialog(activity)
         bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
         bottomSheet.setContentView(R.layout.command_template_list)
 
         val linearLayout = bottomSheet.findViewById<LinearLayout>(R.id.command_list_linear_layout)
         val list = withContext(Dispatchers.IO){
-            commandTemplateViewModel.getAll()
+            commandTemplateViewModel.getAll(engine)
         }
 
         linearLayout!!.removeAllViews()
@@ -1372,6 +1370,7 @@ object UiUtil {
         liveFromStart: (Boolean) -> Unit,
         waitForVideo: (Boolean, Int) -> Unit,
         metadataClicked: ((changed: () -> Unit) -> Unit),
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null,
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         configureMetadataChip(view, context, items, metadataClicked)
@@ -1770,6 +1769,16 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().videoPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            //same as cutting, the preview needs a video that is known
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL()) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -1950,7 +1959,8 @@ object UiUtil {
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
         metadataClicked: ((changed: () -> Unit) -> Unit),
         lyricsClicked: ((changed: () -> Unit) -> Unit)? = null,
-        lyricsChanged: (() -> Unit)? = null
+        lyricsChanged: (() -> Unit)? = null,
+        sponsorBlockClicked: ((changed: (Set<String>) -> Unit) -> Unit)? = null
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         configureMetadataChip(view, context, items, metadataClicked)
@@ -2096,6 +2106,15 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().audioPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
+            val item = items.first()
+            if (sponsorBlockClicked != null && items.size == 1 && item.url.isYoutubeURL()) {
+                sponsorBlockClicked { selected ->
+                    sponsorBlock.createBadge(context, selected.size)
+                    val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+                    sponsorBlockItemsSet(values, values.map { it in selected })
+                }
+                return@setOnClickListener
+            }
             val builder = MaterialAlertDialogBuilder(context)
             builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
@@ -2201,6 +2220,104 @@ object UiUtil {
         }
     }
 
+
+    fun configureGallery(
+        view: View,
+        context: Activity,
+        items: List<DownloadItem>,
+        fileTypesSet: (List<String>) -> Unit,
+        bundleSet: (String) -> Unit,
+        layoutSet: (String) -> Unit,
+        writeMetadataClicked: (Boolean) -> Unit,
+        extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit
+    ) {
+        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val options = items.first().galleryOptions
+
+        val fileTypes = view.findViewById<Chip>(R.id.gallery_file_types)
+        fun updateFileTypesBadge(types: List<String>) =
+            fileTypes.createBadge(context, if (types.isEmpty() || types.containsAll(GalleryDlOptions.FILE_TYPES)) 0 else types.size)
+        updateFileTypesBadge(options.fileTypes)
+        fileTypes.setOnClickListener {
+            showGalleryFileTypesDialog(context, items.first().galleryOptions.fileTypes) { types ->
+                items.forEach { it.galleryOptions.fileTypes = types }
+                updateFileTypesBadge(types)
+                fileTypesSet(types)
+            }
+        }
+
+        val bundle = view.findViewById<Chip>(R.id.gallery_bundle)
+        val bundleValues = context.resources.getStringArray(R.array.gallery_bundle_values).toList()
+        bundle.createBadge(context, if (options.bundle.isBlank()) 0 else 1)
+        bundle.setOnClickListener {
+            val current = bundleValues.indexOf(items.first().galleryOptions.bundle).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.gallery_bundle)
+                .setSingleChoiceItems(R.array.gallery_bundle_entries, current) { d, i ->
+                    items.forEach { it.galleryOptions.bundle = bundleValues[i] }
+                    bundle.createBadge(context, if (bundleValues[i].isBlank()) 0 else 1)
+                    bundleSet(bundleValues[i])
+                    d.dismiss()
+                }
+                .show()
+        }
+
+        val layout = view.findViewById<Chip>(R.id.gallery_layout)
+        layout.createBadge(context, if (options.layout == GalleryDlOptions.LAYOUT_DEFAULT) 0 else 1)
+        layout.setOnClickListener {
+            val current = GalleryDlOptions.LAYOUTS.indexOf(items.first().galleryOptions.layout).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.gallery_folder_layout)
+                .setSingleChoiceItems(R.array.gallery_layout_entries, current) { d, i ->
+                    val value = GalleryDlOptions.LAYOUTS[i]
+                    items.forEach { it.galleryOptions.layout = value }
+                    layout.createBadge(context, if (value == GalleryDlOptions.LAYOUT_DEFAULT) 0 else 1)
+                    layoutSet(value)
+                    d.dismiss()
+                }
+                .show()
+        }
+
+        view.findViewById<Chip>(R.id.gallery_write_metadata).apply {
+            isChecked = items.all { it.galleryOptions.writeMetadata }
+            setOnCheckedChangeListener { _, checked ->
+                items.forEach { it.galleryOptions.writeMetadata = checked }
+                writeMetadataClicked(checked)
+            }
+        }
+
+        val extraCommands = view.findViewById<Chip>(R.id.extra_commands)
+        if (items.size == 1) {
+            extraCommands.createBadge(context, if (items.first().extraCommands.isNotBlank()) 1 else 0)
+        }
+        if (sharedPreferences.getBoolean("use_extra_commands", false)) {
+            extraCommands.visibility = View.VISIBLE
+            extraCommands.setOnClickListener {
+                extraCommandsClicked { newExtraCommandString ->
+                    items.forEach { it.extraCommands = newExtraCommandString }
+                    if (items.size == 1) {
+                        extraCommands.createBadge(context, if (newExtraCommandString.isNotBlank()) 1 else 0)
+                    }
+                }
+            }
+        } else {
+            extraCommands.visibility = View.GONE
+        }
+    }
+
+    /** Which kinds of files a gallery download keeps; none or all checked means everything. */
+    fun showGalleryFileTypesDialog(context: Activity, current: List<String>, picked: (List<String>) -> Unit) {
+        val checked = GalleryDlOptions.FILE_TYPES.map { current.isEmpty() || it in current }.toBooleanArray()
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.gallery_default_file_types)
+            .setMultiChoiceItems(R.array.gallery_file_type_entries, checked) { _, i, isChecked -> checked[i] = isChecked }
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                picked(GalleryDlOptions.FILE_TYPES.filterIndexed { i, _ -> checked[i] })
+            }
+            .show()
+    }
+
     fun configureCommand(
         view: View,
         size: Int,
@@ -2240,7 +2357,7 @@ object UiUtil {
             d?.dismiss()
         }
 
-        val cookieRelated = message.contains("cookie", true) || message.contains("sign in", true)
+        val cookieRelated = message.contains("cookie", true) || message.contains("sign in", true) || message.contains("401 Unauthorized")
         if (cookieRelated && !url.isNullOrBlank()) {
             errDialog.setNeutralButton(context.getString(R.string.get_cookies)) { d: DialogInterface?, _ : Int ->
                 cookieFetch()
@@ -2304,6 +2421,20 @@ object UiUtil {
             accepted()
         }
         deleteDialog.show()
+    }
+
+    fun showRemoveDuplicatesDialog(context: Context, count: Int, accepted: () -> Unit){
+        if (count == 0) {
+            Toast.makeText(context, R.string.no_duplicates_found, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.remove_duplicates)
+            .setMessage(context.resources.getQuantityString(R.plurals.remove_duplicates_desc, count, count))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ -> accepted() }
+            .show()
     }
 
     fun showRemoveHistoryItemDialog(item: HistoryItem, context: Activity, delete: (item: HistoryItem, deleteFile: Boolean) -> Unit){

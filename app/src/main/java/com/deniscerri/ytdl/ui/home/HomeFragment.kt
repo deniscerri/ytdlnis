@@ -1,5 +1,11 @@
 package com.deniscerri.ytdl.ui.home
 
+import com.deniscerri.ytdl.util.extractors.gallerydl.GalleryDlUtil.Companion.isSearchPost
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import com.deniscerri.ytdl.database.enums.Engine
+import androidx.core.content.edit
+import com.deniscerri.ytdl.ui.more.settings.updating.setUpOptions
+import com.google.android.material.button.MaterialButtonToggleGroup
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ClipboardManager
@@ -16,7 +22,6 @@ import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ImageSpan
-import android.util.DisplayMetrics
 import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.Menu
@@ -49,13 +54,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.ResultSortOrder
-import com.deniscerri.ytdl.database.ResultSortType
 import com.deniscerri.ytdl.database.enums.DownloadType
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.SearchSuggestionItem
@@ -64,7 +68,9 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
+import com.deniscerri.ytdl.ui.SearchStatusView
 import com.deniscerri.ytdl.ui.adapter.HomeAdapter
+import com.deniscerri.ytdl.ui.adapter.LoadMoreAdapter
 import com.deniscerri.ytdl.ui.adapter.SearchSuggestionsAdapter
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
 import com.deniscerri.ytdl.util.DragSelectTouchListener
@@ -77,6 +83,7 @@ import com.deniscerri.ytdl.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
@@ -90,6 +97,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.paging.LoadState
@@ -116,6 +125,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var downloadAllFab: ExtendedFloatingActionButton? = null
     private var clipboardFab: ExtendedFloatingActionButton? = null
     private var homeFabs: LinearLayout? = null
+    private var searchStatus: SearchStatusView? = null
     private var notificationUtil: NotificationUtil? = null
     private var downloadQueue: ArrayList<ResultItem>? = null
 
@@ -136,6 +146,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var searchBar: SearchBar? = null
     private var searchView: SearchView? = null
     private var providersChipGroup: ChipGroup? = null
+    private var searchEngine = Engine.ytdlp
     private var chipGroupDivider: View? = null
     private var queriesChipGroup: ChipGroup? = null
     private var recyclerView: RecyclerView? = null
@@ -190,6 +201,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         downloadSelectedFab = homeFabs!!.findViewById(R.id.download_selected_fab)
         downloadAllFab = homeFabs!!.findViewById(R.id.download_all_fab)
         clipboardFab = homeFabs!!.findViewById(R.id.copied_url_fab)
+        searchStatus = homeFabs!!.findViewById(R.id.search_status)
+        searchStatus!!.setOnStopListener { resultViewModel.stopProcessing() }
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
@@ -201,8 +214,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 requireActivity()
             )
         recyclerView = view.findViewById(R.id.recyclerViewHome)
-        recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
-        recyclerView?.adapter = homeAdapter
+        setResultsLayout(staggered = false)
+        val loadMoreAdapter = LoadMoreAdapter { resultViewModel.loadMore() }
+        recyclerView?.adapter = ConcatAdapter(homeAdapter, loadMoreAdapter)
         recyclerView?.let { DragSelectTouchListener.attach(it) }
         recyclerView?.enableFastScroll()
 
@@ -263,14 +277,24 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             resultViewModel.totalCount.collectLatest {
                 totalCount = it
                 searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
-                searchBar?.menu?.findItem(R.id.sort_results)?.isVisible = it > 1
             }
+        }
+
+        lifecycleScope.launch {
+            // image search tiles show nothing to sort by
+            combine(resultViewModel.totalCount, resultViewModel.firstResult) { count, first -> count > 1 && first?.isSearchPost() == false }
+                .collectLatest { searchBar?.menu?.findItem(R.id.sort_results)?.isVisible = it }
         }
 
         lifecycleScope.launch {
             resultViewModel.firstResult.collectLatest {
                 firstResult = it
+                setResultsLayout(staggered = it?.isSearchPost() == true)
             }
+        }
+
+        lifecycleScope.launch {
+            resultViewModel.canLoadMore.collectLatest { loadMoreAdapter.isVisible = it }
         }
 
         lifecycleScope.launch {
@@ -323,6 +347,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         lifecycleScope.launch {
+            launch {
+                resultViewModel.searchStatus.collect { searchStatus?.setStatus(it) }
+            }
             launch{
                 resultViewModel.uiState.collectLatest { res ->
                     if (res.errorMessage != null){
@@ -347,6 +374,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         resultViewModel.uiState.update {it.copy(errorMessage  = null) }
                     }
 
+                    searchStatus?.show(res.processing)
                     loadingItems = res.processing
                     progressBar.isVisible = loadingItems && totalCount > 0
                     if (res.processing){
@@ -484,39 +512,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val isRightToLeft = resources.getBoolean(R.bool.is_right_to_left)
 
         providersChipGroup = searchView!!.findViewById(R.id.providers)
-        val providers = resources.getStringArray(R.array.search_engines)
-        val providersValues = resources.getStringArray(R.array.search_engines_values).toMutableList()
-
-        for(i in providersValues.indices){
-            val provider = providers[i]
-            val providerValue = providersValues[i]
-            val tmp = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
-            tmp.text = provider
-            tmp.id = i
-            tmp.tag = providersValues[i]
-
-            tmp.setOnClickListener {
-                val editor = sharedPreferences?.edit()
-                editor?.putString("search_engine", providerValue)
-                editor?.apply()
-
-            }
-
-            providersChipGroup?.addView(tmp)
-        }
+        val engineToggle = searchView!!.findViewById<MaterialButtonToggleGroup>(R.id.search_engine_toggle)
 
         chipGroupDivider = requireView().findViewById(R.id.chipGroupDivider)
 
         searchView!!.addTransitionListener { _, _, newState ->
             if (newState == SearchView.TransitionState.SHOWN) {
-                val currentProvider = sharedPreferences?.getString("search_engine", "ytsearch")
-                providersChipGroup?.children?.forEach {
-                    val tmp = providersChipGroup?.findViewById<Chip>(it.id)
-                    if (tmp?.tag?.equals(currentProvider) == true) {
-                        tmp.isChecked = true
-                        return@forEach
-                    }
+                searchEngine = Engine.preferred(sharedPreferences!!)
+                engineToggle.setUpOptions(Engine.entries.map { it.name to getString(it.label) }, { searchEngine.name }) {
+                    searchEngine = Engine.valueOf(it)
+                    showSearchProviders()
                 }
+                showSearchProviders()
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
                     providersChipGroup?.visibility = GONE
@@ -606,9 +613,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         }
                     }
                 }
-                R.id.sort_results -> {
-                    showSortSheet()
-                }
+                R.id.sort_results -> showSortSheet()
                 R.id.delete_search -> {
                     resultViewModel.deleteAllSearchQueryHistory()
                     searchSuggestionsAdapter?.submitList(listOf())
@@ -626,47 +631,32 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
-    private fun showSortSheet() {
+    private fun showSortSheet() = lifecycleScope.launch {
+        val current = withContext(Dispatchers.IO) { resultViewModel.getSort() }
         val sortSheet = BottomSheetDialog(requireContext())
         sortSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        sortSheet.setContentView(R.layout.results_sort_sheet)
+        sortSheet.setContentView(R.layout.processing_sort_sheet)
 
-        val options = listOf(
-            sortSheet.findViewById<TextView>(R.id.relevance)!! to ResultSortType.RELEVANCE,
-            sortSheet.findViewById<TextView>(R.id.title)!! to ResultSortType.TITLE,
-            sortSheet.findViewById<TextView>(R.id.author)!! to ResultSortType.AUTHOR,
-            sortSheet.findViewById<TextView>(R.id.duration)!! to ResultSortType.DURATION
-        )
-
-        fun refreshIcons() {
-            options.forEach { (view, type) ->
-                if (type == resultViewModel.sortType.value) {
-                    changeSortIcon(view, resultViewModel.sortOrder.value)
-                } else {
-                    view.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.empty, 0, 0, 0)
+        listOf("date" to R.id.date, "author" to R.id.author, "duration" to R.id.duration, "title" to R.id.title).forEach { (sortBy, id) ->
+            val option = sortSheet.findViewById<TextView>(id)!!
+            val icon = when (current) {
+                sortBy to false -> R.drawable.ic_down
+                sortBy to true -> R.drawable.ic_up
+                else -> R.drawable.empty
+            }
+            option.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            option.setOnClickListener {
+                sortSheet.dismiss()
+                lifecycleScope.launch {
+                    resultViewModel.sortResults(sortBy, descending = current == (sortBy to false))
+                    homeAdapter.onPagesUpdatedFlow.first()
+                    recyclerView?.scrollToPosition(0)
                 }
             }
         }
-        refreshIcons()
 
-        options.forEach { (view, type) ->
-            view.setOnClickListener {
-                resultViewModel.setSorting(type)
-                refreshIcons()
-            }
-        }
-
-        val displayMetrics = DisplayMetrics()
-        requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
-        sortSheet.behavior.peekHeight = displayMetrics.heightPixels
+        sortSheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sortSheet.show()
-    }
-
-    private fun changeSortIcon(item: TextView, order: ResultSortOrder) {
-        when (order) {
-            ResultSortOrder.DESC -> item.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_up, 0, 0, 0)
-            ResultSortOrder.ASC -> item.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_down, 0, 0, 0)
-        }
     }
 
     @SuppressLint("InflateParams")
@@ -779,6 +769,32 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     }
 
+    private fun showSearchProviders() {
+        val gallery = searchEngine == Engine.gallerydl
+        val names = resources.getStringArray(if (gallery) R.array.gallery_search_engines else R.array.search_engines)
+        val values = resources.getStringArray(if (gallery) R.array.gallery_search_engines_values else R.array.search_engines_values)
+        val key = if (gallery) "gallery_search_engine" else "search_engine"
+        val current = sharedPreferences!!.getString(key, values.first())
+        providersChipGroup!!.removeAllViews()
+        values.forEachIndexed { i, value ->
+            val chip = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
+            chip.text = names[i]
+            chip.id = i
+            chip.tag = value
+            chip.isChecked = value == current
+            chip.setOnClickListener { sharedPreferences!!.edit { putString(key, value) } }
+            providersChipGroup!!.addView(chip)
+        }
+    }
+
+    private fun setResultsLayout(staggered: Boolean) {
+        val rv = recyclerView ?: return
+        if (if (staggered) rv.layoutManager is StaggeredGridLayoutManager else rv.layoutManager is GridLayoutManager) return
+        val columns = resources.getInteger(R.integer.grid_size)
+        rv.layoutManager = if (staggered) StaggeredGridLayoutManager(columns * HomeAdapter.TILES_PER_CARD, StaggeredGridLayoutManager.VERTICAL)
+            else GridLayoutManager(context, columns)
+    }
+
     private fun initSearch(searchView: SearchView){
 
         queryList = mutableListOf()
@@ -815,25 +831,27 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if(sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command"){
                 if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()){
                     if (sharedPreferences!!.getBoolean("download_card", true)) {
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first(), searchEngine)
                         withContext(Dispatchers.Main){
                             showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                                resultItem = result,
                                 type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                             )
                         }
                     } else {
+                        val result = downloadViewModel.createEmptyResultItem(queryList.first(), searchEngine)
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            result = result,
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                         )
                         downloadViewModel.queueDownloads(listOf(downloadItem))
                     }
 
                 }else{
-                    resultViewModel.parseQueries(queryList){}
+                    resultViewModel.parseQueries(queryList, searchEngine){}
                 }
             }else{
-                resultViewModel.parseQueries(queryList){}
+                resultViewModel.parseQueries(queryList, searchEngine){}
             }
         }
     }
@@ -972,7 +990,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         disableUpdateData = true
                     )
                 }
-            } else {
+            } else withContext(Dispatchers.IO) {
                 val downloadItem = downloadViewModel.createDownloadItemFromResult(
                     result = downloadViewModel.createEmptyResultItem(url),
                     givenType = type
@@ -1026,6 +1044,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     override fun onCardDetailsClick(item: ResultItem) {
+        if (!item.engine.hasResultDetails) {
+            showSingleDownloadSheet(item, item.engine.defaultType)
+            return
+        }
         if (parentFragmentManager.findFragmentByTag("resultDetails") == null){
             val bundle = Bundle()
             bundle.putParcelable("result", item)
@@ -1089,7 +1111,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             resultViewModel.getResultsBetweenTwoItems(selectedIDs.first(), selectedIDs.last())
                         }.toMutableList()
                         if (resultsInMiddle.isNotEmpty()){
-                            selectedIDs.addAll(resultsInMiddle)
+                            selectedIDs.addAll(resultsInMiddle.map { it.id })
                             homeAdapter.checkMultipleItems(selectedIDs)
                             actionMode?.title = "${selectedIDs.count()} ${getString(R.string.selected)}"
                         }
@@ -1139,6 +1161,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             }
                         }
                         homeAdapter.clearCheckedItems()
+                        actionMode?.finish()
+                    }
+                    true
+                }
+                R.id.copy_urls -> {
+                    lifecycleScope.launch {
+                        val selectedIDs = getSelectedIDs()
+                        val urls = withContext(Dispatchers.IO) {
+                            resultViewModel.getURLsFromIDs(selectedIDs)
+                        }
+                        activity?.let { UiUtil.copyToClipboard(urls.distinct().joinToString("\n"), it) }
                         actionMode?.finish()
                     }
                     true
