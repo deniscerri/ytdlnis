@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.preference.PreferenceManager
 import androidx.transition.AutoTransition
@@ -39,6 +40,10 @@ class DownloadFragmentAdapter (
     val types get() = engine.downloadTypes
     var fragments: List<Fragment> = buildFragments()
         private set
+
+    init {
+        fragmentManager.commitNow { fragmentManager.fragments.filter { it is GUISync }.forEach { remove(it) } }
+    }
 
     /** Templates the Command tab can pick from; without any the tab stays dimmed and offers to create one. */
     var commandTemplates = 0

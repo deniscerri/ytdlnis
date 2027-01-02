@@ -549,7 +549,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
         lifecycleScope.launch {
             formatViewModel.noFreeSpace.collectLatest {
-                if (it != null) {
+                if (it != null && view.isAttachedToWindow) {
                     val snack = Snackbar.make(view, it, Snackbar.LENGTH_INDEFINITE)
                     snack.setTextMaxLines(10)
                     snack.show()

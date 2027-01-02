@@ -216,7 +216,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
 
         lifecycleScope.launch {
             formatViewModel.noFreeSpace.collectLatest {
-                if (it != null && noFreespaceSnack?.isShown == false) {
+                if (it != null && noFreespaceSnack?.isShown != true) {
                     noFreespaceSnack = Snackbar.make(view, it, Snackbar.LENGTH_INDEFINITE)
                     noFreespaceSnack?.setTextMaxLines(10)
                     noFreespaceSnack?.show()
