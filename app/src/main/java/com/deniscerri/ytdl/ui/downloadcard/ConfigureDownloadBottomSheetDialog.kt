@@ -35,21 +35,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: DownloadItem, private val listener: OnDownloadItemUpdateListener) : BottomSheetDialogFragment() {
+class ConfigureDownloadBottomSheetDialog(private val _item: DownloadItem? = null, private val listener: OnDownloadItemUpdateListener? = null) : BottomSheetDialogFragment() {
     private lateinit var tabLayout: TabLayout
     private lateinit var viewPager2: ViewPager2
     private lateinit var fragmentAdapter : DownloadFragmentAdapter
     private lateinit var downloadViewModel: DownloadViewModel
     private lateinit var commandTemplateViewModel: CommandTemplateViewModel
     private lateinit var behavior: BottomSheetBehavior<View>
-    private lateinit var onDownloadItemUpdateListener: OnDownloadItemUpdateListener
     private lateinit var sharedPreferences : SharedPreferences
-    private var incognito: Boolean = currentDownloadItem.incognito
+    private var incognito: Boolean = _item?.incognito == true
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
         commandTemplateViewModel = ViewModelProvider(requireActivity())[CommandTemplateViewModel::class.java]
-        onDownloadItemUpdateListener = listener
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
     }
 
@@ -62,10 +60,12 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
     @SuppressLint("RestrictedApi")
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
+        val currentDownloadItem = _item ?: return dismiss()
         val view = LayoutInflater.from(context).inflate(R.layout.configure_download_bottom_sheet, null)
         dialog.setContentView(view)
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
         dialog.setOnShowListener {
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
@@ -86,7 +86,7 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
 
 
         fragmentAdapter = DownloadFragmentAdapter(
-            parentFragmentManager,
+            childFragmentManager,
             lifecycle,
             null,
             currentDownloadItem,
@@ -109,7 +109,7 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
                 return@setOnClickListener
             }
             val item = getDownloadItem()
-            onDownloadItemUpdateListener.onDownloadItemUpdate(item)
+            listener?.onDownloadItemUpdate(item)
             dismiss()
         }
 
@@ -163,9 +163,6 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
     private fun cleanUp(){
         kotlin.runCatching {
             parentFragmentManager.beginTransaction().remove(parentFragmentManager.findFragmentByTag("configureDownloadSingleSheet")!!).commit()
-            parentFragmentManager.beginTransaction().apply {
-                fragmentAdapter.fragments.filter { it.isAdded }.forEach { remove(it) }
-            }.commit()
         }
     }
 

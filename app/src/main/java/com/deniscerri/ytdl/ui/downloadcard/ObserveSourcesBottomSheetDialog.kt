@@ -118,6 +118,7 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        if (!fragmentAdapter.isReady(viewPager2.currentItem)) return
         val downloadItem = getDownloadItem()
         arguments?.putSerializable("type", downloadItem.type)
     }
@@ -130,6 +131,7 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
 
         dialog.setOnShowListener {
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
@@ -160,7 +162,7 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
 
         val fragmentManager = parentFragmentManager
         fragmentAdapter = DownloadFragmentAdapter(
-            fragmentManager,
+            childFragmentManager,
             lifecycle,
             ResultItem(0, "", "", "", "", "", "", "", mutableListOf(), "", listOf(), null, null, 0),
             currentItem?.downloadItemTemplate,

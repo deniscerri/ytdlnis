@@ -93,6 +93,7 @@ class SponsorBlockBottomSheetDialog(
         selected.addAll(SponsorBlockUtil.filters(item))
 
         dialog.setOnShowListener {
+            if (!isAdded) return@setOnShowListener
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             BottomSheetBehavior.from(view.parent as View).peekHeight = displayMetrics.heightPixels

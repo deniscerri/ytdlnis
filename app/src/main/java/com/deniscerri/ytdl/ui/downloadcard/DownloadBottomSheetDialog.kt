@@ -21,8 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -146,6 +144,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
@@ -201,7 +200,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         if (result.creationTime < System.currentTimeMillis() / 1000 - 3600) result.urls = ""
         val fragmentManager = parentFragmentManager
         fragmentAdapter = DownloadFragmentAdapter(
-            fragmentManager,
+            childFragmentManager,
             lifecycle,
             result,
             currentDownloadItem,
@@ -533,7 +532,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                         is FormatViewModel.FormatUpdateEvent.Error -> {
                             // an open format sheet reports it itself
-                            if (parentFragmentManager.findFragmentByTag("formatSheet") != null) return@runCatching
+                            if (childFragmentManager.findFragmentByTag("formatSheet") != null) return@runCatching
                             resultViewModel.uiState.update { it.copy(processing = false, errorMessage = event.message) }
                         }
                         else -> {}
@@ -580,33 +579,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun getAlsoAudioDownloadItem(finished: (it: DownloadItem) -> Unit) {
-        try {
-            val ff = fragmentAdapter.fragments[0] as DownloadAudioFragment
-            getDownloadItem(1).videoPreferences.audioFormatIDs.apply {
-                if (this.isNotEmpty()) {
-                    ff.updateSelectedAudioFormat(this.first())
-                }
-            }
-            finished(ff.downloadItem)
-        }catch (e: Exception){
-            val fragmentLifecycleCallback = object:
-                FragmentManager.FragmentLifecycleCallbacks() {
-
-                override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
-                    fragmentManager?.unregisterFragmentLifecycleCallbacks(this)
-                    val ff = (f as DownloadAudioFragment)
-                    ff.requireView().post {
-                        ff.updateSelectedAudioFormat(getDownloadItem(1).videoPreferences.audioFormatIDs.first())
-                        finished(ff.downloadItem)
-                    }
-                    super.onFragmentStarted(fm, f)
-                }
-
-
-            }
-
-            fragmentManager?.registerFragmentLifecycleCallbacks(fragmentLifecycleCallback, true)
-            viewPager2.setCurrentItem(0, true)
+        val audioTab = fragmentAdapter.fragments[0] as DownloadAudioFragment
+        lifecycleScope.launch {
+            // the Audio tab may not exist yet, this creates the tabs next to the open one
+            if (audioTab.view == null) viewPager2.offscreenPageLimit = 1
+            while (audioTab.view == null || !audioTab.isReady) delay(50)
+            getDownloadItem(1).videoPreferences.audioFormatIDs.firstOrNull()?.let { audioTab.updateSelectedAudioFormat(it) }
+            finished(audioTab.downloadItem)
         }
     }
 

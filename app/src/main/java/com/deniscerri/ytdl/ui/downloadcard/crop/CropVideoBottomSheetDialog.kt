@@ -134,6 +134,7 @@ class CropVideoBottomSheetDialog(
         parseCutRange()
 
         dialog.setOnShowListener {
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
